@@ -33,6 +33,7 @@ p{color:var(--dim);max-width:60ch}
 .card strong{display:block;margin-top:7px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card span{display:block;color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips.line{flex-wrap:nowrap;overflow-x:auto;margin:12px -16px;padding:4px 16px}.chips.line button{flex:none}
 .chips button{padding:6px 14px;border-radius:99px}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--ink)}
 input,select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px;min-height:44px}
@@ -191,7 +192,7 @@ function paintLive(){const o=$('#live');if(!o)return;
 const views={
  entdecken(){
   const field=el('input',{type:'search',value:on.q,placeholder:'Online suchen','aria-label':'Online suchen',enterKeyHint:'search'});
-  const chips=el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(on.tags.has(t)),onclick(){on.tags.has(t)?on.tags.delete(t):on.tags.add(t);this.setAttribute('aria-pressed',String(on.tags.has(t)));fetchLive()}},t)));
+  const chips=el('div',{className:'chips line'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(on.tags.has(t)),onclick(){on.tags.has(t)?on.tags.delete(t):on.tags.add(t);this.setAttribute('aria-pressed',String(on.tags.has(t)));fetchLive()}},t)));
   const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},ORDERS.map(([v,t])=>el('option',{value:v},t)));
   sel.value=on.order;
   const lens=el('select',{'aria-label':'Länge',onchange(){on.len=this.value;fetchLive()}},LENS.map(([v,t])=>el('option',{value:v},t)));lens.value=on.len;
