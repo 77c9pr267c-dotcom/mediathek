@@ -94,7 +94,8 @@ const arr=x=>Array.isArray(x)?x:[];
 function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
   terms:Object.fromEntries(Object.entries(c?.terms||{}).filter(([,v])=>str(v))),
   live:/^https:\/\//.test(c?.live?.url)?{url:c.live.url,base:str(c.live.base),groups:arr(c.live.groups).filter(t=>str(t)),must:(()=>{try{new RegExp(c.live.must);return str(c.live.must)}catch{return ''}})()}:null,
-  sites:arr(c?.sites).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
+  sites:arr(c?.sites).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1],x[2]?.tags?{tags:true,terms:Object.fromEntries(Object.entries(x[2].terms||{}).filter(([,v])=>str(v)))}:null]),
+  tests:arr(c?.tests).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
 function clean(d){
   const videos=(Array.isArray(d?.videos)?d.videos:[]).filter(v=>v&&web(v.url)).map(v=>({id:str(v.id)||uid(),title:str(v.title)||'Ohne Titel',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:(Array.isArray(v.tags)?v.tags:[]).filter(t=>str(t)),added:+v.added||Date.now()}));
@@ -144,7 +145,15 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=10;
+const VERSION=11;
+// Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
+const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
+const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
+// Suchadresse für eine Seite; Bilderseiten brauchen Tags mit Unterstrich
+function siteUrl([,u,o],text,chosen){
+  if(!o)return u+encodeURIComponent(queries(text,chosen)[0]);
+  const g=db.cfg.live?.groups||[],all=[...(g.some(t=>chosen.has(t))||!g.length?[]:[g[0]]),...chosen],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_');
+  return u+encodeURIComponent([...all.map(t=>o.terms[t]||tag(word(t))),...text.split(',').filter(x=>x.trim()).map(tag),EXCLUDE].join(' '))}
 const word=t=>db.cfg.terms[t]||t;
 // Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
 const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
@@ -164,13 +173,14 @@ function blockUI(){
   paint();return box}
 // Eine Ergebnisseite holen, filtern und die Kategorien abwechselnd einsortieren
 async function search(text,chosen,order,page,len){
+  if(NEVER.test(text))return{items:[],pages:1};
   const must=filter(),done=await Promise.allSettled(queries(text,chosen).map(async term=>{
     const u=db.cfg.live.url.replace('{q}',encodeURIComponent(term)).replace('{page}',page).replace('{order}',order);
     const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('Antwort '+res.status);return res.json()}));
   const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
   const seen=new Set(db.hidden),items=[],lists=good.map(d=>arr(d.videos));
   for(let k=0;k<Math.max(...lists.map(l=>l.length));k++)for(const l of lists){const x=l[k],url=web(x?.url);if(!url||seen.has(url))continue;seen.add(url);
-    const hit=must&&[str(x.title),str(x.keywords)].join(' | ').match(must),mins=parseInt(x.length_min)||0;if((must&&!hit)||!lenOk(mins,len)||blocked([str(x.title),str(x.keywords)].join(' | ')))continue;
+    const hit=must&&[str(x.title),str(x.keywords)].join(' | ').match(must),mins=parseInt(x.length_min)||0;if(NEVER.test([str(x.title),str(x.keywords)].join(' | ').replace(/_/g,' '))||(must&&!hit)||!lenOk(mins,len)||blocked([str(x.title),str(x.keywords)].join(' | ')))continue;
     items.push(db.videos.find(v=>v.url===url)||{hit:hit?hit[0]:'',id:uid(),title:str(x.title)||'Ohne Titel',url,embed:web(x.embed)||parse(url).embed,thumb:web(x.default_thumb?.src),people:'',mins,tags:[...chosen],added:Date.now()})}
   return{items,pages:Math.max(...good.map(d=>+d.total_pages||1))}}
 // Meistgespeicherte Tags der eigenen Sammlung
@@ -248,14 +258,15 @@ const views={
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap(t=>row(t,newest().filter(v=>v.tags.includes(t))))]},
  suche(){
-  const out=el('div'),web=el('div',{className:'bar'});
+  const out=el('div'),web=el('div');
   const paint=()=>{
    const words=q.toLowerCase().split(/\s+/).filter(Boolean);
    const hits=newest().filter(v=>{const s=[v.title,v.people,...v.tags].join(' ').toLowerCase();
     return words.every(w=>s.includes(w))&&[...tags].every(t=>v.tags.includes(t))&&lenOk(v.mins,len)});
    out.replaceChildren(el('h2',{},`In deiner Sammlung (${hits.length})`),hits.length?grid(hits):el('p',{},'Keine Treffer. Ändere die Filter oder suche unten im Web.'));
-   const term=q.trim()||tags.size?queries(q,tags)[0]:'';
-   web.replaceChildren(...db.cfg.sites.map(([n,u])=>btn(n,()=>{if(!term){field.focus();return}window.open(u+encodeURIComponent(term),'_blank','noopener')})))};
+   const link=x=>btn(x[0],()=>{if(!q.trim()&&!tags.size){field.focus();return}if(NEVER.test(q.replace(/_/g,' '))){alert('Danach sucht diese App nicht.');return}window.open(siteUrl(x,q,tags),'_blank','noopener')});
+   const vid=db.cfg.sites.filter(x=>!x[2]),img=db.cfg.sites.filter(x=>x[2]);
+   web.replaceChildren(el('div',{className:'bar'},vid.map(link)),...(img.length?[el('h2',{},'Bilder suchen'),el('div',{className:'bar'},img.map(link))]:[]))};
   const field=el('input',{type:'search',value:q,placeholder:'Titel, Darsteller oder Tag','aria-label':'Suche',oninput(){q=this.value;paint()}});
   const chips=el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(tags.has(t)),onclick(){tags.has(t)?tags.delete(t):tags.add(t);this.setAttribute('aria-pressed',String(tags.has(t)));paint()}},t)));
   const sel=el('select',{'aria-label':'Länge',onchange(){len=this.value;paint()}},[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']].map(([v,t])=>el('option',{value:v},t)));
@@ -266,6 +277,7 @@ const views={
  verlauf(){const vs=pick(db.history.map(h=>h.id));
   return[el('h1',{},'Verlauf'),vs.length?grid(vs):el('p',{},'Noch nichts angesehen.'),vs.length>0&&el('div',{className:'bar'},btn('Verlauf löschen',()=>{if(confirm('Verlauf löschen?')){db.history=[];save();render()}})),
   db.hidden.length>0&&el('div',{className:'bar'},btn(`Ausgeblendete zurückholen (${db.hidden.length})`,()=>{db.hidden=[];on.state='';save();render()})),
+  ...(db.cfg.tests.length?[el('h2',{},'Verbindungstest'),el('p',{},'Prüft, welche weiteren Seiten sich direkt in die App einbauen lassen.'),el('div',{className:'bar'},btn('Test starten',e=>probe(e.currentTarget))),el('div',{id:'probe'})]:[]),
   el('h2',{},'Sicherung'),el('p',{},'Deine Sammlung liegt nur in diesem Browser. Mit einer Sicherung überträgst du sie auf ein anderes Gerät.'),el('div',{className:'bar'},btn('Sicherung speichern',backup),btn('Sicherung oder Einstellungen laden',restore))]}
 };
 const NAV=[['entdecken','Entdecken'],['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
@@ -303,6 +315,11 @@ function edit(v){
    el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Speichern'),btn('Abbrechen',()=>dlg.close()),v&&btn('Löschen',()=>{if(confirm(`„${v.title}“ löschen?`)){db.videos=db.videos.filter(x=>x!==v);db=clean(db);save();dlg.close()}})));
   show(el('h1',{},v?'Video bearbeiten':'Video hinzufügen'),f)}
 
+async function probe(b){
+  b.disabled=true;const out=$('#probe');out.replaceChildren(el('p',{role:'status'},'Test läuft …'));
+  const res=await Promise.all(db.cfg.tests.map(async([n,u])=>{try{const x=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)}),t=(await x.text()).trim();let j=false;try{JSON.parse(t);j=true}catch{}
+    return`${n}: erreichbar, Status ${x.status}, ${j?'Daten lesbar':'keine Daten'}${/auth|api.?key/i.test(t.slice(0,300))?', Schlüssel nötig':''}`}catch(e){return`${n}: blockiert (${e.name})`}}));
+  b.disabled=false;out.replaceChildren(...res.map(t=>el('p',{},t)))}
 async function backup(){
   const f=new File([JSON.stringify(db,null,1)],'sicherung.json',{type:'application/json'});
   if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
