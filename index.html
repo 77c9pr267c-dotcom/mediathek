@@ -114,15 +114,18 @@ const grid=vs=>el('div',{className:'grid'},vs.map(card));
 
 // Online-Suche: Adresse mit {q}, {page} und {order} aus der Einstellungsdatei
 let on={q:'',tags:new Set(),order:'most-popular',page:0,pages:1,items:[],state:''},seq=0;
+const VERSION=5;
 const word=t=>db.cfg.terms[t]||t;
+// Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
+const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
 // Jede Suche enthält immer eine Hauptkategorie: die gewählten oder, wenn keine gewählt ist, alle
 function queries(text,chosen){
   const all=db.cfg.live?.groups||[],g=all.filter(t=>chosen.has(t)),rest=[text.trim(),...[...chosen].filter(t=>!all.includes(t)).map(word)].filter(Boolean);
-  const heads=(g.length?g:all).map(word);if(!heads.length)heads.push(rest.length?'':db.cfg.live?.base||'');
+  const heads=(g.length?g:all).map(word);if(!heads.length)heads.push(db.cfg.live?.base||'');
   return heads.map(h=>[h,...rest].filter(Boolean).join(' '))}
 async function fetchLive(more){
   const n=++seq;let page=more?on.page+1:1;if(!more){on.items=[];on.pages=1}on.state='lädt';paintLive();
-  const must=db.cfg.live.must&&new RegExp(db.cfg.live.must,'i'),qs=queries(on.q,on.tags),before=on.items.length;
+  const must=filter(),qs=queries(on.q,on.tags),before=on.items.length;
   try{for(let tries=0;tries<3;tries++,page++){
     const done=await Promise.allSettled(qs.map(async term=>{
       const u=db.cfg.live.url.replace('{q}',encodeURIComponent(term)).replace('{page}',page).replace('{order}',on.order);
@@ -132,8 +135,8 @@ async function fetchLive(more){
     const seen=new Set(on.items.map(v=>v.url)),lists=good.map(d=>arr(d.videos));
     // Treffer der Kategorien abwechselnd einsortieren
     for(let k=0;k<Math.max(...lists.map(l=>l.length));k++)for(const l of lists){const x=l[k],url=web(x?.url);if(!url||seen.has(url))continue;seen.add(url);
-      if(must&&!must.test([str(x.title),str(x.keywords)].join(' ')))continue;
-      on.items.push(db.videos.find(v=>v.url===url)||{id:uid(),title:str(x.title)||'Ohne Titel',url,embed:web(x.embed)||parse(url).embed,thumb:web(x.default_thumb?.src),people:'',mins:parseInt(x.length_min)||0,tags:[...on.tags],added:Date.now()})}
+      const hit=must&&[str(x.title),str(x.keywords)].join(' | ').match(must);if(must&&!hit)continue;
+      on.items.push(db.videos.find(v=>v.url===url)||{hit:hit?hit[0]:'',id:uid(),title:str(x.title)||'Ohne Titel',url,embed:web(x.embed)||parse(url).embed,thumb:web(x.default_thumb?.src),people:'',mins:parseInt(x.length_min)||0,tags:[...on.tags],added:Date.now()})}
     on.page=page;on.pages=Math.max(...good.map(d=>+d.total_pages||1));
     if(on.items.length-before>=10||page>=on.pages)break}
    on.state='ok'}
@@ -153,7 +156,7 @@ const views={
   const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['top-rated','Am besten bewertet'],['latest','Neueste']].map(([v,t])=>el('option',{value:v},t)));
   sel.value=on.order;
   if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
-  return[el('h1',{},'Entdecken'),el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),chips,sel,el('div',{id:'live',style:'margin-top:16px'})]},
+  return[el('h1',{},'Entdecken'),el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),chips,sel,el('p',{id:'info'},(db.cfg.live.must?'Filter aktiv: '+db.cfg.live.groups.join(' + '):'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`),el('div',{id:'live',style:'margin-top:16px'})]},
  start(){
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap(t=>row(t,newest().filter(v=>v.tags.includes(t))))]},
@@ -189,7 +192,8 @@ function play(id){const v=typeof id==='string'?find(id):id,own=db.videos.include
   const frame=v.embed&&el('iframe',{className:'player',src:v.embed,title:v.title,allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
   show(frame,el('h1',{},v.title),el('p',{},[v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', ')),
    el('p',{},frame?'Bleibt der Player leer, öffne das Video auf der Seite.':'Für diesen Link gibt es keinen eingebetteten Player.'),
-   el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),own?btn('Bearbeiten',()=>edit(v)):btn('In Sammlung speichern',()=>{db.videos.push(v);save();play(v.id)},'main'),btn('Schließen',()=>dlg.close())),
+   v.hit&&el('p',{},`Vom Filter erkannt an: „${v.hit}“`),
+   el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),own?btn('Bearbeiten',()=>edit(v)):btn('In Sammlung speichern',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),btn('Schließen',()=>dlg.close())),
    own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)))}
 
 function edit(v){
