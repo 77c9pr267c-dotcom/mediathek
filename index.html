@@ -107,7 +107,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Später ansehen',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -150,7 +150,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=14;
+const VERSION=15;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -334,13 +334,63 @@ function edit(v){
   show(el('h1',{},v?'Video bearbeiten':'Video hinzufügen'),f)}
 
 // Bilder: Quelle ist die erste Bilderseite, für die auch eine Testadresse in den Einstellungen steht
-const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false,acc:false,way:0,log:''};let pseq=0;
+const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false,acc:false,way:0,log:'',pos:0};let pseq=0;
 const NOTAG=/^(young|younger.*|aged_down|age_regression|cub|cubs|loli.*|shota.*|child.*|kid|kids|toddler.*|baby|infant|preteen.*|under-?age.*|minor|minors|elementary.*|kindergarten.*|middle_school.*)$/i;
 function source(){for(const[n,u]of db.cfg.tests){const x=db.cfg.sites.find(y=>y[0]===n&&y[2]);if(x)return{name:n,api:u,site:x}}return null}
 // Der Schlüssel liegt getrennt von der Sammlung und kommt nie in eine Sicherung
 function key(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY+'-schluessel')||'null');v?localStorage.setItem(KEY+'-schluessel',JSON.stringify(v)):localStorage.removeItem(KEY+'-schluessel')}catch{return null}}
 function parseKey(t){const k=t.match(/api_key=([^&\s]+)/)?.[1],u=t.match(/user_id=(\d+)/)?.[1];return k&&u?{k:decodeURIComponent(k),u}:null}
+// Einen Beitrag prüfen und aufbereiten; null, wenn Schutzfilter oder Sperrwörter greifen
+function item(x,url,full){const tags=str(x.tags).trim(),plain=tags.replace(/_/g,' ');
+  if(!tags||tags.split(/\s+/).some(t=>NOTAG.test(t))||NEVER.test(plain)||blocked(plain))return null;
+  return{url,full,thumb:web(x.sample_url)||web(x.preview_url)||full,tags}}
+// Übernommene Favoriten: nur Nummern gespeichert, Details in kleinen Gruppen nachladen
+async function fetchFavs(more){
+  const src=source(),auth=key(),n=++pseq;if(!more){pix.items=[];pix.pos=0;pix.log=''}
+  pix.state='lädt';paintPics();const base=new URL(src.site[1]).origin,o=src.site[2],start=pix.items.length,from=pix.pos,want=[...pix.tags].map(t=>o.terms[t]||word(t).trim().toLowerCase().replace(/\s+/g,'_'));let gone=0,fail=0,ok=0;
+  while(pix.pos<db.favIds.length&&pix.items.length-start<20&&pix.pos-from<100){
+    const ids=db.favIds.slice(pix.pos,pix.pos+5),got=await Promise.allSettled(ids.map(async id=>{
+      const u=new URL(src.api);u.searchParams.delete('tags');for(const[a,b]of[['limit',1],['id',id],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
+      const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)}),t=(await res.text()).trim();if(!res.ok)throw Error('Antwort '+res.status);
+      const d=t?JSON.parse(t):[];if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d).find(x=>+x?.id===id)||null}));
+    if(n!==pseq)return;
+    const bad=got.filter(g=>g.status==='rejected');
+    if(bad.length===ids.length){pix.state='Fehler: '+(bad[0].reason?.message||'Laden nicht möglich');paintPics();return}
+    got.forEach((g,k)=>{const x=g.value,full=web(x?.file_url);if(!full){fail++;return}ok++;
+      const url=`${base}/index.php?page=post&s=view&id=${ids[k]}`,it=db.hidden.includes(url)?null:item(x,url,full);
+      if(!it)gone++;else if(want.every(t=>it.tags.split(/\s+/).includes(t)))pix.items.push(it)});
+    pix.pos+=ids.length;paintPics();if(pix.pos<db.favIds.length)await new Promise(f=>setTimeout(f,300));if(n!==pseq)return}
+  pix.gone=(more?pix.gone:0)+gone;pix.fail=(more?pix.fail:0)+fail;pix.end=pix.pos>=db.favIds.length;
+  pix.log=`${pix.pos} von ${db.favIds.length} Favoriten geprüft`+(pix.gone?`, ${pix.gone} ausgefiltert`:'')+(pix.fail?`, ${pix.fail} nicht verfügbar`:'');pix.state='ok';paintPics()}
+// Nummern aus dem Lesezeichen-Text oder aus kopiertem Seiteninhalt lesen
+function readIds(t){const m=t.match(/favs:([\d,\s]+)/);return[...new Set(m?m[1].split(/[,\s]+/).map(Number).filter(Boolean):[...t.matchAll(/page=post&(?:amp;)?s=view&(?:amp;)?id=(\d+)/g)].map(x=>+x[1]))]}
+// Läuft als Lesezeichen auf der Favoriten-Seite und sammelt nur Beitragsnummern
+async function collect(){
+  const u=new URL(location.href),i=u.searchParams.get('id');
+  if(u.searchParams.get('page')!=='favorites'||!i){alert('Öffne zuerst deine Favoriten-Seite.');return}
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;font:18px system-ui;padding:80px 20px;text-align:center';b.textContent='Favoriten werden gelesen …';document.body.append(b);
+  const s=new Set();let e='';
+  try{for(let p=0;p<400;p++){
+    const r=await fetch('/index.php?page=favorites&s=view&id='+i+'&pid='+p*50);if(!r.ok){e=' (abgebrochen: '+r.status+')';break}
+    const d=new DOMParser().parseFromString(await r.text(),'text/html'),n=s.size;
+    for(const a of d.querySelectorAll('a[id]'))if(/^p\d+$/.test(a.id))s.add(a.id.slice(1));
+    for(const a of d.querySelectorAll('a[href*="page=post"]')){const m=a.getAttribute('href').match(/s=view&id=(\d+)/);if(m)s.add(m[1])}
+    if(s.size===n)break;b.textContent=s.size+' Favoriten gelesen …';await new Promise(f=>setTimeout(f,500))}}catch(x){e=' (abgebrochen)'}
+  b.textContent=s.size+' Favoriten gefunden'+e;
+  const t=document.createElement('textarea');t.value='favs:'+[...s].join(',');t.readOnly=true;t.style.cssText='display:block;width:100%;height:120px;margin:20px 0;font-size:16px;color:#111;background:#fff';
+  const c=document.createElement('button');c.textContent='Kopieren';c.style.cssText='font-size:20px;padding:14px 28px;background:#fff;color:#111;border:0;border-radius:8px';
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}c.textContent='Kopiert'};b.append(t,c)}
+const bookmark=()=>'javascript:'+encodeURIComponent('('+collect.toString()+')()');
+function importUI(){
+  const src=source(),err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:4,placeholder:'favs:…','aria-label':'Favoriten einfügen',style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px',
+    onpaste(e){const h=e.clipboardData?.getData('text/html')||'',t=e.clipboardData?.getData('text/plain')||'';if(!/favs:/.test(t)){const ids=readIds(h);if(ids.length){e.preventDefault();f.value='favs:'+ids.join(',')}}}});
+  const copy=btn('Lesezeichen-Code kopieren',async()=>{try{await navigator.clipboard.writeText(bookmark());copy.textContent='Kopiert'}catch{prompt('Code kopieren:',bookmark())}},'main');
+  show(el('h1',{},'Favoriten übernehmen'),el('p',{},'Einmalig in Safari einrichten, nicht in dieser App:'),
+    el('ol',{},...['Hier den Code kopieren.','In Safari eine beliebige Seite als Lesezeichen sichern, zum Beispiel mit dem Namen „Favs holen“.','Lesezeichen öffnen, „Bearbeiten“ antippen, den Eintrag öffnen und die Adresse durch den Code ersetzen.'].map(t=>el('li',{},t))),copy,
+    el('p',{},`Danach immer so: In Safari deine Favoriten bei ${src.name} öffnen, das Lesezeichen „Favs holen“ antippen, „Kopieren“ drücken und den Text hier einfügen.`),f,err,
+    el('div',{className:'bar'},btn('Übernehmen',()=>{const ids=readIds(f.value);if(!ids.length){err.textContent='Darin sind keine Favoriten. Der Text muss mit favs: beginnen.';return}db.favIds=ids;save();pix.acc=true;pix.fav=false;pix.state='';dlg.close()},'main'),btn('Abbrechen',()=>dlg.close())))}
 async function fetchPics(more){
+  if(pix.acc&&db.favIds.length&&source()&&key())return fetchFavs(more);
   const src=source(),auth=key(),n=++pseq;if(!src||!auth)return;
   if(!more){pix.items=[];pix.page=-1;pix.end=false}
   if(NEVER.test(pix.q.replace(/_/g,' '))||pix.q.split(/[\s,]+/).some(t=>NOTAG.test(t))){pix.state='Fehler: Danach sucht diese App nicht.';paintPics();return}
@@ -367,9 +417,7 @@ async function fetchPics(more){
     const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
     let gone=0;const seen=new Set([...pix.items.map(x=>x.url),...db.hidden]),base=new URL(src.site[1]).origin;
     for(let k=0;k<Math.max(...good.map(l=>l.length));k++)for(const l of good){const x=l[k],full=web(x?.file_url),url=x?.id?`${base}/index.php?page=post&s=view&id=${+x.id}`:'';if(!full||!url||seen.has(url))continue;seen.add(url);
-      const tags=str(x.tags).trim(),plain=tags.replace(/_/g,' ');
-      if(tags.split(/\s+/).some(t=>NOTAG.test(t))||NEVER.test(plain)||blocked(plain)){gone++;continue}
-      pix.items.push({url,full,thumb:web(x.sample_url)||web(x.preview_url)||full,tags})}
+      const it=item(x,url,full);if(!it){gone++;continue}pix.items.push(it)}
     if(pix.acc&&!more&&gone)pix.log+=`, ${gone} davon ausgefiltert`;
     pix.page=page;pix.end=good.every(l=>l.length<40);pix.state='ok'}
   catch(e){if(n!==pseq)return;pix.state='Fehler: '+(e?.message||e)}
@@ -377,11 +425,11 @@ async function fetchPics(more){
 const isVid=x=>/\.(mp4|webm)(\?|$)/i.test(x.full);
 function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:pix.items,bad=!pix.fav&&pix.state.startsWith('Fehler');
   const me=pix.acc&&!pix.fav&&pix.state!=='lädt',src=source();
-  o.replaceChildren(...[me&&el('p',{id:'favinfo'},pix.log),me&&el('div',{className:'bar'},btn(`Favoriten auf ${src.name} öffnen`,()=>window.open(new URL(src.site[1]).origin+'/index.php?page=favorites&s=view&id='+key()?.u,'_blank','noopener'))),
+  o.replaceChildren(...[me&&el('p',{id:'favinfo'},pix.log),me&&el('div',{className:'bar'},btn(`Favoriten auf ${src.name} öffnen`,()=>window.open(new URL(src.site[1]).origin+'/index.php?page=favorites&s=view&id='+key()?.u,'_blank','noopener')),btn(db.favIds.length?'Neu übernehmen':'Favoriten übernehmen',importUI,db.favIds.length?'':'main')),
     list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
     pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
     !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
-    !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?'Keine Favoriten gefunden. Wähle weniger Tags oder prüfe, ob in deinem Konto Favoriten gespeichert sind.':'Keine Treffer. Wähle weniger Tags.'),
+    !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?db.favIds.length?'Keine passenden Favoriten. Wähle weniger Tags.':'Keine Favoriten gefunden. Übernimm sie einmal mit dem Knopf oben.':'Keine Treffer. Wähle weniger Tags.'),
     bad&&el('p',{className:'err',role:'alert'},pix.state.slice(8)),bad&&btn('Erneut versuchen',()=>fetchPics(pix.items.length>0)),
     !pix.fav&&pix.state==='ok'&&!pix.end&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchPics(true),'main'))].filter(Boolean))}
 function pic(list,i){const x=list[i];if(!x)return;const has=()=>db.pics.some(y=>y.url===x.url);
