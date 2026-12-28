@@ -75,6 +75,9 @@ a{color:var(--hi)}
 .pics img{width:100%;height:100%;object-fit:cover;display:block}
 .pics small{position:absolute;right:6px;bottom:6px;background:#000b;border-radius:4px;padding:1px 6px;font-size:12px}
 .full{display:block;width:100%;max-height:72dvh;object-fit:contain;background:#000;border-radius:8px}
+.seg{display:flex;background:var(--panel);border-radius:10px;padding:3px;margin:6px 0}
+.seg button{flex:1 1 auto;border:0;background:none;border-radius:8px;padding:6px 4px;min-height:40px;font-size:13px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:#4a4a4e;color:#fff;font-weight:650}
 </style>
 </head>
 <body>
@@ -98,7 +101,7 @@ const arr=x=>Array.isArray(x)?x:[];
 // Tags, Suchseiten und Player-Regeln kommen aus der Einstellungsdatei, nicht aus dem Code
 function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
   terms:Object.fromEntries(Object.entries(c?.terms||{}).filter(([,v])=>str(v))),
-  live:/^https:\/\//.test(c?.live?.url)?{url:c.live.url,base:str(c.live.base),groups:arr(c.live.groups).filter(t=>str(t)),must:(()=>{try{new RegExp(c.live.must);return str(c.live.must)}catch{return ''}})()}:null,
+  live:/^https:\/\//.test(c?.live?.url)?{url:c.live.url,base:str(c.live.base),groups:arr(c.live.groups).filter(t=>str(t)),...Object.fromEntries(['must','only'].map(k=>{try{new RegExp(c.live[k]);return[k,str(c.live[k])]}catch{return[k,'']}}))}:null,
   sites:arr(c?.sites).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1],x[2]?.tags?{tags:true,terms:Object.fromEntries(Object.entries(x[2].terms||{}).filter(([,v])=>str(v)))}:null]),
   tests:arr(c?.tests).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
@@ -107,7 +110,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Später ansehen',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['nur','beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -150,22 +153,29 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=15;
+const VERSION=16;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
 // Suchadresse für eine Seite; Bilderseiten brauchen Tags mit Unterstrich
 function siteUrl([,u,o],text,chosen){
   if(!o)return u+encodeURIComponent(queries(text,chosen)[0]);
-  const g=db.cfg.live?.groups||[],all=[...(g.some(t=>chosen.has(t))||!g.length?[]:[g[0]]),...chosen],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_');
+  const x=split('p',chosen),one=x.heads.length===1||x.heads.some(t=>chosen.has(t))?x.heads:x.heads.slice(0,1),all=[...one,...x.rest],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_');
   return u+encodeURIComponent([...all.map(t=>o.terms[t]||tag(word(t))),...text.split(',').filter(x=>x.trim()).map(tag),EXCLUDE].join(' '))}
 const word=t=>db.cfg.terms[t]||t;
 // Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
-const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
+const filter=(a,chosen)=>{const l=db.cfg.live,z=db.scope[a],g=l?.groups||[];if(!l||(z==='alles'&&!g.some(t=>chosen.has(t))))return null;
+  const m=(z==='nur'?l.only:l.must)||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
+// Umschalter: nur erste Hauptkategorie, alle Hauptkategorien oder ohne Einschränkung. a: v=Videos, p=Bilder, f=Favoriten
+function split(a,chosen){const all=db.cfg.live?.groups||[],z=db.scope[a],c=[...chosen];
+  if(z==='nur'&&all.length)return{heads:[all[0]],rest:c.filter(t=>t!==all[0])};
+  const g=c.filter(t=>all.includes(t));return{heads:g.length?g:z==='alles'?[]:all,rest:c.filter(t=>!all.includes(t))}}
+function scopeUI(a,done){const g=db.cfg.live?.groups||[],box=el('div',{className:'seg',role:'group','aria-label':'Kategorie'});if(g.length<2)return null;
+  box.append(...[['nur','Nur '+g[0]],['beide',g.join(' + ')],['alles','Alles']].map(([k,t])=>el('button',{type:'button','aria-pressed':String(db.scope[a]===k),onclick(){db.scope[a]=k;save();for(const b of box.children)b.setAttribute('aria-pressed',String(b===this));done()}},t)));return box}
 // Jede Suche enthält immer eine Hauptkategorie: die gewählten oder, wenn keine gewählt ist, alle
 function queries(text,chosen){
-  const all=db.cfg.live?.groups||[],g=all.filter(t=>chosen.has(t)),rest=[text.trim(),...[...chosen].filter(t=>!all.includes(t)).map(word)].filter(Boolean);
-  const heads=(g.length?g:all).map(word);if(!heads.length)heads.push(db.cfg.live?.base||'');
+  const x=split('v',chosen),rest=[text.trim(),...x.rest.map(word)].filter(Boolean),heads=x.heads.map(word);
+  if(!heads.length)heads.push(db.scope.v==='alles'?(rest.length?'':'all'):db.cfg.live?.base||'');
   return heads.map(h=>[h,...rest].filter(Boolean).join(' '))}
 // Eigene Sperrwörter: ganze Wörter in Titel oder Stichwörtern, auch mit Plural-s
 const blocked=t=>db.block.some(w=>new RegExp('(^|[^\\p{L}\\p{N}])'+word(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'[\\s-]+')+'s?($|[^\\p{L}\\p{N}])','iu').test(t));
@@ -179,7 +189,7 @@ function blockUI(){
 // Eine Ergebnisseite holen, filtern und die Kategorien abwechselnd einsortieren
 async function search(text,chosen,order,page,len){
   if(NEVER.test(text))return{items:[],pages:1};
-  const must=filter(),done=await Promise.allSettled(queries(text,chosen).map(async term=>{
+  const must=filter('v',chosen),done=await Promise.allSettled(queries(text,chosen).map(async term=>{
     const u=db.cfg.live.url.replace('{q}',encodeURIComponent(term)).replace('{page}',page).replace('{order}',order);
     const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('Antwort '+res.status);return res.json()}));
   const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
@@ -191,8 +201,9 @@ async function search(text,chosen,order,page,len){
 // Meistgespeicherte Tags der eigenen Sammlung
 function favs(){const n={};for(const v of db.videos)for(const t of v.tags)n[t]=(n[t]||0)+1;return Object.keys(n).sort((a,b)=>n[b]-n[a])}
 function plan(){
-  const g=db.cfg.live.groups,rest=db.cfg.tags.filter(t=>!g.includes(t)),f=favs(),fg=f.find(t=>g.includes(t)),ft=f.find(t=>!g.includes(t)),out=[];
-  if(f.length)out.push(['Für dich',[fg,ft].filter(Boolean),'top-rated']);
+  const z=db.scope.v,G=db.cfg.live.groups,g=z==='nur'?G.slice(0,1):z==='alles'?[]:G,rest=db.cfg.tags.filter(t=>!G.includes(t)),f=favs(),fg=f.find(t=>g.includes(t)),ft=f.find(t=>!G.includes(t)),out=[];
+  if(fg||ft)out.push(['Für dich',[fg,ft].filter(Boolean),'top-rated']);
+  if(z==='alles')out.push(['Top der Woche',[],'top-weekly'],['Neueste',[],'latest']);
   for(const t of g)out.push([t+': Top der Woche',[t],'top-weekly']);
   const a=any(rest),b=any(rest.filter(t=>t!==a));
   if(a)out.push([a+': Beliebteste',[a],'most-popular']);
@@ -233,7 +244,7 @@ async function similar(v,box){
     const items=d.items.filter(x=>x.url!==v.url).slice(0,8);if(box.isConnected&&items.length)box.replaceChildren(el('h2',{},'Mehr davon'),grid(items))}catch{}}
 async function lucky(b){
   b.disabled=true;b.textContent='Suche …';
-  const g=db.cfg.live.groups,f=favs().filter(t=>!g.includes(t)),t=[any(g),any(f.length?f.slice(0,4):db.cfg.tags.filter(t=>!g.includes(t)))].filter(Boolean);
+  const G=db.cfg.live.groups,z=db.scope.v,g=z==='nur'?G.slice(0,1):z==='alles'?[]:G,f=favs().filter(t=>!G.includes(t)),t=[any(g),any(f.length?f.slice(0,4):db.cfg.tags.filter(t=>!G.includes(t)))].filter(Boolean);
   let found=[];
   for(const[tags,page]of[[t,1+Math.floor(Math.random()*4)],[t,1],[t.slice(0,1),1]]){try{found=(await search('',new Set(tags),any(ORDERS)[0],page,on.len)).items}catch{}if(found.length)break}
   b.disabled=false;b.textContent='Zufallsvideo';
@@ -255,10 +266,10 @@ const views={
   const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},ORDERS.map(([v,t])=>el('option',{value:v},t)));
   sel.value=on.order;
   const lens=el('select',{'aria-label':'Länge',onchange(){on.len=this.value;fetchLive()}},LENS.map(([v,t])=>el('option',{value:v},t)));lens.value=on.len;
-  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),blockUI(),el('p',{id:'info'},(db.cfg.live.must?'Filter aktiv: '+db.cfg.live.groups.join(' + '):'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
+  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),blockUI(),el('p',{id:'info'},(db.cfg.live.must?'Gesperrte Wörter und fester Schutz sind immer aktiv.':'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
   chips.prepend(el('button',{type:'button','aria-expanded':String(on.open),onclick(){on.open=!on.open;panel.hidden=!on.open;this.setAttribute('aria-expanded',String(on.open))}},'Suche und Filter'),btn('Zufallsvideo',e=>lucky(e.currentTarget)));
   if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
-  return[chips,panel,el('div',{id:'live'})]},
+  return[scopeUI('v',()=>fetchLive()),chips,panel,el('div',{id:'live'})]},
  start(){
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap(t=>row(t,newest().filter(v=>v.tags.includes(t))))]},
@@ -271,10 +282,11 @@ const views={
   const field=el('input',{type:'search',value:pix.q,placeholder:'Tags, mit Komma getrennt','aria-label':'Bilder suchen',enterKeyHint:'search',autocapitalize:'none'});
   const chips=el('div',{className:'chips line'},el('button',{type:'button','aria-pressed':String(pix.fav),onclick(){pix.fav=!pix.fav;const was=pix.acc;pix.acc=false;marks();was?fetchPics():paintPics()}},'Gemerkte'),
     el('button',{type:'button','aria-pressed':String(pix.acc),onclick(){pix.acc=!pix.acc;pix.fav=false;marks();fetchPics()}},src.name+'-Favoriten'),allTags().map(t=>el('button',{type:'button','aria-pressed':String(pix.tags.has(t)),onclick(){pix.tags.has(t)?pix.tags.delete(t):pix.tags.add(t);this.setAttribute('aria-pressed',String(pix.tags.has(t)));pix.fav=false;marks();fetchPics()}},t)));
-  const marks=()=>{chips.children[0].setAttribute('aria-pressed',String(pix.fav));chips.children[1].setAttribute('aria-pressed',String(pix.acc))};
+  const seg=el('div'),paintSeg=()=>{const u=scopeUI(pix.acc?'f':'p',()=>{pix.fav=false;marks();fetchPics()});seg.replaceChildren(...(u?[u]:[]))};
+  const marks=()=>{paintSeg();chips.children[0].setAttribute('aria-pressed',String(pix.fav));chips.children[1].setAttribute('aria-pressed',String(pix.acc))};
   const sel=el('select',{'aria-label':'Sortierung',onchange(){pix.order=this.value;fetchPics()}},el('option',{value:'sort:score'},'Beliebteste'),el('option',{value:''},'Neueste'));sel.value=pix.order;
-  queueMicrotask(pix.state?paintPics:()=>fetchPics());
-  return[chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
+  paintSeg();queueMicrotask(pix.state?paintPics:()=>fetchPics());
+  return[seg,chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
  suche(){
   const out=el('div'),web=el('div');
   const paint=()=>{
@@ -347,7 +359,7 @@ function item(x,url,full){const tags=str(x.tags).trim(),plain=tags.replace(/_/g,
 // Übernommene Favoriten: nur Nummern gespeichert, Details in kleinen Gruppen nachladen
 async function fetchFavs(more){
   const src=source(),auth=key(),n=++pseq;if(!more){pix.items=[];pix.pos=0;pix.log=''}
-  pix.state='lädt';paintPics();const base=new URL(src.site[1]).origin,o=src.site[2],start=pix.items.length,from=pix.pos,want=[...pix.tags].map(t=>o.terms[t]||word(t).trim().toLowerCase().replace(/\s+/g,'_'));let gone=0,fail=0,ok=0;
+  pix.state='lädt';paintPics();const base=new URL(src.site[1]).origin,o=src.site[2],start=pix.items.length,from=pix.pos,want=[...pix.tags].map(t=>o.terms[t]||word(t).trim().toLowerCase().replace(/\s+/g,'_'));let gone=0,fail=0,ok=0,other=0;const cat=filter('f',new Set());
   while(pix.pos<db.favIds.length&&pix.items.length-start<20&&pix.pos-from<100){
     const ids=db.favIds.slice(pix.pos,pix.pos+5),got=await Promise.allSettled(ids.map(async id=>{
       const u=new URL(src.api);u.searchParams.delete('tags');for(const[a,b]of[['limit',1],['id',id],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
@@ -358,10 +370,10 @@ async function fetchFavs(more){
     if(bad.length===ids.length){pix.state='Fehler: '+(bad[0].reason?.message||'Laden nicht möglich');paintPics();return}
     got.forEach((g,k)=>{const x=g.value,full=web(x?.file_url);if(!full){fail++;return}ok++;
       const url=`${base}/index.php?page=post&s=view&id=${ids[k]}`,it=db.hidden.includes(url)?null:item(x,url,full);
-      if(!it)gone++;else if(want.every(t=>it.tags.split(/\s+/).includes(t)))pix.items.push(it)});
+      if(!it)gone++;else if(cat&&!cat.test(it.tags.replace(/_/g,' ')))other++;else if(want.every(t=>it.tags.split(/\s+/).includes(t)))pix.items.push(it)});
     pix.pos+=ids.length;paintPics();if(pix.pos<db.favIds.length)await new Promise(f=>setTimeout(f,300));if(n!==pseq)return}
-  pix.gone=(more?pix.gone:0)+gone;pix.fail=(more?pix.fail:0)+fail;pix.end=pix.pos>=db.favIds.length;
-  pix.log=`${pix.pos} von ${db.favIds.length} Favoriten geprüft`+(pix.gone?`, ${pix.gone} ausgefiltert`:'')+(pix.fail?`, ${pix.fail} nicht verfügbar`:'');pix.state='ok';paintPics()}
+  pix.gone=(more?pix.gone:0)+gone;pix.other=(more?pix.other:0)+other;pix.fail=(more?pix.fail:0)+fail;pix.end=pix.pos>=db.favIds.length;
+  pix.log=`${pix.pos} von ${db.favIds.length} Favoriten geprüft`+(pix.gone?`, ${pix.gone} ausgefiltert`:'')+(pix.other?`, ${pix.other} andere Kategorie`:'')+(pix.fail?`, ${pix.fail} nicht verfügbar`:'');pix.state='ok';paintPics()}
 // Nummern aus dem Lesezeichen-Text oder aus kopiertem Seiteninhalt lesen
 function readIds(t){const m=t.match(/favs:([\d,\s]+)/);return[...new Set(m?m[1].split(/[,\s]+/).map(Number).filter(Boolean):[...t.matchAll(/page=post&(?:amp;)?s=view&(?:amp;)?id=(\d+)/g)].map(x=>+x[1]))]}
 // Läuft als Lesezeichen auf der Favoriten-Seite und sammelt nur Beitragsnummern
@@ -395,10 +407,9 @@ async function fetchPics(more){
   if(!more){pix.items=[];pix.page=-1;pix.end=false}
   if(NEVER.test(pix.q.replace(/_/g,' '))||pix.q.split(/[\s,]+/).some(t=>NOTAG.test(t))){pix.state='Fehler: Danach sucht diese App nicht.';paintPics();return}
   pix.state='lädt';paintPics();
-  const o=src.site[2],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_'),g=db.cfg.live?.groups||[],mine=[...pix.tags],
-    heads=mine.filter(t=>g.includes(t)),rest=[...mine.filter(t=>!g.includes(t)).map(t=>o.terms[t]||tag(word(t))),...pix.q.split(',').filter(t=>t.trim()).map(tag)];
-  // Konto-Favoriten: ohne gewählte Hauptkategorie alles zeigen, was dort gespeichert ist
-  const qs=(heads.length||pix.acc?heads:g).map(t=>o.terms[t]||tag(word(t)));if(pix.acc)rest.unshift('fav:'+auth.u);if(!qs.length)qs.push('');
+  const o=src.site[2],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_'),x=split(pix.acc?'f':'p',pix.tags),low=t=>o.terms[t]||tag(word(t)),
+    rest=[...x.rest.map(low),...pix.q.split(',').filter(t=>t.trim()).map(tag)];
+  const qs=x.heads.map(low);if(!qs.length)qs.push('');if(pix.acc)rest.unshift('fav:'+auth.u);if(!qs.length)qs.push('');
   const ask=async(tags,page)=>{
       const u=new URL(src.api);for(const[a,b]of[['limit',40],['pid',page],['tags',tags.filter(Boolean).join(' ')],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
       const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)}),t=(await res.text()).trim();if(!res.ok)throw Error('Antwort '+res.status);
