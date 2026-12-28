@@ -101,7 +101,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Später ansehen',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -144,7 +144,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=9;
+const VERSION=10;
 const word=t=>db.cfg.terms[t]||t;
 // Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
 const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
@@ -153,6 +153,15 @@ function queries(text,chosen){
   const all=db.cfg.live?.groups||[],g=all.filter(t=>chosen.has(t)),rest=[text.trim(),...[...chosen].filter(t=>!all.includes(t)).map(word)].filter(Boolean);
   const heads=(g.length?g:all).map(word);if(!heads.length)heads.push(db.cfg.live?.base||'');
   return heads.map(h=>[h,...rest].filter(Boolean).join(' '))}
+// Eigene Sperrwörter: ganze Wörter in Titel oder Stichwörtern, auch mit Plural-s
+const blocked=t=>db.block.some(w=>new RegExp('(^|[^\\p{L}\\p{N}])'+word(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'[\\s-]+')+'s?($|[^\\p{L}\\p{N}])','iu').test(t));
+function blockUI(){
+  const box=el('div'),paint=()=>{
+    const f=el('input',{placeholder:'Wort sperren, mehrere mit Komma','aria-label':'Wort sperren',autocapitalize:'none',autocomplete:'off'});
+    box.replaceChildren(el('form',{style:'display:flex;gap:10px',onsubmit(e){e.preventDefault();
+      const add=f.value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x&&!db.block.includes(x));if(!add.length)return;db.block.push(...add);save();paint();fetchLive()}},f,el('button',{type:'submit'},'Sperren')),
+      ...(db.block.length?[el('p',{style:'margin:10px 0 0'},'Wird nicht gezeigt (antippen zum Entfernen):'),el('div',{className:'chips'},db.block.map(w=>el('button',{type:'button','aria-label':w+' entsperren',onclick(){db.block=db.block.filter(x=>x!==w);save();paint();fetchLive()}},w+' ×')))]:[]))};
+  paint();return box}
 // Eine Ergebnisseite holen, filtern und die Kategorien abwechselnd einsortieren
 async function search(text,chosen,order,page,len){
   const must=filter(),done=await Promise.allSettled(queries(text,chosen).map(async term=>{
@@ -161,7 +170,7 @@ async function search(text,chosen,order,page,len){
   const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
   const seen=new Set(db.hidden),items=[],lists=good.map(d=>arr(d.videos));
   for(let k=0;k<Math.max(...lists.map(l=>l.length));k++)for(const l of lists){const x=l[k],url=web(x?.url);if(!url||seen.has(url))continue;seen.add(url);
-    const hit=must&&[str(x.title),str(x.keywords)].join(' | ').match(must),mins=parseInt(x.length_min)||0;if((must&&!hit)||!lenOk(mins,len))continue;
+    const hit=must&&[str(x.title),str(x.keywords)].join(' | ').match(must),mins=parseInt(x.length_min)||0;if((must&&!hit)||!lenOk(mins,len)||blocked([str(x.title),str(x.keywords)].join(' | ')))continue;
     items.push(db.videos.find(v=>v.url===url)||{hit:hit?hit[0]:'',id:uid(),title:str(x.title)||'Ohne Titel',url,embed:web(x.embed)||parse(url).embed,thumb:web(x.default_thumb?.src),people:'',mins,tags:[...chosen],added:Date.now()})}
   return{items,pages:Math.max(...good.map(d=>+d.total_pages||1))}}
 // Meistgespeicherte Tags der eigenen Sammlung
@@ -231,7 +240,7 @@ const views={
   const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},ORDERS.map(([v,t])=>el('option',{value:v},t)));
   sel.value=on.order;
   const lens=el('select',{'aria-label':'Länge',onchange(){on.len=this.value;fetchLive()}},LENS.map(([v,t])=>el('option',{value:v},t)));lens.value=on.len;
-  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),el('p',{id:'info'},(db.cfg.live.must?'Filter aktiv: '+db.cfg.live.groups.join(' + '):'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
+  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),blockUI(),el('p',{id:'info'},(db.cfg.live.must?'Filter aktiv: '+db.cfg.live.groups.join(' + '):'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
   chips.prepend(el('button',{type:'button','aria-expanded':String(on.open),onclick(){on.open=!on.open;panel.hidden=!on.open;this.setAttribute('aria-expanded',String(on.open))}},'Suche und Filter'),btn('Zufallsvideo',e=>lucky(e.currentTarget)));
   if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
   return[chips,panel,el('div',{id:'live'})]},
