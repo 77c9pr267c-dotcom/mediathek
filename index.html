@@ -150,7 +150,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=12;
+const VERSION=13;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -269,7 +269,9 @@ const views={
       el('form',{onsubmit(e){e.preventDefault();const k=parseKey(f.value);if(!k){err.textContent='Die Zeile muss api_key=… und user_id=… enthalten.';return}key(k);pix.state='';render()}},f,err,el('button',{type:'submit',className:'main'},'Speichern')),
       el('p',{},'Der Schlüssel bleibt auf diesem Gerät, wird nur an diese Seite gesendet und ist nicht in der Sicherung enthalten.')]}
   const field=el('input',{type:'search',value:pix.q,placeholder:'Tags, mit Komma getrennt','aria-label':'Bilder suchen',enterKeyHint:'search',autocapitalize:'none'});
-  const chips=el('div',{className:'chips line'},el('button',{type:'button','aria-pressed':String(pix.fav),onclick(){pix.fav=!pix.fav;this.setAttribute('aria-pressed',String(pix.fav));paintPics()}},'Gemerkte'),allTags().map(t=>el('button',{type:'button','aria-pressed':String(pix.tags.has(t)),onclick(){pix.tags.has(t)?pix.tags.delete(t):pix.tags.add(t);this.setAttribute('aria-pressed',String(pix.tags.has(t)));pix.fav=false;chips.firstChild.setAttribute('aria-pressed','false');fetchPics()}},t)));
+  const chips=el('div',{className:'chips line'},el('button',{type:'button','aria-pressed':String(pix.fav),onclick(){pix.fav=!pix.fav;const was=pix.acc;pix.acc=false;marks();was?fetchPics():paintPics()}},'Gemerkte'),
+    el('button',{type:'button','aria-pressed':String(pix.acc),onclick(){pix.acc=!pix.acc;pix.fav=false;marks();fetchPics()}},src.name+'-Favoriten'),allTags().map(t=>el('button',{type:'button','aria-pressed':String(pix.tags.has(t)),onclick(){pix.tags.has(t)?pix.tags.delete(t):pix.tags.add(t);this.setAttribute('aria-pressed',String(pix.tags.has(t)));pix.fav=false;marks();fetchPics()}},t)));
+  const marks=()=>{chips.children[0].setAttribute('aria-pressed',String(pix.fav));chips.children[1].setAttribute('aria-pressed',String(pix.acc))};
   const sel=el('select',{'aria-label':'Sortierung',onchange(){pix.order=this.value;fetchPics()}},el('option',{value:'sort:score'},'Beliebteste'),el('option',{value:''},'Neueste'));sel.value=pix.order;
   queueMicrotask(pix.state?paintPics:()=>fetchPics());
   return[chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
@@ -332,7 +334,7 @@ function edit(v){
   show(el('h1',{},v?'Video bearbeiten':'Video hinzufügen'),f)}
 
 // Bilder: Quelle ist die erste Bilderseite, für die auch eine Testadresse in den Einstellungen steht
-const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false};let pseq=0;
+const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false,acc:false};let pseq=0;
 const NOTAG=/^(young|younger.*|aged_down|age_regression|cub|cubs|loli.*|shota.*|child.*|kid|kids|toddler.*|baby|infant|preteen.*|under-?age.*|minor|minors|elementary.*|kindergarten.*|middle_school.*)$/i;
 function source(){for(const[n,u]of db.cfg.tests){const x=db.cfg.sites.find(y=>y[0]===n&&y[2]);if(x)return{name:n,api:u,site:x}}return null}
 // Der Schlüssel liegt getrennt von der Sammlung und kommt nie in eine Sicherung
@@ -345,7 +347,8 @@ async function fetchPics(more){
   pix.state='lädt';paintPics();
   const o=src.site[2],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_'),g=db.cfg.live?.groups||[],mine=[...pix.tags],
     heads=mine.filter(t=>g.includes(t)),rest=[...mine.filter(t=>!g.includes(t)).map(t=>o.terms[t]||tag(word(t))),...pix.q.split(',').filter(t=>t.trim()).map(tag)];
-  const qs=(heads.length?heads:g).map(t=>o.terms[t]||tag(word(t)));if(!qs.length)qs.push('');
+  // Konto-Favoriten: ohne gewählte Hauptkategorie alles zeigen, was dort gespeichert ist
+  const qs=(heads.length||pix.acc?heads:g).map(t=>o.terms[t]||tag(word(t)));if(pix.acc)rest.unshift('fav:'+auth.u);if(!qs.length)qs.push('');
   try{const page=pix.page+1,done=await Promise.allSettled(qs.map(async h=>{
       const u=new URL(src.api);for(const[a,b]of[['limit',40],['pid',page],['tags',[h,...rest,EXCLUDE,pix.order].filter(Boolean).join(' ')],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
       const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)}),t=(await res.text()).trim();if(!res.ok)throw Error('Antwort '+res.status);
@@ -365,14 +368,14 @@ function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:
   o.replaceChildren(...[list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
     pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
     !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
-    !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},'Keine Treffer. Wähle weniger Tags.'),
+    !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?'Keine Favoriten gefunden. Wähle weniger Tags oder prüfe, ob in deinem Konto Favoriten gespeichert sind.':'Keine Treffer. Wähle weniger Tags.'),
     bad&&el('p',{className:'err',role:'alert'},pix.state.slice(8)),bad&&btn('Erneut versuchen',()=>fetchPics(pix.items.length>0)),
     !pix.fav&&pix.state==='ok'&&!pix.end&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchPics(true),'main'))].filter(Boolean))}
 function pic(list,i){const x=list[i];if(!x)return;const has=()=>db.pics.some(y=>y.url===x.url);
   const mark=btn(has()?'Gemerkt':'Merken',()=>{db.pics=has()?db.pics.filter(y=>y.url!==x.url):[x,...db.pics];save();mark.textContent=has()?'Gemerkt':'Merken'},'main');
   show(isVid(x)?el('video',{className:'full',src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:'full',src:x.full,alt:'',referrerPolicy:'no-referrer'}),
     el('div',{className:'bar'},i>0&&btn('Zurück',()=>pic(list,i-1)),i<list.length-1&&btn('Weiter',()=>pic(list,i+1)),mark),
-    el('div',{className:'bar'},btn('Nicht mehr zeigen',()=>{db.hidden.push(x.url);db.pics=db.pics.filter(y=>y.url!==x.url);save();pix.items=pix.items.filter(y=>y.url!==x.url);dlg.close()}),btn('Auf der Seite öffnen',()=>window.open(x.url,'_blank','noopener')),btn('Schließen',()=>dlg.close())))}
+    el('div',{className:'bar'},btn('Nicht mehr zeigen',()=>{db.hidden.push(x.url);db.pics=db.pics.filter(y=>y.url!==x.url);save();pix.items=pix.items.filter(y=>y.url!==x.url);dlg.close()}),btn(`Bei ${source()?.name||'der Seite'} favorisieren`,()=>window.open(x.url,'_blank','noopener')),btn('Schließen',()=>dlg.close())))}
 async function probe(b){
   b.disabled=true;const out=$('#probe');out.replaceChildren(el('p',{role:'status'},'Test läuft …'));
   const res=await Promise.all(db.cfg.tests.map(async([n,u])=>{try{const x=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)}),t=(await x.text()).trim();let j=false;try{JSON.parse(t);j=true}catch{}
