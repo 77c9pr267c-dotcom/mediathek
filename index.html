@@ -36,7 +36,7 @@ label{display:block;margin:12px 0;color:var(--dim);font-size:14px}
 label input{margin-top:4px;color:var(--text);font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;max-width:170px;border:0;background:none;color:var(--dim);padding:10px 4px}
+nav button{flex:1;max-width:170px;min-width:0;font-size:14px;border:0;background:none;color:var(--dim);padding:10px 4px}
 nav button[aria-current=page]{color:var(--acc);font-weight:650}
 dialog{width:min(860px,100%);max-width:100%;max-height:100dvh;border:0;border-radius:12px;background:var(--bg);color:var(--text);padding:16px}
 dialog::backdrop{background:#000c}
@@ -69,6 +69,7 @@ const arr=x=>Array.isArray(x)?x:[];
 // Tags, Suchseiten und Player-Regeln kommen aus der Einstellungsdatei, nicht aus dem Code
 function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
   terms:Object.fromEntries(Object.entries(c?.terms||{}).filter(([,v])=>str(v))),
+  live:/^https:\/\//.test(c?.live?.url)?{url:c.live.url,base:str(c.live.base)}:null,
   sites:arr(c?.sites).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
 function clean(d){
@@ -107,11 +108,39 @@ function card(v){
   pic.style.background=`linear-gradient(135deg,hsl(${h} 38% 36%),hsl(${(h+50)%360} 42% 20%))`;
   if(v.thumb)pic.append(el('img',{src:v.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
   if(v.mins)pic.append(el('small',{},v.mins+' Min.'));
-  return el('button',{type:'button',className:'card',onclick:()=>play(v.id)},pic,el('strong',{},v.title),el('span',{},[v.people,...v.tags].filter(Boolean).join(', ')||new URL(v.url).hostname))}
+  return el('button',{type:'button',className:'card',onclick:()=>play(db.videos.includes(v)?v.id:v)},pic,el('strong',{},v.title),el('span',{},[v.people,...v.tags].filter(Boolean).join(', ')||new URL(v.url).hostname))}
 const row=(name,vs)=>vs.length?[el('h2',{},name),el('div',{className:'row'},vs.map(card))]:[];
 const grid=vs=>el('div',{className:'grid'},vs.map(card));
 
+// Online-Suche: Adresse mit {q}, {page} und {order} aus der Einstellungsdatei
+let on={q:'',tags:new Set(),order:'most-popular',page:0,pages:1,items:[],state:''},seq=0;
+async function fetchLive(more){
+  const n=++seq,page=more?on.page+1:1;if(!more)on.items=[];on.state='lädt';paintLive();
+  const term=[on.q.trim(),...[...on.tags].map(t=>db.cfg.terms[t]||t)].filter(Boolean).join(' ')||db.cfg.live.base;
+  const u=db.cfg.live.url.replace('{q}',encodeURIComponent(term)).replace('{page}',page).replace('{order}',on.order);
+  try{const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('Antwort '+res.status);
+    const d=await res.json();if(n!==seq)return;
+    const seen=new Set(on.items.map(v=>v.url));
+    for(const x of arr(d.videos)){const url=web(x?.url);if(!url||seen.has(url))continue;seen.add(url);
+      on.items.push(db.videos.find(v=>v.url===url)||{id:uid(),title:str(x.title)||'Ohne Titel',url,embed:web(x.embed)||parse(url).embed,thumb:web(x.default_thumb?.src),people:'',mins:parseInt(x.length_min)||0,tags:[...on.tags],added:Date.now()})}
+    on.page=page;on.pages=+d.total_pages||page;on.state='ok'}
+  catch(e){if(n!==seq)return;on.state='Fehler: '+(e.message||e)}
+  paintLive()}
+function paintLive(){const o=$('#live');if(!o)return;
+  const bad=on.state.startsWith('Fehler');
+  o.replaceChildren(...[on.items.length>0&&grid(on.items),on.state==='lädt'&&el('p',{role:'status'},'Videos werden geladen …'),
+    on.state==='ok'&&!on.items.length&&el('p',{},'Keine Treffer. Wähle weniger Tags.'),
+    bad&&el('p',{className:'err',role:'alert'},'Die Videos konnten nicht geladen werden. '+on.state),
+    bad&&btn('Erneut versuchen',()=>fetchLive(on.items.length>0)),
+    on.state==='ok'&&on.page<on.pages&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchLive(true),'main'))].filter(Boolean))}
 const views={
+ entdecken(){
+  const field=el('input',{type:'search',value:on.q,placeholder:'Online suchen','aria-label':'Online suchen',enterKeyHint:'search'});
+  const chips=el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(on.tags.has(t)),onclick(){on.tags.has(t)?on.tags.delete(t):on.tags.add(t);this.setAttribute('aria-pressed',String(on.tags.has(t)));fetchLive()}},t)));
+  const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['top-rated','Am besten bewertet'],['latest','Neueste']].map(([v,t])=>el('option',{value:v},t)));
+  sel.value=on.order;
+  if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
+  return[el('h1',{},'Entdecken'),el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),chips,sel,el('div',{id:'live',style:'margin-top:16px'})]},
  start(){
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap(t=>row(t,newest().filter(v=>v.tags.includes(t))))]},
@@ -135,20 +164,20 @@ const views={
   return[el('h1',{},'Verlauf'),vs.length?grid(vs):el('p',{},'Noch nichts angesehen.'),vs.length>0&&el('div',{className:'bar'},btn('Verlauf löschen',()=>{if(confirm('Verlauf löschen?')){db.history=[];save();render()}})),
   el('h2',{},'Sicherung'),el('p',{},'Deine Sammlung liegt nur in diesem Browser. Mit einer Sicherung überträgst du sie auf ein anderes Gerät.'),el('div',{className:'bar'},btn('Sicherung speichern',backup),btn('Sicherung oder Einstellungen laden',restore))]}
 };
-const NAV=[['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
+const NAV=[['entdecken','Entdecken'],['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
 function render(){$('#main').replaceChildren(...views[view]().filter(Boolean));
-  $('#nav').replaceChildren(...NAV.map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
+  $('#nav').replaceChildren(...NAV.filter(([k])=>k!=='entdecken'||db.cfg.live).map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 function show(...kids){dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.addEventListener('close',()=>{dlg.replaceChildren();render()});
 
-function play(id){const v=find(id);
-  db.history=[{id,at:Date.now()},...db.history.filter(h=>h.id!==id)].slice(0,200);save();
+function play(id){const v=typeof id==='string'?find(id):id,own=db.videos.includes(v);id=v.id;
+  if(own)db.history=[{id,at:Date.now()},...db.history.filter(h=>h.id!==id)].slice(0,200);if(own)save();
   const frame=v.embed&&el('iframe',{className:'player',src:v.embed,title:v.title,allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
   show(frame,el('h1',{},v.title),el('p',{},[v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', ')),
    el('p',{},frame?'Bleibt der Player leer, öffne das Video auf der Seite.':'Für diesen Link gibt es keinen eingebetteten Player.'),
-   el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),btn('Bearbeiten',()=>edit(v)),btn('Schließen',()=>dlg.close())),
-   el('h2',{},'Playlists'),db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)))}
+   el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),own?btn('Bearbeiten',()=>edit(v)):btn('In Sammlung speichern',()=>{db.videos.push(v);save();play(v.id)},'main'),btn('Schließen',()=>dlg.close())),
+   own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)))}
 
 function edit(v){
   const inp=(name,value,ph,more={})=>el('input',{name,value,placeholder:ph,autocomplete:'off',...more});
@@ -171,9 +200,9 @@ function edit(v){
 function backup(){const u=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));el('a',{href:u,download:'mediathek-sicherung.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function restore(){el('input',{type:'file',accept:'.json,application/json',async onchange(){
   let d;try{d=JSON.parse(await this.files[0].text());if(!Array.isArray(d?.videos)&&!d?.cfg)throw 0}catch{alert('Das ist keine gültige Sicherung.');return}
-  if(!d.videos){db.cfg=cleanCfg(d.cfg);save();render();alert('Einstellungen geladen.');return}
+  if(!d.videos){db.cfg=cleanCfg(d.cfg);save();if(db.cfg.live)view='entdecken';render();alert('Einstellungen geladen.');return}
   if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(`${d.videos.length} Videos laden? Deine jetzige Sammlung wird ersetzt.`)){db=d;save();render()}}}).click()}
-$('#add').onclick=()=>edit();render();
+$('#add').onclick=()=>edit();if(db.cfg.live)view='entdecken';render();
 </script>
 </body>
 </html>
