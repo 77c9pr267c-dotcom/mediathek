@@ -41,7 +41,7 @@ input,select{width:100%;background:var(--panel);border:1px solid var(--line);bor
 label{display:block;margin:12px 0;color:var(--dim);font-size:14px}
 label input{margin-top:4px;color:var(--text);font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
-nav{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav{position:fixed;z-index:10;inset:auto 0 0;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:170px;min-width:0;font-size:14px;border:0;background:none;color:var(--dim);padding:10px 4px}
 nav button[aria-current=page]{color:#fff;font-weight:650}
 dialog{width:min(860px,100%);max-width:100%;max-height:100dvh;border:0;border-radius:12px;background:var(--bg);color:var(--text);padding:16px}
@@ -61,7 +61,7 @@ a{color:var(--hi)}
 .hero div.go{display:flex;gap:10px}.hero .go button{flex:1;font-weight:650;border:0;padding:10px 8px}
 .hero .go button:first-child{background:#fff;color:#111}.hero .go button:last-child{background:#4a4a4ecc}
 #live .row{gap:8px}#live .row .card{flex-basis:min(44vw,230px)}#live .row .card span{display:none}#live .row .card strong{font-size:13px;font-weight:500;color:var(--dim)}
-#live .row.top{counter-reset:n}#live .row.top .card{counter-increment:n;position:relative;padding-left:46px;flex-basis:min(56vw,270px)}
+#live .row.top{counter-reset:n}#live .row.top .card{counter-increment:n;position:relative;isolation:isolate;padding-left:46px;flex-basis:min(56vw,270px)}
 #live .row.top .card:nth-child(n+10){padding-left:78px;flex-basis:min(64vw,300px)}
 #live .row.top .card::before{content:counter(n);position:absolute;left:0;top:0;font-size:92px;line-height:1;font-weight:900;letter-spacing:-.08em;color:#0a0a0b;-webkit-text-stroke:3px #8d8d93}
 #live .row.top .pic{z-index:1}
@@ -144,7 +144,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=7;
+const VERSION=8;
 const word=t=>db.cfg.terms[t]||t;
 // Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
 const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
