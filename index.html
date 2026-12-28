@@ -144,7 +144,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=8;
+const VERSION=9;
 const word=t=>db.cfg.terms[t]||t;
 // Alte Einstellungen ohne Filterregel: wenigstens das Grundwort verlangen
 const filter=()=>{const l=db.cfg.live,m=l.must||(l.base&&'\\b'+l.base.replace(/\W/g,'.'));return m?new RegExp(m,'i'):null};
@@ -303,6 +303,12 @@ function restore(){el('input',{type:'file',accept:'.json,application/json',async
   if(!d.videos){db.cfg=cleanCfg(d.cfg);save();if(db.cfg.live)view='entdecken';render();alert('Einstellungen geladen.');return}
   if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(`${d.videos.length} Videos laden? Deine jetzige Sammlung wird ersetzt.`)){db=d;save();render()}}}).click()}
 $('#add').onclick=()=>edit();if(db.cfg.live)view='entdecken';render();
+// Neue Version holen, statt auf den Zwischenspeicher zu warten. ?v= verhindert eine Endlosschleife.
+async function update(){
+  if(!/^https?:$/.test(location.protocol)||dlg.open)return;
+  try{const t=await(await fetch(location.pathname,{cache:'no-store'})).text(),n=+(t.match(/const VERSION=(\d+)/)?.[1]||0);
+    if(n>VERSION&&!dlg.open&&new URLSearchParams(location.search).get('v')!==String(n))location.replace(location.pathname+'?v='+n)}catch{}}
+update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
 </script>
 </body>
 </html>
