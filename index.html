@@ -150,7 +150,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=13;
+const VERSION=14;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -334,7 +334,7 @@ function edit(v){
   show(el('h1',{},v?'Video bearbeiten':'Video hinzufügen'),f)}
 
 // Bilder: Quelle ist die erste Bilderseite, für die auch eine Testadresse in den Einstellungen steht
-const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false,acc:false};let pseq=0;
+const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false,acc:false,way:0,log:''};let pseq=0;
 const NOTAG=/^(young|younger.*|aged_down|age_regression|cub|cubs|loli.*|shota.*|child.*|kid|kids|toddler.*|baby|infant|preteen.*|under-?age.*|minor|minors|elementary.*|kindergarten.*|middle_school.*)$/i;
 function source(){for(const[n,u]of db.cfg.tests){const x=db.cfg.sites.find(y=>y[0]===n&&y[2]);if(x)return{name:n,api:u,site:x}}return null}
 // Der Schlüssel liegt getrennt von der Sammlung und kommt nie in eine Sicherung
@@ -349,23 +349,36 @@ async function fetchPics(more){
     heads=mine.filter(t=>g.includes(t)),rest=[...mine.filter(t=>!g.includes(t)).map(t=>o.terms[t]||tag(word(t))),...pix.q.split(',').filter(t=>t.trim()).map(tag)];
   // Konto-Favoriten: ohne gewählte Hauptkategorie alles zeigen, was dort gespeichert ist
   const qs=(heads.length||pix.acc?heads:g).map(t=>o.terms[t]||tag(word(t)));if(pix.acc)rest.unshift('fav:'+auth.u);if(!qs.length)qs.push('');
-  try{const page=pix.page+1,done=await Promise.allSettled(qs.map(async h=>{
-      const u=new URL(src.api);for(const[a,b]of[['limit',40],['pid',page],['tags',[h,...rest,EXCLUDE,pix.order].filter(Boolean).join(' ')],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
+  const ask=async(tags,page)=>{
+      const u=new URL(src.api);for(const[a,b]of[['limit',40],['pid',page],['tags',tags.filter(Boolean).join(' ')],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
       const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)}),t=(await res.text()).trim();if(!res.ok)throw Error('Antwort '+res.status);
-      const d=t?JSON.parse(t):[];if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d)}));
+      let d=[];if(t)try{d=JSON.parse(t)}catch{throw Error('Antwort nicht lesbar: '+t.replace(/<[^>]*>/g,' ').trim().slice(0,80))}
+      if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d)};
+  // Favoriten: von streng nach einfach probieren. Gefiltert wird unten in jedem Fall noch einmal.
+  const ways=pix.acc?[[EXCLUDE,pix.order],[EXCLUDE],[]]:[[EXCLUDE,pix.order]];
+  try{const page=pix.page+1;let done;
+    if(!more){pix.way=0;pix.log=''}
+    for(let w=pix.way;w<ways.length;w++){
+      done=await Promise.allSettled(qs.map(h=>ask([h,...rest,...ways[w]],page)));if(n!==pseq)return;
+      if(!pix.acc||more)break;
+      const c=done.reduce((a,d)=>a+(d.status==='fulfilled'?d.value.length:0),0),e=done.find(d=>d.status==='rejected');
+      pix.log+=`${w?', ':''}Versuch ${w+1}: ${e?e.reason?.message||'Fehler':c+' Treffer'}`;pix.way=w;if(c)break}
     if(n!==pseq)return;
     const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
-    const seen=new Set([...pix.items.map(x=>x.url),...db.hidden]),base=new URL(src.site[1]).origin;
+    let gone=0;const seen=new Set([...pix.items.map(x=>x.url),...db.hidden]),base=new URL(src.site[1]).origin;
     for(let k=0;k<Math.max(...good.map(l=>l.length));k++)for(const l of good){const x=l[k],full=web(x?.file_url),url=x?.id?`${base}/index.php?page=post&s=view&id=${+x.id}`:'';if(!full||!url||seen.has(url))continue;seen.add(url);
       const tags=str(x.tags).trim(),plain=tags.replace(/_/g,' ');
-      if(tags.split(/\s+/).some(t=>NOTAG.test(t))||NEVER.test(plain)||blocked(plain))continue;
+      if(tags.split(/\s+/).some(t=>NOTAG.test(t))||NEVER.test(plain)||blocked(plain)){gone++;continue}
       pix.items.push({url,full,thumb:web(x.sample_url)||web(x.preview_url)||full,tags})}
+    if(pix.acc&&!more&&gone)pix.log+=`, ${gone} davon ausgefiltert`;
     pix.page=page;pix.end=good.every(l=>l.length<40);pix.state='ok'}
   catch(e){if(n!==pseq)return;pix.state='Fehler: '+(e?.message||e)}
   paintPics()}
 const isVid=x=>/\.(mp4|webm)(\?|$)/i.test(x.full);
 function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:pix.items,bad=!pix.fav&&pix.state.startsWith('Fehler');
-  o.replaceChildren(...[list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
+  const me=pix.acc&&!pix.fav&&pix.state!=='lädt',src=source();
+  o.replaceChildren(...[me&&el('p',{id:'favinfo'},pix.log),me&&el('div',{className:'bar'},btn(`Favoriten auf ${src.name} öffnen`,()=>window.open(new URL(src.site[1]).origin+'/index.php?page=favorites&s=view&id='+key()?.u,'_blank','noopener'))),
+    list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
     pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
     !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
     !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?'Keine Favoriten gefunden. Wähle weniger Tags oder prüfe, ob in deinem Konto Favoriten gespeichert sind.':'Keine Treffer. Wähle weniger Tags.'),
