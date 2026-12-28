@@ -42,7 +42,7 @@ label{display:block;margin:12px 0;color:var(--dim);font-size:14px}
 label input{margin-top:4px;color:var(--text);font-size:16px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 nav{position:fixed;z-index:10;inset:auto 0 0;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;max-width:170px;min-width:0;font-size:14px;border:0;background:none;color:var(--dim);padding:10px 4px}
+nav button{flex:1;max-width:170px;min-width:0;font-size:12.5px;border:0;background:none;color:var(--dim);padding:10px 1px}
 nav button[aria-current=page]{color:#fff;font-weight:650}
 dialog{width:min(860px,100%);max-width:100%;max-height:100dvh;border:0;border-radius:12px;background:var(--bg);color:var(--text);padding:16px}
 dialog::backdrop{background:#000c}
@@ -70,6 +70,11 @@ a{color:var(--hi)}
 @media(prefers-reduced-motion:reduce){.wait i{animation:none}}
 @media(max-width:700px){dialog{width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 16px 24px}dialog .player{width:calc(100% + 32px);margin:0 -16px;border-radius:0}}
 @media(min-width:701px){.hero{min-height:420px}.hero .go{max-width:420px}}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.pics button{padding:0;border:0;aspect-ratio:3/4;overflow:hidden;position:relative;background:var(--panel)}
+.pics img{width:100%;height:100%;object-fit:cover;display:block}
+.pics small{position:absolute;right:6px;bottom:6px;background:#000b;border-radius:4px;padding:1px 6px;font-size:12px}
+.full{display:block;width:100%;max-height:72dvh;object-fit:contain;background:#000;border-radius:8px}
 </style>
 </head>
 <body>
@@ -102,7 +107,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Später ansehen',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -145,7 +150,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=11;
+const VERSION=12;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -257,6 +262,17 @@ const views={
  start(){
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap(t=>row(t,newest().filter(v=>v.tags.includes(t))))]},
+ bilder(){
+  const src=source();
+  if(!key()){const f=el('input',{type:'password',placeholder:'&api_key=…&user_id=…','aria-label':'Schlüssel',autocomplete:'off'}),err=el('p',{className:'err',role:'alert'});
+    return[el('h1',{},'Bilder'),el('p',{},`Dafür brauchst du ein kostenloses Konto bei ${src.name}. Dort findest du in den Kontoeinstellungen deinen API-Schlüssel. Kopiere die ganze Zeile mit api_key und user_id hier hinein.`),
+      el('form',{onsubmit(e){e.preventDefault();const k=parseKey(f.value);if(!k){err.textContent='Die Zeile muss api_key=… und user_id=… enthalten.';return}key(k);pix.state='';render()}},f,err,el('button',{type:'submit',className:'main'},'Speichern')),
+      el('p',{},'Der Schlüssel bleibt auf diesem Gerät, wird nur an diese Seite gesendet und ist nicht in der Sicherung enthalten.')]}
+  const field=el('input',{type:'search',value:pix.q,placeholder:'Tags, mit Komma getrennt','aria-label':'Bilder suchen',enterKeyHint:'search',autocapitalize:'none'});
+  const chips=el('div',{className:'chips line'},el('button',{type:'button','aria-pressed':String(pix.fav),onclick(){pix.fav=!pix.fav;this.setAttribute('aria-pressed',String(pix.fav));paintPics()}},'Gemerkte'),allTags().map(t=>el('button',{type:'button','aria-pressed':String(pix.tags.has(t)),onclick(){pix.tags.has(t)?pix.tags.delete(t):pix.tags.add(t);this.setAttribute('aria-pressed',String(pix.tags.has(t)));pix.fav=false;chips.firstChild.setAttribute('aria-pressed','false');fetchPics()}},t)));
+  const sel=el('select',{'aria-label':'Sortierung',onchange(){pix.order=this.value;fetchPics()}},el('option',{value:'sort:score'},'Beliebteste'),el('option',{value:''},'Neueste'));sel.value=pix.order;
+  queueMicrotask(pix.state?paintPics:()=>fetchPics());
+  return[chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
  suche(){
   const out=el('div'),web=el('div');
   const paint=()=>{
@@ -280,9 +296,9 @@ const views={
   ...(db.cfg.tests.length?[el('h2',{},'Verbindungstest'),el('p',{},'Prüft, welche weiteren Seiten sich direkt in die App einbauen lassen.'),el('div',{className:'bar'},btn('Test starten',e=>probe(e.currentTarget))),el('div',{id:'probe'})]:[]),
   el('h2',{},'Sicherung'),el('p',{},'Deine Sammlung liegt nur in diesem Browser. Mit einer Sicherung überträgst du sie auf ein anderes Gerät.'),el('div',{className:'bar'},btn('Sicherung speichern',backup),btn('Sicherung oder Einstellungen laden',restore))]}
 };
-const NAV=[['entdecken','Entdecken'],['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
+const NAV=[['entdecken','Entdecken'],['bilder','Bilder'],['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
 function render(){$('#main').replaceChildren(...views[view]().filter(Boolean));
-  $('#nav').replaceChildren(...NAV.filter(([k])=>k!=='entdecken'||db.cfg.live).map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
+  $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())).map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 function show(...kids){dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.addEventListener('close',()=>{dlg.replaceChildren();render()});
@@ -315,6 +331,48 @@ function edit(v){
    el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Speichern'),btn('Abbrechen',()=>dlg.close()),v&&btn('Löschen',()=>{if(confirm(`„${v.title}“ löschen?`)){db.videos=db.videos.filter(x=>x!==v);db=clean(db);save();dlg.close()}})));
   show(el('h1',{},v?'Video bearbeiten':'Video hinzufügen'),f)}
 
+// Bilder: Quelle ist die erste Bilderseite, für die auch eine Testadresse in den Einstellungen steht
+const pix={q:'',tags:new Set(),order:'sort:score',page:-1,items:[],end:false,state:'',fav:false};let pseq=0;
+const NOTAG=/^(young|younger.*|aged_down|age_regression|cub|cubs|loli.*|shota.*|child.*|kid|kids|toddler.*|baby|infant|preteen.*|under-?age.*|minor|minors|elementary.*|kindergarten.*|middle_school.*)$/i;
+function source(){for(const[n,u]of db.cfg.tests){const x=db.cfg.sites.find(y=>y[0]===n&&y[2]);if(x)return{name:n,api:u,site:x}}return null}
+// Der Schlüssel liegt getrennt von der Sammlung und kommt nie in eine Sicherung
+function key(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY+'-schluessel')||'null');v?localStorage.setItem(KEY+'-schluessel',JSON.stringify(v)):localStorage.removeItem(KEY+'-schluessel')}catch{return null}}
+function parseKey(t){const k=t.match(/api_key=([^&\s]+)/)?.[1],u=t.match(/user_id=(\d+)/)?.[1];return k&&u?{k:decodeURIComponent(k),u}:null}
+async function fetchPics(more){
+  const src=source(),auth=key(),n=++pseq;if(!src||!auth)return;
+  if(!more){pix.items=[];pix.page=-1;pix.end=false}
+  if(NEVER.test(pix.q.replace(/_/g,' '))||pix.q.split(/[\s,]+/).some(t=>NOTAG.test(t))){pix.state='Fehler: Danach sucht diese App nicht.';paintPics();return}
+  pix.state='lädt';paintPics();
+  const o=src.site[2],tag=t=>t.trim().toLowerCase().replace(/\s+/g,'_'),g=db.cfg.live?.groups||[],mine=[...pix.tags],
+    heads=mine.filter(t=>g.includes(t)),rest=[...mine.filter(t=>!g.includes(t)).map(t=>o.terms[t]||tag(word(t))),...pix.q.split(',').filter(t=>t.trim()).map(tag)];
+  const qs=(heads.length?heads:g).map(t=>o.terms[t]||tag(word(t)));if(!qs.length)qs.push('');
+  try{const page=pix.page+1,done=await Promise.allSettled(qs.map(async h=>{
+      const u=new URL(src.api);for(const[a,b]of[['limit',40],['pid',page],['tags',[h,...rest,EXCLUDE,pix.order].filter(Boolean).join(' ')],['api_key',auth.k],['user_id',auth.u]])u.searchParams.set(a,b);
+      const res=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)}),t=(await res.text()).trim();if(!res.ok)throw Error('Antwort '+res.status);
+      const d=t?JSON.parse(t):[];if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d)}));
+    if(n!==pseq)return;
+    const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
+    const seen=new Set([...pix.items.map(x=>x.url),...db.hidden]),base=new URL(src.site[1]).origin;
+    for(let k=0;k<Math.max(...good.map(l=>l.length));k++)for(const l of good){const x=l[k],full=web(x?.file_url),url=x?.id?`${base}/index.php?page=post&s=view&id=${+x.id}`:'';if(!full||!url||seen.has(url))continue;seen.add(url);
+      const tags=str(x.tags).trim(),plain=tags.replace(/_/g,' ');
+      if(tags.split(/\s+/).some(t=>NOTAG.test(t))||NEVER.test(plain)||blocked(plain))continue;
+      pix.items.push({url,full,thumb:web(x.sample_url)||web(x.preview_url)||full,tags})}
+    pix.page=page;pix.end=good.every(l=>l.length<40);pix.state='ok'}
+  catch(e){if(n!==pseq)return;pix.state='Fehler: '+(e?.message||e)}
+  paintPics()}
+const isVid=x=>/\.(mp4|webm)(\?|$)/i.test(x.full);
+function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:pix.items,bad=!pix.fav&&pix.state.startsWith('Fehler');
+  o.replaceChildren(...[list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
+    pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
+    !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
+    !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},'Keine Treffer. Wähle weniger Tags.'),
+    bad&&el('p',{className:'err',role:'alert'},pix.state.slice(8)),bad&&btn('Erneut versuchen',()=>fetchPics(pix.items.length>0)),
+    !pix.fav&&pix.state==='ok'&&!pix.end&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchPics(true),'main'))].filter(Boolean))}
+function pic(list,i){const x=list[i];if(!x)return;const has=()=>db.pics.some(y=>y.url===x.url);
+  const mark=btn(has()?'Gemerkt':'Merken',()=>{db.pics=has()?db.pics.filter(y=>y.url!==x.url):[x,...db.pics];save();mark.textContent=has()?'Gemerkt':'Merken'},'main');
+  show(isVid(x)?el('video',{className:'full',src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:'full',src:x.full,alt:'',referrerPolicy:'no-referrer'}),
+    el('div',{className:'bar'},i>0&&btn('Zurück',()=>pic(list,i-1)),i<list.length-1&&btn('Weiter',()=>pic(list,i+1)),mark),
+    el('div',{className:'bar'},btn('Nicht mehr zeigen',()=>{db.hidden.push(x.url);db.pics=db.pics.filter(y=>y.url!==x.url);save();pix.items=pix.items.filter(y=>y.url!==x.url);dlg.close()}),btn('Auf der Seite öffnen',()=>window.open(x.url,'_blank','noopener')),btn('Schließen',()=>dlg.close())))}
 async function probe(b){
   b.disabled=true;const out=$('#probe');out.replaceChildren(el('p',{role:'status'},'Test läuft …'));
   const res=await Promise.all(db.cfg.tests.map(async([n,u])=>{try{const x=await fetch(u,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)}),t=(await x.text()).trim();let j=false;try{JSON.parse(t);j=true}catch{}
