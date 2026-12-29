@@ -1,2 +1,0 @@
-Schrift unter der SIL Open Font License 1.1 (http://scripts.sil.org/OFL).
-Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)

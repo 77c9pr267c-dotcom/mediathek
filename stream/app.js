@@ -34,13 +34,12 @@ const tidy=t=>(/\s/.test(t)?t:t.replace(/-/g,' ')).replace(/[ ._-]*\b(2160p|1080
 const junk=t=>!t||/^(master|index|playlist|video|stream|output|file|movie)\d*$/i.test(t)||/^(?=.*\d)[\w-]{8,}$/.test(t)&&!/\s/.test(t);
 
 /* ---------- Speicher: Links und Serien im localStorage, Dateien in IndexedDB ---------- */
-let db={links:[],series:[],look:'buehne'},files=[],busy=false,loaded=false;
-const LOOKS={buehne:'Bühne',liste:'Liste',wand:'Wand'};
+let db={links:[],series:[]},files=[],busy=false,loaded=false;
 const imgs={}; // Bilder von Serien und Videos, Schlüssel ist deren id
 const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
 function loadDb(){
   try{const d=JSON.parse(localStorage.getItem(KEY+'-2')||'null');
-    if(d)db={look:LOOKS[d.look]?d.look:'buehne',series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
+    if(d)db={series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
     else{const old=JSON.parse(localStorage.getItem(KEY)||'[]'); // Links aus der ersten Version übernehmen
       if(Array.isArray(old))db.links=old.filter(x=>x&&parse(String(x.src||x.url))).map((x,i)=>{const src=String(x.src||x.url);return{...norm({name:x.name,added:Date.now()-i}),src,kind:parse(src).kind}})}}catch{}}
 function saveDb(){try{localStorage.setItem(KEY+'-2',JSON.stringify(db));return true}catch{say('Hier kann nichts dauerhaft gespeichert werden.',true);return false}}
@@ -50,9 +49,8 @@ function openDb(){return dbp||=new Promise((ok,no)=>{const q=indexedDB.open(KEY,
   q.onsuccess=()=>ok(q.result);q.onerror=()=>{dbp=null;no(q.error)}})}
 async function tx(mode,f){const d=await openDb();return new Promise((ok,no)=>{const t=d.transaction(['meta','blob'],mode),q=f(t.objectStore('meta'),t.objectStore('blob'));
   t.oncomplete=()=>ok(q?.result);t.onabort=()=>no(t.error||Error('Speicherfehler'))})}
-function setImg(id,data){if(data)imgs[id]=data;else if(imgs[id])delete imgs[id];else return Promise.resolve();delete tints[id];
+function setImg(id,data){if(data)imgs[id]=data;else if(imgs[id])delete imgs[id];else return Promise.resolve();
   return tx('readwrite',(a,b)=>data?b.put(data,'img:'+id):b.delete('img:'+id)).catch(()=>{})}
-const tints={};
 // Verkleinern und als JPEG ablegen
 function shrink(n,w,h,max=640){const k=Math.min(1,max/Math.max(w,h)),c=el('canvas',{width:Math.round(w*k),height:Math.round(h*k)});c.getContext('2d').drawImage(n,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
 const keep=it=>{if(it.src)saveDb();else if(!it.file)tx('readwrite',a=>{if(files.includes(it))a.put(it)}).catch(()=>say('Die Änderung konnte nicht gespeichert werden.',true))};
@@ -213,10 +211,11 @@ async function play(it){
 /* ---------- Seiten ---------- */
 const page=()=>{const id=location.hash.slice(1);return seriesOf(id)?id:''};
 const go=id=>{if(location.hash.slice(1)===id)render();else location.hash=id};
-let season={},was='';
-addEventListener('hashchange',()=>{render();if(db.look!=='liste')scrollTo(0,0)});
+let season={};
+// Klappt darüber eine lange Serie zu, rutscht die neue sonst aus dem Bild
+addEventListener('hashchange',()=>{render();const x=page()&&$('#s-'+page());if(x&&x.getBoundingClientRect().top<0)x.scrollIntoView()});
 const picked=id=>{const l=seasons(id),z=season[id];return l.includes(z)?z:upNext(id)?.s??l[0]};
-const ICON={plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',back:'<path d="M15 4l-8 8 8 8"/>',mehr:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const ICON={plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
 const icon=n=>{const x=el('span',{className:'ico','aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;return x};
 const round=(n,label,f,c='')=>{const b=btn('',f,'round '+c);b.setAttribute('aria-label',label);b.append(icon(n));return b};
 const wide=(n,t,f,c='')=>{const b=btn('',f,c);b.append(icon(n),t);return b};
@@ -228,58 +227,25 @@ function picture(id,its){const has=imgs[id]?id:its.find(x=>imgs[x.id])?.id,box=e
   if(has){box.append(el('img',{src:imgs[has],alt:'',draggable:false}))}
   else{const v=its.find(x=>x.src&&x.kind==='video');if(v)box.append(el('video',{src:parse(v.src).url+'#t='+Math.max(5,Math.round(v.dur*.12)),muted:true,playsInline:true,preload:'metadata',tabIndex:-1,onerror(){this.remove()}}))}
   return box}
-// Kräftigste Farbe des Bildes, abgedunkelt, damit weiße Schrift darauf lesbar bleibt
-async function tint(id){if(tints[id]!==undefined)return tints[id];
-  try{const i=new Image();i.src=imgs[id];await i.decode();const c=el('canvas',{width:12,height:12}).getContext('2d');c.drawImage(i,0,0,12,12);const d=c.getImageData(0,0,12,12).data;let best=-1,out='';
-    for(let k=0;k<d.length;k+=4){const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255,M=Math.max(r,g,b),m=Math.min(r,g,b),q=M-m;if(q<=best)continue;best=q;const h=!q?0:M===r?((g-b)/q+6)%6:M===g?(b-r)/q+2:(r-g)/q+4;out=`hsl(${Math.round(h*60)} ${Math.round(Math.min(55,q/(M||1)*70))}% 17%)`}
-    return tints[id]=out}catch{return tints[id]=''}}
 const bar=p=>{const b=el('span',{className:'prog'},el('i'));b.firstChild.style.width=p*100+'%';return b};
 const state=x=>x.done?'Gesehen':x.pos>5&&x.dur?`Noch ${Math.max(1,Math.round((x.dur-x.pos)/60))} min`:mins(x)?mins(x)+' min':'';
 const ordered=()=>[...db.series].map(s=>({s,l:eps(s.id)})).sort((a,b)=>(lastSeen(b.l)?.seen||0)-(lastSeen(a.l)?.seen||0));
 const verb=x=>x.pos>5&&!x.done?'Weiterschauen':'Abspielen';
 const tabs=(s,onpick)=>{const l=seasons(s.id),n=picked(s.id);return l.length<2?null:el('div',{className:'tabs',role:'group','aria-label':'Staffel'},l.map(k=>{const b=btn(k?`Staffel ${k}`:'Extras',()=>{season[s.id]=k;render()});b.setAttribute('aria-pressed',String(k===n));return b}))};
-const lookBar=()=>el('div',{className:'lookbar',role:'group','aria-label':'Ansicht'},Object.entries(LOOKS).map(([k,t])=>{const b=btn(t,()=>{db.look=k;saveDb();render();scrollTo(0,0)});b.setAttribute('aria-pressed',String(db.look===k));return b}));
 const empty=()=>el('div',{className:'empty'},el('h2',{},'Hier landen deine Serien und Filme'),el('p',{},'Füge direkte Videolinks oder Dateien vom iPhone hinzu. Mehrere Folgen auf einmal werden zur Serie.'),wide('plus','Hinzufügen',()=>addDialog(),'cta'));
-const epRow=(x,nx,thumb)=>el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},thumb?picture(x.id,imgs[x.id]?[x]:[]):null,el('span',{className:'n'},x.done&&!thumb?icon('ok'):x.e),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null));
-
-/* Bühne: immer nur eine Serie, bildschirmfüllend, seitlich wischen */
-const buehne={
-  home(){const S=ordered(),L=loose();if(!S.length&&!L.length)return[el('div',{className:'top'},el('b',{},'Stream')),empty(),lookBar()];
-    const n=S.length+(L.length?1:0),segs=el('div',{className:'segs'},Array.from({length:n},(_,i)=>{const b=btn('',()=>track.children[i].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}));b.setAttribute('aria-label',i<S.length?S[i].s.name:'Einzelne Videos');return b}));
-    const track=el('div',{className:'track',onscroll(){const i=this.scrollLeft>0&&this.scrollLeft+this.clientWidth>=this.scrollWidth-2?n-1:Math.min(n-1,Math.round(this.scrollLeft/this.firstChild.offsetWidth));[...segs.children].forEach((b,k)=>b.classList.toggle('on',k===i))}},
-      S.map(({s,l})=>{const nx=upNext(s.id)||l[0];return el('section',{className:'slide'},picture(s.id,l),el('div',{className:'text'},el('h2',{},s.name),nx&&el('p',{},upNext(s.id)?place(nx)+(nx.name?`: ${nx.name}`:''):'Alles gesehen'),nx&&nx.pos>5&&!nx.done?bar(part(nx)):null,
-        el('div',{className:'bar'},nx&&wide('play',verb(nx),()=>play(nx),'cta'),btn('Alle Folgen',()=>go(s.id),'ghost'))))}),
-      L.length?el('section',{className:'slide plain'},el('div',{className:'text'},el('h2',{},'Einzelne Videos'),el('div',{className:'eps'},L.map(x=>el('button',{type:'button',className:'ep'+(x.done?' seen':''),onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)))))),btn('In Serie einordnen',sortDialog,'ghost'))):null);
-    segs.firstChild.classList.add('on');return[el('div',{className:'top'},segs,round('plus','Hinzufügen',()=>addDialog())),track,lookBar()]},
-  serie(s){const l=eps(s.id),n=picked(s.id),nx=upNext(s.id);return[el('div',{className:'top'},round('back','Zurück',()=>go('')),round('mehr','Serie bearbeiten',()=>seriesDialog(s))),
-    el('div',{className:'head'},picture(s.id,l),el('h1',{},s.name)),nx?wide('play',`${verb(nx)}: ${place(nx)}`,()=>play(nx),'cta full'):null,tabs(s),el('div',{className:'eps'},l.filter(x=>x.s===n).map(x=>epRow(x,nx))),wide('plus','Folgen hinzufügen',()=>addDialog(),'ghost')]}};
+const epRow=(x,nx)=>el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},el('span',{className:'n'},x.done?icon('ok'):x.e),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null));
 
 /* Liste: alles auf einer Seite, Serien klappen auf */
 let search='';
-const liste={
-  home(){return liste.view('')},serie(s){return liste.view(s.id)},
-  view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
+function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
     const paint=()=>{const q=search.trim().toLowerCase(),hit=t=>t.toLowerCase().includes(q),A=S.filter(({s,l})=>!q||hit(s.name)||l.some(x=>hit(title(x)))),B=L.filter(x=>!q||hit(title(x)));
       box.replaceChildren(...A.map(({s,l})=>{const nx=upNext(s.id),on=id===s.id,b=el('button',{type:'button',className:'open','aria-expanded':String(on),onclick:()=>go(on?'':s.id)},picture(s.id,l),el('span',{className:'t'},el('b',{},s.name),el('small',{},nx?place(nx):l.length?'Alles gesehen':'Noch leer'),nx&&nx.pos>5?bar(part(nx)):null));
           return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
         ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null))))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
-    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty(),lookBar()]}};
+    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty()]}
 
-/* Wand: Bilder randlos aneinander, die Serienseite nimmt die Farbe des Bildes an */
-const wand={
-  home(){const S=ordered(),L=loose(),tile=(p,t,sub,f,c,pr)=>el('button',{type:'button',className:'tile '+c,onclick:f},p,el('span',{className:'cap'},el('b',{},t),sub?el('small',{},sub):null,pr?bar(pr):null));
-    return[el('header',{},el('h1',{},'Stream'),wide('plus','Hinzufügen',()=>addDialog(),'plain')),!S.length&&!L.length?empty():null,
-      el('div',{className:'wall'},S.map(({s,l},i)=>{const nx=upNext(s.id);return tile(picture(s.id,l),s.name,nx?place(nx):l.length?'Alles gesehen':'Noch leer',()=>go(s.id),i?'':'big',nx&&nx.pos>5?part(nx):0)})),L.length?el('div',{className:'wall films'},L.map(x=>tile(picture(x.id,[x]),title(x),state(x),()=>play(x),'film',!x.done&&x.pos>5?part(x):0))):null,
-      L.length?btn('Einzelne Videos in Serie einordnen',sortDialog,'plain'):null,lookBar()]},
-  serie(s){const l=eps(s.id),n=picked(s.id),nx=upNext(s.id);return[el('div',{className:'sheet','data-tint':'1'},el('div',{className:'side'},el('div',{className:'top'},round('back','Zurück',()=>go('')),round('mehr','Serie bearbeiten',()=>seriesDialog(s))),picture(s.id,l)),
-    el('div',{className:'rest'},el('h1',{},s.name),nx?wide('play',`${verb(nx)}: ${place(nx)}`,()=>play(nx),'cta full'):null,tabs(s),el('div',{className:'strip'},l.filter(x=>x.s===n).map(x=>epRow(x,nx,true))),wide('plus','Folgen hinzufügen',()=>addDialog(),'plain')))]}};
-
-function render(){const id=page(),look=db.look,key=look+id,left=$('.track')?.scrollLeft||0;document.documentElement.dataset.look=look;
-  document.title=id?seriesOf(id).name+' – Stream':'Stream';const m=$('#main');m.className=id&&look!=='liste'?'serie':'home';m.replaceChildren(...[({buehne,liste,wand})[look][id?'serie':'home'](id?seriesOf(id):0)].flat(9).filter(Boolean));
-  if(id)tint(imgs[id]?id:eps(id).find(x=>imgs[x.id])?.id).then(c=>{const t=$('[data-tint]');if(c&&t)t.style.setProperty('--tint',c)});
-  if(look==='buehne'&&!id)$('.track')?.scrollTo({left:key===was?left:back,behavior:'instant'});else if(was==='buehne')back=left;was=key}
-let back=0;
+function render(){const id=page();document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').replaceChildren(...view(id).flat(9).filter(Boolean))}
 loadDb();
 async function start(){try{files=(await tx('readonly',a=>a.getAll())).map(x=>{if(x.thumb)imgs[x.id]=x.thumb;return{...norm({...x,name:x.fname?x.name:x.name.replace(/\.[^.]+$/,'')}),kind:x.kind,size:x.size,fname:x.fname||x.name}});
     const R=IDBKeyRange.bound('img:','img:\uffff'),k=await tx('readonly',(a,b)=>b.getAllKeys(R)),v=await tx('readonly',(a,b)=>b.getAll(R));k.forEach((x,i)=>imgs[x.slice(4)]=v[i])}
