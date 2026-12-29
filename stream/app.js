@@ -30,6 +30,11 @@ function numbers(path){
   if(m=last.match(/(?:^|[^a-z])(?:folge|episode|ep|e)[ ._-]*(\d{1,3})(?!\d)/i))return{s:s?+s[1]:0,e:+m[1],rest:cut(m[0])};
   if(s&&(m=last.match(/^(\d{1,3})(?!\d)/)))return{s:+s[1],e:+m[1],rest:cut(m[0])};
   return null}
+// Serienname aus dem Pfad: Text vor S01E02, vor „Staffel 1“ oder der Ordner darüber
+function showName(path){const seg=path.split('/').filter(Boolean),i=seg.findIndex(x=>/(?:staffel|season)[ ._-]*\d/i.test(x)),last=seg.at(-1)||'';
+  const a=last.split(/[ ._-]*(?:s\d{1,2}[ ._-]*e\d|(?<!\d)\d{1,2}x\d{2}|(?:staffel|season|folge|episode)[ ._-]*\d)/i)[0],b=i>=0?seg[i].split(/(?:staffel|season)/i)[0]:'',c=i>0?seg[i-1]:'';
+  return[a!==last?a:'',b,c].map(tidy).find(x=>x.length>1&&!junk(x)&&!/^(videos?|media|files?|serien?|series|downloads?|stream)$/i.test(x))||''}
+const same=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const tidy=t=>(/\s/.test(t)?t:t.replace(/-/g,' ')).replace(/[ ._-]*\b(2160p|1080p|720p|480p|x26[45]|h\.?26[45]|hevc|web[ -]?dl|webrip|bluray|german|deutsch)\b.*$/i,'').replace(/[._]+/g,' ').replace(/^[\s-]+|[\s-]+$/g,'').replace(/\s+/g,' ');
 const junk=t=>!t||/^(master|index|playlist|video|stream|output|file|movie)\d*$/i.test(t)||/^(?=.*\d)[\w-]{8,}$/.test(t)&&!/\s/.test(t);
 
@@ -41,9 +46,11 @@ const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''
 const waiting=x=>({...norm(x),fname:String(x.fname),size:+x.size||0});
 // Intro einer Serie: von/bis in Sekunden, auto = ohne Nachfrage überspringen
 const introOf=x=>x&&+x.to>+x.from&&+x.from>=0?{intro:{from:+x.from,to:+x.to,auto:x.auto!==false}}:{};
+// Abspann: Sekunden bis zum Ende, damit er auch bei verschieden langen Folgen passt
+const outroOf=x=>x&&+x.left>=3?{outro:{left:+x.left,auto:x.auto!==false}}:{};
 function loadDb(){
   try{const d=JSON.parse(localStorage.getItem(KEY+'-2')||'null');
-    if(d)db={wait:Array.isArray(d.wait)?d.wait.filter(x=>x?.fname).map(waiting):[],series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),...introOf(x.intro)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
+    if(d)db={wait:Array.isArray(d.wait)?d.wait.filter(x=>x?.fname).map(waiting):[],series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),...introOf(x.intro),...outroOf(x.outro)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
     else{const old=JSON.parse(localStorage.getItem(KEY)||'[]'); // Links aus der ersten Version übernehmen
       if(Array.isArray(old))db.links=old.filter(x=>x&&parse(String(x.src||x.url))).map((x,i)=>{const src=String(x.src||x.url);return{...norm({name:x.name,added:Date.now()-i}),src,kind:parse(src).kind}})}}catch{}}
 function saveDb(){try{localStorage.setItem(KEY+'-2',JSON.stringify(db));return true}catch{say('Hier kann nichts dauerhaft gespeichert werden.',true);return false}}
@@ -102,21 +109,28 @@ function sorter(cand,sid=''){
     return c.map((x,i)=>{const t=f[i]?tidy(f[i].rest):tidy(x.name);return{name:junk(t)?'':t,s:use?f[i].s||num(s.value):num(s.value),e:use?f[i].e:num(e.value)+i}})};
   const paint=()=>{const c=cand(),can=!!sel.value&&c.length>0&&c.every(x=>numbers(x.path));nameL.hidden=sel.value!=='neu';autoL.hidden=!can;nums.hidden=!sel.value||can&&auto.checked;
     const p=sel.value?plan():[];list.hidden=!p.length;list.replaceChildren(...p.slice(0,40).map(x=>el('li',{},`Staffel ${x.s}, Folge ${x.e}`,x.name&&` – ${x.name}`)),p.length>40&&el('li',{},`und ${p.length-40} weitere`)||'')};
-  sel.onchange=()=>{if(seriesOf(sel.value)){s.value=seasons(sel.value).at(-1)??1;next()}else{s.value=1;e.value=1}err.textContent='';paint();if(sel.value==='neu')name.focus()};
+  let touched=!!sid;const change=()=>{if(seriesOf(sel.value)){s.value=seasons(sel.value).at(-1)??1;next()}else{s.value=1;e.value=1}err.textContent='';paint()};
+  sel.onchange=()=>{touched=true;change();if(sel.value==='neu')name.focus()};name.addEventListener('input',()=>touched=true);
+  // Heißen alle Videos gleich, die passende Serie vorschlagen, bis selbst gewählt wurde
+  const suggest=()=>{if(touched)return paint();const c=cand(),n=c.map(x=>numbers(x.path)?showName(x.path):''),t=n[0]&&n.every(x=>same(x)===same(n[0]))?n[0]:'',old=t&&db.series.find(x=>same(x.name)===same(t)),v=old?old.id:t?'neu':'';
+    if(v==='neu')name.value=t;if(sel.value!==v){sel.value=v;change()}else paint()};
   s.oninput=()=>{if(seriesOf(sel.value))next();paint()};e.oninput=auto.onchange=paint;paint();
-  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,list,err),paint,plan,sid:()=>sel.value,
+  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,list,err),paint,suggest,plan,sid:()=>sel.value,
     target(){if(sel.value!=='neu')return sel.value;const n=name.value.trim();if(!n){err.textContent='Gib der Serie einen Namen.';name.focus();return null}
       const old=db.series.find(x=>x.name.toLowerCase()===n.toLowerCase());if(old)return old.id;const id=uid();db.series.push({id,name:n});return id}}}
 // Eingefügter Text -> einzelne Links, egal ob mit Zeilenumbruch oder Leerzeichen getrennt
 function splitLinks(t){const f=t.match(/<iframe[\s\S]*?(<\/iframe>|$)/gi)||[];return[...f,...t.replace(/<iframe[\s\S]*?(<\/iframe>|$)/gi,' ').split(/\s+/).flatMap(x=>x.split(/,(?=https?:)/))].map(x=>x.trim()).filter(Boolean)}
 function linkCand(src){const p=parse(src),x=p&&new URL(p.url),seg=x?plain(x.pathname).split('/').filter(Boolean):[],direct=p&&(p.kind==='video'||p.kind==='audio');
   return p&&{src,p,path:direct?seg.join('/'):'',name:direct?seg.at(-1).replace(/\.[^.]+$/,''):x.host.replace(/^www\./,'')}}
-function addDialog(fs,sid=page()){
+async function readClip(){try{return await navigator.clipboard.readText()}catch{return null}}
+// Ein Tipp: kopierte Links holen und gleich einordnen
+async function pasteLinks(){const t=await readClip();if(t===null)return addDialog();addDialog(null,page(),t)}
+function addDialog(fs,sid=page(),text=''){
   const ta=el('textarea',{rows:5,placeholder:'https://…/folge-1.mp4\nhttps://…/folge-2.mp4',autocapitalize:'none',autocomplete:'off',spellcheck:false}),err=el('p',{className:'err',role:'alert'}),save=el('input',{type:'checkbox',checked:true});
   const good=()=>fs?fs.map(f=>({f,path:f.webkitRelativePath||f.name,name:f.name.replace(/\.[^.]+$/,'')})):splitLinks(ta.value).map(linkCand).filter(Boolean);
   // Dateien natürlich sortieren, damit Folge 2 vor Folge 10 kommt
   if(fs)fs.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'de',{numeric:true}));
-  const so=sorter(good,seriesOf(sid)?sid:'');ta.oninput=()=>{err.textContent='';so.paint()};
+  const so=sorter(good,seriesOf(sid)?sid:'');ta.oninput=()=>{err.textContent='';so.suggest()};
   show('Hinzufügen',el('form',{async onsubmit(ev){ev.preventDefault();if(busy)return;
       const c=good(),bad=fs?0:splitLinks(ta.value).length-c.length;
       if(!c.length){err.textContent=ta.value.trim()?'Darin ist kein gültiger Link. Links beginnen mit https://.':'Füge zuerst einen Link ein.';ta.focus();return}
@@ -124,10 +138,10 @@ function addDialog(fs,sid=page()){
       const plan=so.plan(),id=so.target();if(id===null)return;
       dlg.close();fs?await addFiles(c,plan,id,save.checked):addLinks(c,plan,id)}},
     fs?el('p',{},plural(fs.length,'Datei','Dateien')+' ausgewählt'):[field('Direkte Links zu Videos, einer pro Zeile',ta),err,
-      el('div',{className:'bar'},btn('Dateien wählen',()=>choose(false,so.sid())),canFolder&&btn('Ordner wählen',()=>choose(true,so.sid())))],
+      el('div',{className:'bar'},navigator.clipboard?.readText&&btn('Einfügen',async()=>{const t=await readClip();if(!t?.trim()){err.textContent=t===null?'Tippe ins Feld und halte gedrückt, um einzufügen.':'Die Zwischenablage ist leer.';return}ta.value=[ta.value.trim(),t.trim()].filter(Boolean).join('\n');ta.oninput()}),btn('Dateien wählen',()=>choose(false,so.sid())),canFolder&&btn('Ordner wählen',()=>choose(true,so.sid())))],
     so.box,fs&&el('label',{className:'check'},save,'In der App speichern (sonst nur bis zum Schließen)'),
     el('div',{className:'bar end'},el('button',{className:'main'},'Hinzufügen'),btn('Abbrechen',()=>dlg.close()))));
-  if(!fs)ta.focus()}
+  if(fs)so.suggest();else if(text){ta.value=text.trim();ta.oninput();if(!good().length)err.textContent='In der Zwischenablage ist kein Link.'}else ta.focus()}
 function done(ok,skip,id,err){say(err||(ok?`${ok} hinzugefügt`:'Nichts Neues')+(skip?`, ${skip} schon vorhanden`:'')+'.',!!err);if(id&&eps(id).length)go(id);else render()}
 function addLinks(c,plan,id){let ok=0,skip=0;const neu=[];
   c.forEach((x,i)=>{if(db.links.some(l=>parse(l.src).url===x.p.url)){skip++;return}
@@ -181,7 +195,7 @@ async function backup(note){
 async function restore(d){
   if(d?.app!=='stream'||!Array.isArray(d.links)||!Array.isArray(d.series))throw Error('falsch');
   const sid={},id={},arr=x=>Array.isArray(x)?x:[];let n=0;
-  for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name,...introOf(x.intro)});else if(!old.intro)Object.assign(old,introOf(x.intro))}
+  for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name,...introOf(x.intro),...outroOf(x.outro)});else Object.assign(old,!old.intro&&introOf(x.intro),!old.outro&&outroOf(x.outro))}
   const merge=(old,x)=>{const seen=+x.seen||0;if(seen>old.seen)Object.assign(old,{pos:+x.pos||0,done:!!x.done,seen});if(!seriesOf(old.sid)&&sid[x.sid])Object.assign(old,{sid:sid[x.sid],s:num(x.s),e:num(x.e)})};
   for(const x of d.links){const src=String(x?.src||''),p=parse(src);if(!p)continue;const old=db.links.find(y=>parse(y.src).url===p.url);if(old){merge(old,x);id[x.id]=old.id;continue}
     const it={...norm({...x,sid:sid[x.sid]||''}),src,kind:p.kind};if(all().some(y=>y.id===it.id))it.id=uid();id[x.id]=it.id;db.links.push(it);n++}
@@ -218,21 +232,27 @@ const tvBtn=it=>it.src&&P?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher ab
 function shareBtn(f,it,note){const x=new File([f],it.fname||it.name||'Video.mp4',{type:f.type||{video:'video/mp4',audio:'audio/mpeg',image:'image/jpeg'}[it.kind]});
   return navigator.canShare?.({files:[x]})&&btn('Teilen',async()=>{try{await navigator.share({files:[x]})}catch(e){if(e.name!=='AbortError'){note.className='err';note.textContent='Teilen hat nicht geklappt.'}}})}
 const clock=t=>`${Math.floor(t/60)}:${two(Math.floor(t%60))}`;
-// Knopf und Einstellung fürs Intro. tick() läuft bei jeder Zeitmeldung des Players mit.
-function introUI(ser){
-  let jumped=false,from=null;const note=el('p',{role:'status'}),auto=el('input',{type:'checkbox',onchange(){if(ser.intro){ser.intro.auto=this.checked;saveDb();jumped=false}}}),autoL=el('label',{className:'check'},auto,'Automatisch überspringen, auch im Vollbild');
+// Knopf und Einstellung für Intro und Abspann. tick() läuft bei jeder Zeitmeldung des Players mit.
+function introUI(ser,onNext){
+  let jumped=false,from=null,was=0;const note=el('p',{role:'status'}),auto=el('input',{type:'checkbox',onchange(){if(ser.intro){ser.intro.auto=this.checked;saveDb();jumped=false}}}),autoL=el('label',{className:'check'},auto,'Automatisch überspringen, auch im Vollbild');
   const jump=()=>{jumped=true;P.currentTime=Math.min(ser.intro.to,P.duration||ser.intro.to);skip.hidden=true},skip=btn('Intro überspringen',jump,'main skip');skip.hidden=true;
+  const nextB=btn('Nächste Folge',()=>onNext?.(),'main skip');nextB.hidden=true;
+  const outNote=el('p',{role:'status'}),outAuto=el('input',{type:'checkbox',onchange(){if(ser.outro){ser.outro.auto=this.checked;saveDb()}}}),outAutoL=el('label',{className:'check'},outAuto,'Danach automatisch die nächste Folge starten'),
+    outClear=btn('Abspann löschen',()=>{delete ser.outro;saveDb();paint()}),outSet=btn('Abspann beginnt hier',()=>{const left=P.duration-P.currentTime;if(!(left>=3&&left<P.duration/2)){outNote.className='err';outNote.textContent='Spul dafür an den Anfang des Abspanns, kurz vor dem Ende der Folge.';return}
+    ser.outro={left,auto:ser.outro?.auto??true};saveDb();paint()});
   const clear=btn('Intro löschen',()=>{delete ser.intro;from=null;saveDb();paint()});
-  const paint=()=>{const x=ser.intro;autoL.hidden=clear.hidden=!x;auto.checked=!!x?.auto;skip.hidden=true;note.className='';
+  const paint=()=>{const x=ser.intro;autoL.hidden=clear.hidden=!x;auto.checked=!!x?.auto;const o=ser.outro;outAutoL.hidden=outClear.hidden=!o;outAuto.checked=!!o?.auto;nextB.hidden=true;outNote.className='';outNote.textContent=o?`Der Abspann beginnt ${clock(o.left)} vor dem Ende. Gilt für alle Folgen von ${ser.name}.`:'Spul an den Anfang des Abspanns und tippe auf „Abspann beginnt hier“.';skip.hidden=true;note.className='';
     note.textContent=from!==null?`Beginnt bei ${clock(from)}. Spul jetzt ans Ende des Intros und tippe auf „Endet hier“.`:x?`Das Intro geht von ${clock(x.from)} bis ${clock(x.to)}. Gilt für alle Folgen von ${ser.name}.`:'Spul an den Anfang des Intros und tippe auf „Beginnt hier“.'};
-  const panel=el('div',{className:'intro',hidden:true},note,el('div',{className:'bar'},btn('Beginnt hier',()=>{from=P.currentTime<2?0:P.currentTime;paint()}),btn('Endet hier',()=>{const a=from??ser.intro?.from??0,b=P.currentTime;if(b<a+2){note.className='err';note.textContent='Das Ende muss nach dem Anfang liegen. Spul weiter und tippe noch einmal.';return}
-    ser.intro={from:a,to:b,auto:ser.intro?.auto??true};from=null;jumped=true;saveDb();paint()}),clear),autoL);paint();
-  return{skip,panel,open:btn('Intro',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollIntoView({block:'nearest'})}),
-    tick(){const x=ser.intro,t=P.currentTime,on=!!x&&panel.hidden&&t>=x.from&&t<x.to-1;if(on&&x.auto&&!jumped)jump();else skip.hidden=!on}}}
+  const panel=el('div',{className:'intro',hidden:true},el('h3',{},'Intro'),note,el('div',{className:'bar'},btn('Beginnt hier',()=>{from=P.currentTime<2?0:P.currentTime;paint()}),btn('Endet hier',()=>{const a=from??ser.intro?.from??0,b=P.currentTime;if(b<a+2){note.className='err';note.textContent='Das Ende muss nach dem Anfang liegen. Spul weiter und tippe noch einmal.';return}
+    ser.intro={from:a,to:b,auto:ser.intro?.auto??true};from=null;jumped=true;saveDb();paint()}),clear),autoL,el('h3',{},'Abspann'),outNote,el('div',{className:'bar'},outSet,outClear),outAutoL);paint();
+  return{skip,nextB,panel,open:btn('Intro und Abspann',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollIntoView({block:'nearest'})}),
+    tick(){const x=ser.intro,t=P.currentTime,on=!!x&&panel.hidden&&t>=x.from&&t<x.to-1;if(on&&x.auto&&!jumped)jump();else skip.hidden=!on;
+      // Nur beim normalen Durchlaufen weiterschalten. Wer selbst in den Abspann spult, bekommt den Knopf.
+      const o=ser.outro,at=o&&P.duration>o.left*2?P.duration-o.left:Infinity,end=!!onNext&&panel.hidden&&t>=at,ran=was<at&&t-was<3;was=t;nextB.hidden=!end;if(end&&ran&&o.auto)onNext()}}}
 async function play(it){
   mark();const t=++turn,p=it.src?parse(it.src):null;let f=null;
   if(!p){try{f=await blobOf(it)}catch{}if(t!==turn)return;if(!f){say('Diese Datei ist nicht mehr gespeichert. Bitte füge sie neu hinzu.',true);if(dlg.open)dlg.close();return}}
-  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=it.kind==='video'||it.kind==='audio',intro=ser&&media?introUI(ser):null;
+  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=it.kind==='video'||it.kind==='audio',skipTo=next&&(next.kind==='video'||next.kind==='audio')?()=>{now=null;it.done=true;it.pos=0;keep(it);play(next)}:null,intro=ser&&media?introUI(ser,skipTo):null;
   const bad=()=>{note.className='err';note.textContent=it.kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall.'};
   now=null;
   if(media){const tag=it.kind.toUpperCase();
@@ -245,7 +265,7 @@ async function play(it){
   else{P?.pause?.();P?.remove();it.seen=Date.now();if(it.kind==='image')it.done=true;keep(it);
     P=it.kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):it.kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
   if(old)URL.revokeObjectURL(old);
-  const info=[el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
+  const info=[el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,intro?.nextB,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
     p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
   dlg.className='play';dlg.setAttribute('aria-label','Player');
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
@@ -258,7 +278,7 @@ let season={};
 // Klappt darüber eine lange Serie zu, rutscht die neue sonst aus dem Bild
 addEventListener('hashchange',()=>{render();const x=page()&&$('#s-'+page());if(x&&x.getBoundingClientRect().top<0)x.scrollIntoView()});
 const picked=id=>{const l=seasons(id),z=season[id];return l.includes(z)?z:upNext(id)?.s??l[0]};
-const ICON={plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const ICON={kopie:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 2.8h6v3.4H9zM12 10v7M9 14l3 3 3-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
 const icon=n=>{const x=el('span',{className:'ico','aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;return x};
 const round=(n,label,f,c='')=>{const b=btn('',f,'round '+c);b.setAttribute('aria-label',label);b.append(icon(n));return b};
 const wide=(n,t,f,c='')=>{const b=btn('',f,c);b.append(icon(n),t);return b};
@@ -286,7 +306,7 @@ function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
           return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
         ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null))))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
-    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty(),btn('Sicherung',backupDialog,'soft foot')]}
+    return[el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),btn('Sicherung',backupDialog,'soft foot')]}
 
 function render(){const id=page();document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').replaceChildren(...view(id).flat(9).filter(Boolean))}
 loadDb();
