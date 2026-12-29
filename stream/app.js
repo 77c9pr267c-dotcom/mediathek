@@ -236,6 +236,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)mark()});
 const tvBtn=it=>it.src&&P?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher abspielen',()=>P.webkitShowPlaybackTargetPicker(),'main');
 function shareBtn(f,it,note){const x=new File([f],it.fname||it.name||'Video.mp4',{type:f.type||{video:'video/mp4',audio:'audio/mpeg',image:'image/jpeg'}[it.kind]});
   return navigator.canShare?.({files:[x]})&&btn('Teilen',async()=>{try{await navigator.share({files:[x]})}catch(e){if(e.name!=='AbortError'){note.className='err';note.textContent='Teilen hat nicht geklappt.'}}})}
+const leap=(d,label)=>{const b=btn('',()=>{if(P?.duration)P.currentTime=Math.max(0,Math.min(P.duration,P.currentTime+d))});b.setAttribute('aria-label',label);b.append(icon(d<0?'zurueck':'vor'),`${Math.abs(d)} Sek.`);return b};
+const leaps=()=>el('div',{className:'leaps'},leap(-10,'10 Sekunden zurück'),leap(30,'30 Sekunden vor'));
 const clock=t=>`${Math.floor(t/60)}:${two(Math.floor(t%60))}`;
 // Knopf und Einstellung für Intro und Abspann. tick() läuft bei jeder Zeitmeldung des Players mit.
 function introUI(ser,onNext){
@@ -270,7 +272,7 @@ async function play(it){
   else{P?.pause?.();P?.remove();it.seen=Date.now();if(it.kind==='image')it.done=true;keep(it);
     P=it.kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):it.kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
   if(old)URL.revokeObjectURL(old);
-  const info=[el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,intro?.nextB,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
+  const info=[media&&leaps(),el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,intro?.nextB,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
     p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
   dlg.className='play';dlg.setAttribute('aria-label','Player');
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
@@ -283,7 +285,7 @@ let season={};
 // Klappt darüber eine lange Serie zu, rutscht die neue sonst aus dem Bild
 addEventListener('hashchange',()=>{render();const x=page()&&$('#s-'+page());if(x&&x.getBoundingClientRect().top<0)x.scrollIntoView()});
 const picked=id=>{const l=seasons(id),z=season[id];return l.includes(z)?z:upNext(id)?.s??l[0]};
-const ICON={mehr:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',kopie:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 2.8h6v3.4H9zM12 10v7M9 14l3 3 3-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const ICON={zurueck:'<path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13"/>',vor:'<path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13"/>',mehr:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',kopie:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 2.8h6v3.4H9zM12 10v7M9 14l3 3 3-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
 const icon=n=>{const x=el('span',{className:'ico','aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;return x};
 const round=(n,label,f,c='')=>{const b=btn('',f,'round '+c);b.setAttribute('aria-label',label);b.append(icon(n));return b};
 const wide=(n,t,f,c='')=>{const b=btn('',f,c);b.append(icon(n),t);return b};
