@@ -290,7 +290,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=35;
+const VERSION=36;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -508,7 +508,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need?el('small',{},need):c==='s6'&&el('small',{},doorOpen?'Opened today':'Ready to open')));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s6','Door of the day',doors),tile('s1','Wheel',wheel),tile('s4','Dice',dice),
-   tile('s7','Blackjack',deck(()=>{sw.bj={}}),some),tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),
+   tile('s7','Blackjack',deck(()=>{sw.bj={}}),saved(1)),tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),
    tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key={r:1};render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
  bilder(){
   const src=source();
@@ -727,9 +727,7 @@ function backToSaved(){const u=sw.items[sw.i]?.url;watchEnd();render();[...docum
 const HOLES=[['S',44],['M',70],['L',110]];
 function paintKey(){
   const o=$('#sw'),k=sw.key;if(!o||!k)return;
-  // Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
-  if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}
-  const x=k.list[0];if(!x){sw.key=null;render();return}
+  const x=nextSaved(k);if(!x){sw.key=null;render();return}
   const hole=el('i'),lid=el('div',{className:'deckel'},hole,el('p',{},'Move the opening with your finger')),clip=el('div',{className:'clip'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lid);clip.dataset.url=x.url;
   let pos=[.5,.45],s=null;const place=()=>{const R=HOLES[k.r][1];hole.style.cssText=`width:${2*R}px;height:${2*R}px;margin:-${R}px;left:${pos[0]*100}%;top:${pos[1]*100}%`};place();
   // Die Öffnung folgt der Bewegung statt unter dem Finger zu liegen, so verdeckt er nichts
@@ -739,21 +737,23 @@ function paintKey(){
   const size=btn('Size '+HOLES[k.r][0],()=>{k.r=(k.r+1)%HOLES.length;size.textContent='Size '+HOLES[k.r][0];place()},'klein'),open=btn('Reveal',()=>{open.textContent=clip.classList.toggle('offen')?'Cover':'Reveal'},'klein');
   const like=round('herz','Save',()=>toggle(x,like),'ja');like.setAttribute('aria-pressed',String(db.videos.some(v=>v.url===x.url)));
   o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.key=null;render()},'klein'),size,like,round('rechts','Next',()=>{k.last=x.url;k.list.shift();paintKey()},'mini'),open))}
+// Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
+function nextSaved(k){if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}return k.list[0]}
 // Blackjack: jeder Sieg deckt ein Viertel des Shorts auf. Der Player bleibt dabei stehen, nur Karten und Abdeckung ändern sich.
 function bjValue(h){let n=0,a=0;for(const[r]of h){n+=r==='A'?11:'JQK'.includes(r)||r==='10'?10:+r;if(r==='A')a++}while(n>21&&a--)n-=10;return n}
 function bjDeck(){const d=['♠','♥','♦','♣'].flatMap(s=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map(r=>[r,s]));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
 function paintBJ(){
-  const o=$('#sw'),g=sw.bj;if(!o||!g)return;if(!sw.items.length)feed();const x=sw.items[sw.i],exit=()=>btn('Exit',()=>{sw.bj=null;render()},'klein');
-  if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'That’s all.':'No videos with these tags.'),btn('Start over',()=>{swReset();sw.tags.clear();paintBJ()},'main'),exit()));return}
+  const o=$('#sw'),g=sw.bj;if(!o||!g)return;const x=nextSaved(g),exit=()=>btn('Exit',()=>{sw.bj=null;render()},'klein');
+  if(!x){sw.bj=null;render();return}
   if(g.url!==x.url)Object.assign(g,{url:x.url,open:[],phase:'neu',me:[],you:[],text:'Win four rounds to see everything.'});
   const lids=[0,1,2,3].map(()=>el('i')),stage=el('div',{className:'buehne'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lids),table=el('div',{className:'tisch'});
-  const{clip:_,...keep}=x,face=([r,s],i)=>el('span',{className:'bk'+('♥♦'.includes(s)?' rot':''),style:`--i:${i}`},r+s),hand=(name,h,hide)=>el('div',{className:'hand'},el('small',{},name+(h.length?' · '+(hide?bjValue(h.slice(0,1)):bjValue(h)):'')),el('div',{},h.map((c,i)=>hide&&i===1?el('span',{className:'bk zu',style:`--i:${i}`},'?'):face(c,i))));
+  const face=([r,s],i)=>el('span',{className:'bk'+('♥♦'.includes(s)?' rot':''),style:`--i:${i}`},r+s),hand=(name,h,hide)=>el('div',{className:'hand'},el('small',{},name+(h.length?' · '+(hide?bjValue(h.slice(0,1)):bjValue(h)):'')),el('div',{},h.map((c,i)=>hide&&i===1?el('span',{className:'bk zu',style:`--i:${i}`},'?'):face(c,i))));
   const end=(n,text)=>{g.phase='ende';for(let k=0;k<Math.abs(n);k++){if(n>0){const c=[0,1,2,3].filter(i=>!g.open.includes(i));if(c.length)g.open.push(any(c))}else g.open.pop()}g.text=text;paint()};
   const dealer=()=>{while(bjValue(g.you)<17)g.you.push(g.deck.pop());const a=bjValue(g.me),b=bjValue(g.you);b>21?end(1,'Dealer is over 21. You win!'):a>b?end(1,'You win!'):a<b?end(-1,'Dealer wins.'):end(0,'Tie. Nothing changes.')};
   const deal=()=>{g.deck=bjDeck();g.me=[g.deck.pop(),g.deck.pop()];g.you=[g.deck.pop(),g.deck.pop()];g.phase='spiel';g.text='Hit or stand?';const a=bjValue(g.me)===21,b=bjValue(g.you)===21;if(a&&b)return end(0,'Both have Blackjack. Tie.');if(a)return end(2,'Blackjack! Two quarters at once.');if(b)return end(-1,'Dealer has Blackjack.');paint()};
   const hit=()=>{g.me.push(g.deck.pop());const n=bjValue(g.me);n>21?end(-1,'Over 21. Dealer wins.'):n===21?dealer():paint()};
-  const next=()=>{const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save();sw.i++;paintBJ()};
-  const paint=()=>{lids.forEach((l,i)=>l.classList.toggle('frei',g.open.includes(i)));const all=g.open.length===4,on=db.videos.some(v=>v.url===x.url),like=round('herz','Save',()=>{toggle(keep,like);loadThumbs([keep])},'ja');like.setAttribute('aria-pressed',String(on));
+  const next=()=>{g.last=x.url;g.url='';g.list.shift();paintBJ()};
+  const paint=()=>{lids.forEach((l,i)=>l.classList.toggle('frei',g.open.includes(i)));const all=g.open.length===4,on=db.videos.some(v=>v.url===x.url),like=round('herz','Save',()=>toggle(x,like),'ja');like.setAttribute('aria-pressed',String(on));
     table.replaceChildren(hand('Dealer',g.you,g.phase==='spiel'),hand('You',g.me),el('p',{role:'status'},g.text,el('b',{},` ${g.open.length}/4`)),
       el('div',{className:'acts'},exit(),...(g.phase==='spiel'?[btn('Hit',hit,'main'),btn('Stand',dealer)]:all?[like,btn('Next short',next,'main')]:[btn(g.phase==='neu'?'Deal':'Next round',deal,'main'),btn('Skip short',next,'klein')])))};
   o.replaceChildren(stage,table);paint()}
