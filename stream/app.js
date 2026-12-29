@@ -1,6 +1,6 @@
 'use strict';
 // Bei jedem Update erhöhen, zusammen mit version.json und den ?v= in index.html
-const VERSION=13,STAND='29.12.2026',NEWS=['Versionsnummer und Hinweis auf Updates','Bestätigung im Browser, wenn ein Server sie verlangt','Mehrere Quellen pro Video mit automatischem Wechsel','Knöpfe für 10 Sekunden zurück und 30 Sekunden vor'];
+const VERSION=14,STAND='29.12.2026',NEWS=['Eigene APIs: Videos aus deinen eigenen Quellen anzeigen','Versionsnummer und Hinweis auf Updates','Bestätigung im Browser, wenn ein Server sie verlangt','Mehrere Quellen pro Video mit automatischem Wechsel','Knöpfe für 10 Sekunden zurück und 30 Sekunden vor'];
 const $=s=>document.querySelector(s),dlg=$('#dlg'),KEY='stream-app';
 function el(tag,props={},...kids){const n=document.createElement(tag);
   for(const[k,v]of Object.entries(props))k in n?n[k]=v:n.setAttribute(k,v);n.append(...kids.flat(9).filter(x=>x||x===0));return n}
@@ -69,7 +69,7 @@ function setImg(id,data){if(data)imgs[id]=data;else if(imgs[id])delete imgs[id];
   return tx('readwrite',(a,b)=>data?b.put(data,'img:'+id):b.delete('img:'+id)).catch(()=>{})}
 // Verkleinern und als JPEG ablegen
 function shrink(n,w,h,max=640){const k=Math.min(1,max/Math.max(w,h)),c=el('canvas',{width:Math.round(w*k),height:Math.round(h*k)});c.getContext('2d').drawImage(n,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
-const keep=it=>{if(it.src)saveDb();else if(!it.file)tx('readwrite',a=>{if(files.includes(it))a.put(it)}).catch(()=>say('Die Änderung konnte nicht gespeichert werden.',true))};
+const keep=it=>{if(it.temp)return;if(it.src)saveDb();else if(!it.file)tx('readwrite',a=>{if(files.includes(it))a.put(it)}).catch(()=>say('Die Änderung konnte nicht gespeichert werden.',true))};
 async function drop(its){const f=its.filter(x=>!x.src&&!x.file);if(f.length)await tx('readwrite',(a,b)=>{for(const x of f){a.delete(x.id);b.delete(x.id)}});
   for(const x of its)setImg(x.id,'');
   const gone=new Set(its);db.links=db.links.filter(x=>!gone.has(x));files=files.filter(x=>!gone.has(x));saveDb()}
@@ -136,28 +136,29 @@ function linkCand(src){const p=parse(src),x=p&&new URL(p.url),seg=x?plain(x.path
 async function readClip(){try{return await navigator.clipboard.readText()}catch{return null}}
 // Ein Tipp: kopierte Links holen und gleich einordnen
 async function pasteLinks(){const t=await readClip();if(t===null)return addDialog();addDialog(null,page(),t)}
-function addDialog(fs,sid=page(),text=''){
+// cands: schon fertige Einträge aus einer API
+function addDialog(fs,sid=page(),text='',cands=null){
   const ta=el('textarea',{rows:5,placeholder:'https://…/folge-1.mp4\nhttps://…/folge-2.mp4',autocapitalize:'none',autocomplete:'off',spellcheck:false}),err=el('p',{className:'err',role:'alert'}),save=el('input',{type:'checkbox',checked:true});
-  const good=()=>fs?fs.map(f=>({f,path:f.webkitRelativePath||f.name,name:f.name.replace(/\.[^.]+$/,'')})):splitLinks(ta.value).map(linkCand).filter(Boolean);
+  const good=()=>fs?fs.map(f=>({f,path:f.webkitRelativePath||f.name,name:f.name.replace(/\.[^.]+$/,'')})):cands||splitLinks(ta.value).map(linkCand).filter(Boolean);
   // Dateien natürlich sortieren, damit Folge 2 vor Folge 10 kommt
   if(fs)fs.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'de',{numeric:true}));
   const so=sorter(good,seriesOf(sid)?sid:'');ta.oninput=()=>{err.textContent='';so.suggest()};
   show('Hinzufügen',el('form',{async onsubmit(ev){ev.preventDefault();if(busy)return;
-      const c=good(),bad=fs?0:splitLinks(ta.value).length-c.length;
+      const c=good(),bad=fs||cands?0:splitLinks(ta.value).length-c.length;
       if(!c.length){err.textContent=ta.value.trim()?'Darin ist kein gültiger Link. Links beginnen mit https://.':'Füge zuerst einen Link ein.';ta.focus();return}
       if(bad){err.textContent=`${plural(bad,'Eintrag ist','Einträge sind')} kein gültiger Link. Bitte korrigieren oder entfernen.`;return}
       const plan=so.plan(),id=so.target();if(id===null)return;
       dlg.close();fs?await addFiles(c,plan,id,save.checked):addLinks(c,plan,id,so.merge())}},
-    fs?el('p',{},plural(fs.length,'Datei','Dateien')+' ausgewählt'):[field('Direkte Links zu Videos, einer pro Zeile',ta),err,
+    fs?el('p',{},plural(fs.length,'Datei','Dateien')+' ausgewählt'):cands?el('p',{},plural(cands.length,'Video','Videos')+' ausgewählt'):[field('Direkte Links zu Videos, einer pro Zeile',ta),err,
       el('div',{className:'bar'},navigator.clipboard?.readText&&btn('Einfügen',async()=>{const t=await readClip();if(!t?.trim()){err.textContent=t===null?'Tippe ins Feld und halte gedrückt, um einzufügen.':'Die Zwischenablage ist leer.';return}ta.value=[ta.value.trim(),t.trim()].filter(Boolean).join('\n');ta.oninput()}),btn('Dateien wählen',()=>choose(false,so.sid())),canFolder&&btn('Ordner wählen',()=>choose(true,so.sid())))],
     so.box,fs&&el('label',{className:'check'},save,'In der App speichern (sonst nur bis zum Schließen)'),
     el('div',{className:'bar end'},el('button',{className:'main'},'Hinzufügen'),btn('Abbrechen',()=>dlg.close()))));
-  if(fs)so.suggest();else if(text){ta.value=text.trim();ta.oninput();if(!good().length)err.textContent='In der Zwischenablage ist kein Link.'}else ta.focus()}
+  if(fs||cands)so.suggest();else if(text){ta.value=text.trim();ta.oninput();if(!good().length)err.textContent='In der Zwischenablage ist kein Link.'}else ta.focus()}
 function done(ok,skip,id,err,extra=0){say(err||[ok&&`${ok} hinzugefügt`,extra&&plural(extra,'weitere Quelle gespeichert','weitere Quellen gespeichert'),skip&&`${skip} schon vorhanden`].filter(Boolean).join(', ')+'.',!!err);if(id&&eps(id).length)go(id);else render()}
 function addLinks(c,plan,id,merge){let ok=0,skip=0,extra=0;const neu=[];
   c.forEach((x,i)=>{if(all().some(l=>urlsOf(l).includes(x.p.url))){skip++;return}
     const hit=merge&&id&&eps(id).find(y=>y.s===plan[i].s&&y.e===plan[i].e);if(hit){hit.alts.push(x.src);keep(hit);extra++;return}
-    const it={...norm({...plan[i],sid:id,kind:x.p.kind,added:Date.now()-i}),src:x.src};db.links.push(it);neu.push(it);ok++});
+    const it={...norm({...plan[i],sid:id,kind:x.p.kind,added:Date.now()-i}),src:x.src};db.links.push(it);if(x.cover)setImg(it.id,x.cover);neu.push(it);ok++});
   if(id&&!eps(id).length)db.series=db.series.filter(s=>s.id!==id);
   if(saveDb())done(ok,skip,id,'',extra);else render();probe(neu)}
 async function addFiles(c,plan,id,store){
@@ -181,7 +182,7 @@ function peek(url,cors){return new Promise(ok=>{const v=el('video',{preload:'aut
 function probe(its){probing=probing.then(async()=>{let hit=0;
   for(const it of its){if(it.tried||!all().includes(it))continue;let u='';
     try{if(it.kind==='image'){const b=await createImageBitmap(await blobOf(it));await setImg(it.id,shrink(b,b.width,b.height))}
-      else if(it.kind==='video'||it.kind==='audio'){u=it.src?parse(it.src).url:URL.createObjectURL(await blobOf(it));let x=await peek(u,!!it.src);if(x.err&&it.src)x=await peek(u,false);if(x.dur&&!it.dur)it.dur=x.dur;if(x.img)await setImg(it.id,x.img)}}catch{}
+      else if(it.kind==='video'||it.kind==='audio'){u=it.src?parse(it.src).url:URL.createObjectURL(await blobOf(it));let x=await peek(u,!!it.src);if(x.err&&it.src)x=await peek(u,false);if(x.dur&&!it.dur)it.dur=x.dur;if(x.img&&!imgs[it.id])await setImg(it.id,x.img)}}catch{}
     it.tried=true;keep(it);hit++;if(u.startsWith('blob:'))URL.revokeObjectURL(u)}
   if(hit&&!dlg.open)render()})}
 // Schon vorhandene einzelne Videos nachträglich einordnen
@@ -212,7 +213,7 @@ async function restore(d){
   for(const x of d.links){const src=String(x?.src||''),p=parse(src);if(!p)continue;const old=db.links.find(y=>parse(y.src).url===p.url);if(old){merge(old,x);id[x.id]=old.id;continue}
     const it={...norm({...x,sid:sid[x.sid]||''}),src,kind:p.kind};if(all().some(y=>y.id===it.id))it.id=uid();id[x.id]=it.id;db.links.push(it);n++}
   for(const x of arr(d.files)){if(!x?.fname)continue;const same=y=>y.fname===x.fname&&y.size===x.size,old=files.find(same);if(old){merge(old,x);id[x.id]=old.id;keep(old)}else if(!db.wait.some(same))db.wait.push(waiting({...x,sid:sid[x.sid]||''}))}
-  for(const[k,v]of Object.entries(d.imgs||{})){const t=sid[k]||id[k];if(t&&!imgs[t]&&/^data:image\/(jpeg|png|webp);base64,/.test(v))await setImg(t,v)}
+  for(const[k,v]of Object.entries(d.imgs||{})){const t=sid[k]||id[k];if(t&&!imgs[t]&&/^(data:image\/(jpeg|png|webp);base64,|https?:\/\/)/.test(v))await setImg(t,v)}
   if(!saveDb())throw Error('voll');return n}
 function backupDialog(){const note=el('p',{role:'status'}),err=el('p',{className:'err',role:'alert'});
   show('Sicherung',el('p',{},'Enthält deine Links, Serien, Cover und den Fortschritt. Die Videodateien sind nicht dabei. Fügst du sie später wieder hinzu, landen sie automatisch in ihrer Serie.'),
@@ -278,11 +279,11 @@ async function play(it,pick,tried=new Set(),why=''){
   // Nächste Quelle versuchen, die in diesem Durchgang noch nicht dran war
   const other=()=>{tried.add(n);if(p)down.add(hostOf(S[n]));const k=S.findIndex((_,i)=>!tried.has(i));if(k<0)return false;play(it,k,tried,`Quelle ${n+1} geht gerade nicht. `);return true};
   if(!p){try{f=await blobOf(it)}catch{}if(t!==turn)return;if(!f){if(other())return;say('Diese Datei ist nicht mehr gespeichert. Bitte füge sie neu hinzu.',true);if(dlg.open)dlg.close();return}}
-  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'},why&&`${why}Jetzt läuft Quelle ${n+1}.`),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=kind==='video'||kind==='audio',skipTo=next&&(next.kind==='video'||next.kind==='audio')?()=>{now=null;it.done=true;it.pos=0;keep(it);play(next)}:null,intro=ser&&media?introUI(ser,skipTo):null;
+  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'},why&&`${why}Jetzt läuft Quelle ${n+1}.`),ser=seriesOf(it.sid),L=it.temp?[]:ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=kind==='video'||kind==='audio',skipTo=next&&(next.kind==='video'||next.kind==='audio')?()=>{now=null;it.done=true;it.pos=0;keep(it);play(next)}:null,intro=ser&&media?introUI(ser,skipTo):null;
   // Manche Server wollen erst eine Bestätigung im Browser. Die macht man dort selbst, danach hier noch einmal versuchen.
   const help=media&&p?el('div',{className:'help',hidden:true},el('p',{},'Vielleicht möchte der Server erst eine Bestätigung von dir. Öffne den Link im Browser und bestätige dort, dass du ein Mensch bist. Startet das Video hier danach nicht, schau es direkt im Browser.'),
     el('div',{className:'bar'},btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Nochmal versuchen',()=>{down.delete(hostOf(S[n]));play(it,n,new Set(S.keys()))}))):null;
-  const bad=()=>{if(t!==turn||other())return;if(help)help.hidden=false;note.className='err';note.textContent=manual&&S.length>1?`Quelle ${n+1} lässt sich gerade nicht abspielen. Wähle eine andere.`:S.length>1?'Keine der Quellen lässt sich gerade abspielen. Versuch es später noch einmal oder ändere sie unter „Bearbeiten“.':kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall. Unter „Bearbeiten“ kannst du eine zweite Quelle hinzufügen.'};
+  const bad=()=>{if(t!==turn||other())return;if(help)help.hidden=false;note.className='err';note.textContent=manual&&S.length>1?`Quelle ${n+1} lässt sich gerade nicht abspielen. Wähle eine andere.`:S.length>1?'Keine der Quellen lässt sich gerade abspielen. Versuch es später noch einmal oder ändere sie unter „Bearbeiten“.':kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall. '+(it.temp?'':'Unter „Bearbeiten“ kannst du eine zweite Quelle hinzufügen.')};
   now=null;
   if(media){const tag=kind.toUpperCase();
     // Dasselbe Videofeld weiterverwenden, damit Vollbild und AirPlay beim Folgenwechsel bestehen bleiben
@@ -296,10 +297,114 @@ async function play(it,pick,tried=new Set(),why=''){
     P=kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
   if(old)URL.revokeObjectURL(old);
   const info=[media&&leaps(),el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),S.length>1&&el('div',{className:'tabs src',role:'group','aria-label':'Quelle'},S.map((x,i)=>{const b=btn(x?`Quelle ${i+1}`:'Datei',()=>{if(i!==n||!ready)play(it,i,new Set(S.keys()))});b.setAttribute('aria-pressed',String(i===n));return b})),note,help,intro?.skip,intro?.nextB,el('div',{className:'bar'},media&&tvBtn(p),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
-    p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
+    p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),it.temp?[btn('Hinzufügen',it.temp.add),btn('Zurück',it.temp.back)]:btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
   dlg.className='play';dlg.setAttribute('aria-label','Player');
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
   if(!dlg.open)dlg.showModal()}
+
+/* ---------- Eigene APIs ----------
+   Zugangsdaten liegen nur in localStorage auf diesem Gerät und kommen nicht in die Sicherung. */
+let apis=[];
+const FELDER=[['link','Videolink'],['title','Titel'],['cover','Titelbild'],['series','Serie'],['season','Staffel'],['episode','Folge']];
+const pathOk=p=>Array.isArray(p)&&p.every(x=>typeof x==='string'||Number.isInteger(x));
+function apiOf(x){const map={};for(const[k]of FELDER)if(pathOk(x.map?.[k]))map[k]=x.map[k];
+  return{id:String(x.id||uid()),name:String(x.name||''),url:String(x.url||''),auth:['bearer','header','url'].includes(x.auth)?x.auth:'',header:String(x.header||''),key:String(x.key||''),list:pathOk(x.list)?x.list:[],map}}
+function loadApis(){try{const d=JSON.parse(localStorage.getItem(KEY+'-apis')||'[]');if(Array.isArray(d))apis=d.filter(x=>x?.url&&x.map?.link).map(apiOf)}catch{}}
+function saveApis(){try{localStorage.setItem(KEY+'-apis',JSON.stringify(apis));return true}catch{return false}}
+const dig=(o,p)=>p.reduce((x,k)=>x===null||x===undefined?undefined:x[k],o);
+const hatSuche=a=>/\{suche\}/i.test(a.url),hatSeite=a=>/\{seite\}/i.test(a.url);
+function apiUrl(a,q,n){const enc=x=>()=>encodeURIComponent(x);
+  const x=web(a.url.trim().replace(/\{suche\}/gi,enc(q)).replace(/\{seite\}/gi,enc(n)).replace(/\{key\}/gi,enc(a.key)));
+  if(!x)throw Error('Das ist keine gültige Adresse. Sie beginnt mit https://.');
+  if(x.protocol==='http:'&&location.protocol==='https:')throw Error('Die Adresse muss mit https:// beginnen. http blockiert der Browser.');return x.href}
+async function callApi(a,q='',n=1){const url=apiUrl(a,q,n),headers={};
+  if(a.key&&/[^\x21-\x7e\x20]/.test(a.key))throw Error('Im Schlüssel steckt ein ungültiges Zeichen. Kopier ihn noch einmal.');
+  if(a.auth==='bearer')headers.Authorization='Bearer '+a.key;
+  if(a.auth==='header'){if(!/^[\w-]+$/.test(a.header))throw Error('Trag ein, wie der Header heißt, zum Beispiel X-API-Key.');headers[a.header]=a.key}
+  let r;try{r=await fetch(url,{headers,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})}
+  catch(e){throw Error(e.name==='TimeoutError'?'Die API hat nach 15 Sekunden nicht geantwortet.':navigator.onLine===false?'Gerade keine Internetverbindung.':'Keine Antwort. Entweder stimmt die Adresse nicht oder die API erlaubt keinen Zugriff von anderen Websites (CORS). Das kann nur der Anbieter ändern.')}
+  if(!r.ok)throw Error(r.status===401||r.status===403?`Die API lehnt den Zugriff ab (Fehler ${r.status}). Prüf den Schlüssel und wie er gesendet wird.`:r.status===429?'Zu viele Anfragen. Warte kurz und versuch es noch einmal.':r.status===404||r.status===410?`Unter dieser Adresse gibt es nichts (Fehler ${r.status}).`:`Die API meldet Fehler ${r.status}.`);
+  try{return{json:await r.json(),url}}catch{throw Error('Die Antwort ist kein JSON. Wahrscheinlich ist das eine normale Webseite und keine API.')}}
+// Alle Listen mit Objekten in der Antwort, die längste zuerst
+function findLists(o,p=[],out=[]){if(p.length>5||!o||typeof o!=='object')return out;
+  if(Array.isArray(o)){if(o.some(x=>x&&typeof x==='object'&&!Array.isArray(x)))out.push({p,n:o.length});return out}
+  for(const k of Object.keys(o).slice(0,60))findLists(o[k],[...p,k],out);return out.sort((a,b)=>b.n-a.n)}
+// Alle Felder eines Eintrags mit einem Beispielwert
+function findFields(items){const out=new Map(),walk=(o,p)=>{if(o===null||o===undefined||o===''||p.length>5||out.size>150)return;
+    if(typeof o==='object'){for(const k of Array.isArray(o)?[...o.keys()].slice(0,3):Object.keys(o))walk(o[k],[...p,k])}
+    else if(p.length&&!out.has(JSON.stringify(p)))out.set(JSON.stringify(p),{p,v:String(o)})};
+  items.slice(0,8).forEach(x=>walk(x,[]));return[...out.values()]}
+const absUrl=(v,base)=>{if(typeof v!=='string'||!v.trim()||v.includes('<'))return'';try{return web(new URL(v.trim(),base).href)?.href||''}catch{return''}};
+// Rät, welches Feld was ist: nach dem Namen und danach, wie der Wert aussieht
+function guess(fields,base){const leaf=f=>String(f.p.findLast(x=>typeof x==='string')||''),best=score=>{let b=null,top=0;for(const f of fields){const x=score(leaf(f),f.v)-f.p.length*.1;if(x>top){top=x;b=f.p}}return b||undefined},isNum=v=>/^\d{1,3}$/.test(v),isUrl=v=>/^(https?:)?\/|^[\w-]+\/.*\.\w+$/.test(v);
+  return{link:best((k,v)=>{const u=isUrl(v)&&absUrl(v,base),x=u&&parse(u);return!x?0:x.kind==='video'?6+/mp4|m3u8/i.test(v):x.kind==='embed'?5:x.kind==='audio'?4:/video|stream|file|src/i.test(k)&&!kindOf(new URL(u).pathname)?2:0}),
+    title:best((k,v)=>isUrl(v)?0:/^(title|name|titel)$/i.test(k)?4:/title|titel|name/i.test(k)&&!/series|show|serie/i.test(k)?2:0),
+    cover:best((k,v)=>!isUrl(v)?0:/thumb|cover|poster|image|img|picture|bild/i.test(k)?4:/\.(jpe?g|png|webp)(\?|$)/i.test(v)?3:0),
+    series:best((k,v)=>isNum(v)||isUrl(v)?0:/^(series|show|serie)([_-]?(name|title))?$/i.test(k)?4:0),
+    season:best((k,v)=>isNum(v)&&/^(season|staffel)([_-]?(number|nr|no|num))?$/i.test(k)?4:0),
+    episode:best((k,v)=>isNum(v)&&/^(episode|folge|ep)([_-]?(number|nr|no|num))?$/i.test(k)?4:0)}}
+// Eintrag der API -> Kandidat wie bei eingefügten Links, damit das Einordnen gleich funktioniert
+function apiItem(a,o,base){const g=k=>{const v=a.map[k]&&dig(o,a.map[k]);return v===null||v===undefined||typeof v==='object'?'':String(v).trim()};
+  const src=absUrl(g('link'),base),p=src&&parse(src);if(!p)return null;
+  const clean=t=>t.replace(/\s*\/\s*/g,' ').trim(),name=g('title')||linkCand(src).name,series=clean(g('series')),e=g('episode'),s=g('season')||'1',nr=/^\d{1,3}$/.test(e)&&/^\d{1,2}$/.test(s);
+  return{src,p,link:true,name,cover:absUrl(g('cover'),base),info:[series,nr&&`Staffel ${+s}, Folge ${+e}`].filter(Boolean).join(', '),...(nr?{path:`${series} S${two(+s)}E${two(+e)}`,own:name}:{path:clean(name)})}}
+const known=u=>all().find(x=>urlsOf(x).includes(u));
+
+function apisDialog(){show('Eigene APIs',el('p',{className:'dim'},apis.length?'Tippe auf eine API, um ihre Videos zu sehen.':'Trag die Adresse einer API ein, die eine Liste mit direkten Videolinks liefert. Stream zeigt die Videos dann hier an.'),
+    el('div',{className:'apis'},apis.map(a=>el('div',{className:'eprow'},el('button',{type:'button',className:'ep',onclick:()=>browse(a)},el('span',{className:'t'},el('b',{},a.name),el('small',{},web(a.url.replace(/[{}]/g,''))?.host||''))),round('mehr',`${a.name} bearbeiten`,()=>apiDialog(a),'more')))),
+    el('div',{className:'bar end'},btn('API hinzufügen',()=>apiDialog(),'main'),btn('Schließen',()=>dlg.close())))}
+
+function apiDialog(old){const a=old?structuredClone(old):apiOf({}),inp=(v,ph='',o={})=>el('input',{value:v,placeholder:ph,autocomplete:'off',autocapitalize:'none',spellcheck:false,...o});
+  const name=inp(a.name,'Zum Beispiel Mein Server',{autocapitalize:'sentences'}),url=el('textarea',{rows:3,value:a.url,placeholder:'https://api.beispiel.de/videos?q={suche}',autocomplete:'off',autocapitalize:'none',spellcheck:false}),
+    auth=el('select',{},[['','Kein Schlüssel'],['bearer','Als Bearer-Token'],['header','In einem eigenen Header'],['url','In der Adresse']].map(([v,t])=>el('option',{value:v},t))),
+    header=inp(a.header,'X-API-Key'),key=inp(a.key,'',{type:'password'}),test=inp('','Ein Suchwort zum Testen'),headerL=field('Name des Headers',header),keyL=field('Schlüssel',key),testL=field('Testsuche',test),
+    err=el('p',{className:'err',role:'alert'}),st=el('p',{role:'status'}),mapBox=el('div',{hidden:true}),go=el('button',{className:'main'},'Verbinden'),save=btn('Sichern',()=>store(),'main');
+  auth.value=a.auth;save.hidden=true;let res=null,run=0;
+  const put=t=>btn(t.label,()=>{const i=url.selectionStart??url.value.length;url.setRangeText(t.v,i,url.selectionEnd??i,'end');url.focus();paint();reset()});
+  const urlKey=btn('Schlüssel',()=>{url.setRangeText('{key}',url.selectionStart,url.selectionEnd,'end');url.focus();reset()});
+  const paint=()=>{headerL.hidden=auth.value!=='header';keyL.hidden=!auth.value;urlKey.hidden=auth.value!=='url';testL.hidden=!hatSuche({url:url.value})};
+  // Geänderte Zugangsdaten müssen erst wieder geprüft werden
+  const reset=()=>{run++;res=null;mapBox.hidden=save.hidden=true;go.hidden=false;go.disabled=false;err.textContent=st.textContent=''};
+  const read=()=>{Object.assign(a,{url:url.value.trim(),auth:auth.value,header:header.value.trim(),key:auth.value?key.value.trim():''});a.name=name.value.trim()||web(a.url.replace(/[{}]/g,''))?.host||'API'};
+  for(const x of[url,header,key])x.addEventListener('input',()=>{paint();reset()});auth.onchange=()=>{paint();reset()};
+  // Zuordnung: Liste wählen, dann Feld für Feld mit Beispielwert
+  function mapping(first){const lists=findLists(res.json),items=()=>[dig(res.json,a.list)].flat();
+    const j=JSON.stringify,ls=el('select',{onchange(){a.list=JSON.parse(this.value);a.map=guess(findFields(items()),res.url);fields()}},lists.map(l=>el('option',{value:j(l.p)},`${l.p.join(' › ')||'Ganze Antwort'} (${plural(l.n,'Eintrag','Einträge')})`)));
+    const keepMap=first&&a.map.link&&lists.some(l=>j(l.p)===j(a.list));
+    if(!keepMap){const best=lists.map(l=>({l,m:guess(findFields(dig(res.json,l.p)),res.url)})),b=best.find(x=>x.m.link)||best[0];a.list=b.l.p;a.map=b.m}
+    ls.value=j(a.list);const box=el('div'),pre=el('div',{className:'help apipre'});
+    const preview=()=>{const l=items().filter(x=>x&&typeof x==='object'),ok=l.map(x=>apiItem(a,x,res.url)).filter(Boolean),z=ok[0];save.hidden=!z;pre.replaceChildren(...(z?[apiRow(z),el('p',{className:'dim'},`${ok.length} von ${plural(l.length,'Eintrag hat','Einträgen haben')} einen Videolink.`+(ok.every(x=>x.p.kind==='tab')?' Die Links zeigen aber auf Webseiten und nicht direkt auf Videos. Sie öffnen sich nur im Browser.':''))]:[el('p',{},'Wähle das Feld mit dem Videolink aus.')]))};
+    const fields=()=>{const f=findFields(items());for(const k in a.map)if(a.map[k]&&!f.some(x=>j(x.p)===j(a.map[k]))&&!keepMap)delete a.map[k];
+      box.replaceChildren(...FELDER.map(([k,t])=>{const s=el('select',{onchange(){if(this.value)a.map[k]=JSON.parse(this.value);else delete a.map[k];preview()}},el('option',{value:''},k==='link'?'Bitte wählen':'Nicht vorhanden'),f.map(x=>el('option',{value:j(x.p)},`${x.p.join(' › ')}: ${x.v.length>40?x.v.slice(0,40)+'…':x.v}`)));
+        if(a.map[k]&&!f.some(x=>j(x.p)===j(a.map[k])))s.append(el('option',{value:j(a.map[k])},a.map[k].join(' › ')));s.value=a.map[k]?j(a.map[k]):'';return field(t,s)}));preview()};
+    mapBox.replaceChildren(el('h3',{},'So liest Stream die Antwort'),pre,el('details',{},el('summary',{},'Zuordnung ändern'),lists.length>1&&field('Liste mit den Videos',ls),box));fields();
+    if(!a.map.link)mapBox.querySelector('details').open=true;mapBox.hidden=false}
+  const connect=async()=>{read();reset();if(a.auth&&!a.key){err.textContent='Trag deinen Schlüssel ein.';key.focus();return}if(a.auth==='url'&&!/\{key\}/i.test(a.url)){err.textContent='Setz den Schlüssel in die Adresse: Tippe an die richtige Stelle und dann auf „Schlüssel“.';return}
+    if(hatSuche(a)&&!test.value.trim()){err.textContent='Gib ein Suchwort zum Testen ein.';test.focus();return}
+    const t=run;go.disabled=true;st.textContent='Verbinde …';
+    try{const r=await callApi(a,test.value.trim());if(t!==run||!st.isConnected)return;if(!findLists(r.json).length)throw Error('Die API antwortet, aber ohne eine Liste mit Einträgen.');res=r;st.textContent='Verbunden.';go.hidden=true;mapping(true)}
+    catch(e){if(t!==run)return;st.textContent='';err.textContent=e.message}go.disabled=false};
+  function store(){read();const x=apiOf(a),i=apis.findIndex(y=>y.id===a.id),before=apis.slice();if(i<0)apis.push(x);else apis[i]=x;if(!saveApis()){apis=before;err.textContent='Hier kann nichts dauerhaft gespeichert werden.';return}browse(x)}
+  show(old?'API bearbeiten':'API hinzufügen',el('form',{onsubmit(ev){ev.preventDefault();if(!res)connect()}},field('Name',name),field('Adresse',url),
+    el('p',{className:'hint'},'Platzhalter an der Schreibmarke einsetzen:'),el('div',{className:'bar'},put({label:'Suche',v:'{suche}'}),put({label:'Seite',v:'{seite}'}),urlKey),
+    field('Zugang',auth),headerL,keyL,testL,el('p',{className:'dim'},'Der Schlüssel bleibt unverschlüsselt auf diesem Gerät und kommt nicht in die Sicherung. Er geht nur an diese API.'),st,err,mapBox,
+    el('div',{className:'bar end'},go,save,btn('Zurück',apisDialog),old&&btn('Löschen',()=>{if(!confirm(`„${old.name}“ löschen? Schon hinzugefügte Videos bleiben erhalten.`))return;apis=apis.filter(x=>x.id!==old.id);saveApis();apisDialog()}))));paint()}
+
+function apiRow(x,onplay,onadd){const pic=el('span',{className:'pic'});pic.style.background=flat(x.src);if(x.cover)pic.append(el('img',{src:x.cover,alt:'',loading:'lazy',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
+  const t=el('span',{className:'t'},el('b',{},x.name),el('small',{},[x.info,x.p.kind==='tab'&&'Öffnet im Browser'].filter(Boolean).join(' · '))),has=known(x.p.url);
+  return el('div',{className:'apirow'},onplay?el('button',{type:'button',className:'ep',onclick:onplay},pic,t):el('div',{className:'ep'},pic,t),onadd&&(has?el('span',{className:'has',role:'img','aria-label':'Schon in deiner Sammlung'},icon('ok')):round('plus',`${x.name} hinzufügen`,onadd,'go')))}
+// Ergebnisse einer API. z hält Suche, Seite und Treffer, damit „Zurück“ aus dem Player wieder hier landet
+function browse(a,z={q:'',n:0,items:[],more:false,asked:false,top:0}){let run=0;
+  const list=el('div',{className:'apis'}),st=el('p',{role:'status'}),err=el('p',{className:'err',role:'alert'}),more=btn('Mehr laden',()=>load(z.n+1)),addAll=btn('Alle hinzufügen',()=>addDialog(null,'','',z.items.filter(x=>!known(x.p.url))));
+  const watch=x=>{z.top=dlg.scrollTop;play({...norm({name:x.name,kind:x.p.kind}),src:x.src,temp:{back:()=>browse(a,z),add:()=>addDialog(null,'','',[x])}})};
+  const paint=()=>{list.replaceChildren(...z.items.map(x=>apiRow(x,()=>watch(x),()=>addDialog(null,'','',[x]))));more.hidden=!z.more;addAll.hidden=z.items.filter(x=>!known(x.p.url)).length<2;st.textContent=!z.asked?'Gib oben ein Suchwort ein.':z.items.length?'':'Keine Videos gefunden.'};
+  async function load(n){const t=++run;err.textContent='';st.textContent='Lade …';more.disabled=true;
+    try{const r=await callApi(a,z.q,n);if(t!==run||!list.isConnected)return;const l=dig(r.json,a.list),raw=Array.isArray(l)?l:[],seen=new Set(n>1?z.items.map(x=>x.src):[]),neu=raw.slice(0,300).map(o=>o&&typeof o==='object'?apiItem(a,o,r.url):null).filter(x=>x&&!seen.has(x.src)&&seen.add(x.src));
+      z.items=n>1?[...z.items,...neu]:neu;z.n=n;z.asked=true;z.more=hatSeite(a)&&neu.length>0;paint();if(raw.length&&!neu.length&&n===1)st.textContent='Die API liefert Einträge, aber keinen lesbaren Videolink. Prüf die Zuordnung unter „API bearbeiten“.'}
+    catch(e){if(t!==run||!list.isConnected)return;paint();st.textContent='';err.textContent=e.message}more.disabled=false}
+  const f=el('input',{type:'search',value:z.q,placeholder:'Suchen','aria-label':'Suchen',enterKeyHint:'search'});
+  show(a.name,hatSuche(a)&&el('form',{className:'apisuche',onsubmit(ev){ev.preventDefault();const q=f.value.trim();if(!q)return;f.blur();z.q=q;z.items=[];z.more=false;list.replaceChildren();more.hidden=addAll.hidden=true;load(1)}},f,el('button',{className:'main'},'Suchen')),st,err,list,el('div',{className:'bar end'},more,addAll,btn('API bearbeiten',()=>apiDialog(a)),btn('Zurück',apisDialog),btn('Schließen',()=>dlg.close())));
+  paint();dlg.scrollTop=z.top;if(!z.asked&&!hatSuche(a))load(1)}
 
 /* ---------- Version ---------- */
 let newest=0;
@@ -348,10 +453,10 @@ function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
         ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null)),more(x)))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
     const up=btn('Neue Version da. Tippe hier zum Laden.',reload,'update');up.id='update';up.hidden=newest<=VERSION;
-    return[up,el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),el('div',{className:'foot'},btn('Sicherung',backupDialog,'soft'),btn(`Version ${VERSION}`,versionDialog,'soft'))]}
+    return[up,el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),el('div',{className:'foot'},btn('APIs',apisDialog,'soft'),btn('Sicherung',backupDialog,'soft'),btn(`Version ${VERSION}`,versionDialog,'soft'))]}
 
 function render(){const id=page();document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').replaceChildren(...view(id).flat(9).filter(Boolean))}
-loadDb();
+loadDb();loadApis();
 async function start(){try{files=(await tx('readonly',a=>a.getAll())).map(x=>{if(x.thumb)imgs[x.id]=x.thumb;return{...norm({...x,name:x.fname?x.name:x.name.replace(/\.[^.]+$/,'')}),kind:x.kind,size:x.size,fname:x.fname||x.name}});
     const R=IDBKeyRange.bound('img:','img:\uffff'),k=await tx('readonly',(a,b)=>b.getAllKeys(R)),v=await tx('readonly',(a,b)=>b.getAll(R));k.forEach((x,i)=>imgs[x.slice(4)]=v[i])}
   catch{say('Dieser Browser kann hier keine Dateien speichern.',true)}

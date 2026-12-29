@@ -61,3 +61,6 @@ dialog .skip{display:block;width:100%;margin-bottom:12px}.intro{margin-top:18px;
 .sources{margin-top:18px}.sources+button{margin-bottom:14px}
 dialog .src{gap:8px;margin-bottom:14px}dialog .src button{min-height:44px;border:0;font-weight:400}dialog .src [aria-pressed=true]{background:var(--cta);color:var(--ctafg);font-weight:650}
 .help{padding:16px;margin-bottom:14px;border-radius:14px;background:#1c1c1f}.help .bar{margin:0}
+.foot{flex-wrap:wrap}.apis{margin-bottom:14px}.apirow{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--rule)}.apirow .pic{width:92px;aspect-ratio:16/9;border-radius:8px;flex:none}
+dialog .ep{flex:1;min-width:0;padding:9px 0;border-radius:0;background:none;text-align:left}dialog .round{width:46px;min-height:46px;padding:0;background:var(--in)}dialog .round.more{background:none}.has{width:46px;display:grid;place-items:center;flex:none;color:var(--dim)}
+.apipre{background:var(--in)}.apipre .apirow{border:0}.apipre p{margin:8px 0 0}.apisuche{display:flex;gap:10px;margin-bottom:14px}.apisuche input{flex:1;min-width:0}dialog summary{min-height:46px;padding:12px 0;cursor:pointer}dialog details{margin-bottom:12px}
