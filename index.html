@@ -234,7 +234,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=26;
+const VERSION=27;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -519,19 +519,27 @@ async function collectClips(o){
   const c=document.createElement('button');c.textContent='Kopieren';c.style.cssText='font-size:20px;padding:14px 28px;background:#fff;color:#111;border:0;border-radius:8px';
   c.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}c.textContent='Kopiert. Jetzt zurück zur App.'};b.append(t,c)}
 function clipMark(){const c=db.cfg.swipe;return'javascript:'+encodeURIComponent('('+collectClips.toString()+')('+JSON.stringify({host:new URL(c.page).host.replace(/^www\./,''),token:c.token,search:c.search,qs:(db.cfg.live?.groups||[]).map(t=>c.terms[t]||word(t))})+')')}
+// Liest auch Text, den das Handy verändert hat: typografische Zeichen, Umbrüche, Prozent-Schreibweise, abgeschnittenes Ende
+function readClips(text){
+  let s=String(text);if(/%22/.test(s))try{s=decodeURIComponent(s)}catch{s=s.replace(/%22/g,'"').replace(/%20/g,' ')}
+  s=s.replace(/&quot;/g,'"').replace(/[„“”‟«»″＂]/g,'"').replace(/[\r\n\u2028\u2029\u200b-\u200d\u2060\ufeff]/g,'').replace(/\u00a0/g,' ');
+  const cut=s.search(/\]\s*,\s*"c"\s*:/),start=s.search(/"t"\s*:\s*\[/);if(cut<0||start<0)return null;
+  const t=[...s.slice(s.indexOf('[',start)+1,cut).matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m=>{try{return JSON.parse('"'+m[1]+'"')}catch{return m[1]}});
+  const c=[...s.slice(cut).matchAll(/\[\s*"\s*([\w-]+)\s*"\s*,\s*\[([\d,\s]*)\]\s*(?:,\s*\d+\s*)?\]/g)].map(m=>[m[1],m[2].split(',').map(x=>x.trim()).filter(Boolean).map(Number)]);
+  return t.length&&c.length?cleanClips({t,c}):null}
 // Neue Nummern zu den vorhandenen dazu, höchstens 6000
 function addClips(text){
-  const m=text.match(/clips:(\{[\s\S]*\})/);if(!m)return-1;let d;try{d=cleanClips(JSON.parse(m[1]))}catch{return-1}
+  const d=readClips(text);if(!d)return-1;
   const at=new Map(db.clips.t.map((t,i)=>[t,i])),have=new Set(db.clips.c.map(c=>c[0]));let n=0;
   for(const[id,ix]of d.c){if(have.has(id))continue;have.add(id);
     const c=[id,ix.map(i=>{const t=d.t[i];if(!at.has(t))at.set(t,db.clips.t.push(t)-1);return at.get(t)}),0];if(clipItem(c)){db.clips.c.push(c);n++}}
   db.clips.c=db.clips.c.slice(-6000);save();return n}
 function clipUI(){
-  const c=db.cfg.swipe,err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:3,placeholder:'clips:…','aria-label':'Videos einfügen',style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px'});
-  const take=()=>{const n=addClips(f.value);if(n<0){err.textContent='Darin sind keine Videos. Der Text muss mit clips: beginnen.';return}if(!n){err.textContent='Diese Videos hast du schon.';return}swReset();sw.tags.clear();if(dlg.open)dlg.close();else render()};
+  const c=db.cfg.swipe,err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:3,placeholder:'clips:…','aria-label':'Videos einfügen',autocapitalize:'none',autocomplete:'off',spellcheck:false,style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px'});
+  const take=t=>{const n=addClips(t);if(n<0){err.textContent=t.trim()?`Darin sind keine Videos. Angekommen sind ${t.length} Zeichen, Anfang: ${t.trim().slice(0,30)}`:'Das Feld ist leer. Füge zuerst den kopierten Text ein.';return}if(!n){err.textContent='Diese Videos hast du schon.';return}swReset();sw.tags.clear();if(dlg.open)dlg.close();else render()};
   const copy=btn('Lesezeichen-Code kopieren',async()=>{try{await navigator.clipboard.writeText(clipMark());copy.textContent='Kopiert'}catch{prompt('Code kopieren:',clipMark())}},db.clips.c.length?'':'main');
   return[el('h2',{},'Einmalig einrichten'),el('ol',{},...['Hier den Code kopieren.','In Safari eine beliebige Seite als Lesezeichen sichern, zum Beispiel mit dem Namen „Clips holen“.','Lesezeichen öffnen, „Bearbeiten“ antippen, den Eintrag öffnen und die Adresse durch den Code ersetzen.'].map(t=>el('li',{},t))),copy,
-    el('h2',{},'Videos holen'),el('ol',{},...[`In Safari ${new URL(c.page).host} öffnen und das Lesezeichen „Clips holen“ antippen.`,'Etwa 30 Sekunden warten, dann „Kopieren“ drücken.','Hier einfügen und „Übernehmen“ antippen.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Übernehmen',take,'main'))]}
+    el('h2',{},'Videos holen'),el('ol',{},...[`In Safari ${new URL(c.page).host} öffnen und das Lesezeichen „Clips holen“ antippen.`,'Etwa 30 Sekunden warten, dann „Kopieren“ drücken.','Hier einfügen und „Übernehmen“ antippen.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Übernehmen',()=>take(f.value),'main'),btn('Aus Datei laden',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))]}
 function swClip(x){
   const box=el('div',{className:'clip'});
   box.append(db.ui.title?el('img',{src:cover(x,360,640,false),alt:'',draggable:false}):el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),el('div',{className:'grab'}));
