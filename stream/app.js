@@ -41,7 +41,10 @@ const junk=t=>!t||/^(master|index|playlist|video|stream|output|file|movie)\d*$/i
 /* ---------- Speicher: Links und Serien im localStorage, Dateien in IndexedDB ---------- */
 let db={links:[],series:[],wait:[]},files=[],busy=false,loaded=false;
 const imgs={}; // Bilder von Serien und Videos, Schlüssel ist deren id
-const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
+const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e),alts:(Array.isArray(x.alts)?x.alts:[]).map(String).filter(parse),cur:Math.max(0,parseInt(x.cur)||0)});
+// Alle Quellen eines Videos: zuerst der eigene Link oder die Datei (null), dann die Ersatzlinks
+const sources=x=>[x.src||null,...x.alts];
+const urlsOf=x=>sources(x).filter(Boolean).map(y=>parse(y).url);
 // Angaben zu Dateien aus einer Sicherung, die auf diesem Gerät noch fehlen
 const waiting=x=>({...norm(x),fname:String(x.fname),size:+x.size||0});
 // Intro einer Serie: von/bis in Sekunden, auto = ohne Nachfrage überspringen
@@ -102,6 +105,7 @@ function sorter(cand,sid=''){
   const sel=el('select',{},el('option',{value:''},'Keine Serie, einzeln ablegen'),db.series.map(s=>el('option',{value:s.id},s.name)),el('option',{value:'neu'},'Neue Serie anlegen …'));sel.value=sid;
   const name=el('input',{autocomplete:'off',placeholder:'Name der Serie'}),s=el('input',{type:'number',min:0,max:99,inputMode:'numeric',value:1}),e=el('input',{type:'number',min:0,max:999,inputMode:'numeric',value:1}),auto=el('input',{type:'checkbox',checked:true});
   const autoL=el('label',{className:'check'},auto,'Staffel und Folge aus den Namen lesen'),nums=el('div',{className:'pair'},field('Staffel',s),field('Erste Folge',e)),nameL=field('Name der neuen Serie',name),list=el('ol',{className:'preview'}),err=el('p',{className:'err',role:'alert'});
+  const merge=el('input',{type:'checkbox',checked:true,onchange:()=>paint()}),mergeL=el('label',{className:'check'},merge,'Vorhandene Folgen: als weitere Quelle speichern');
   const next=()=>{const l=eps(sel.value).filter(x=>x.s===num(s.value));e.value=l.length?l.at(-1).e+1:1};
   if(sid){s.value=seasons(sid).at(-1)??1;next()}
   // Selbst eingetippte Namen, gemerkt pro Video, damit sie Änderungen an Staffel oder Links überstehen
@@ -111,8 +115,8 @@ function sorter(cand,sid=''){
     const f=c.map(x=>numbers(x.path)),use=auto.checked&&f.every(Boolean);
     return c.map((x,i)=>{const t=f[i]?tidy(f[i].rest):tidy(x.name);return{name:x.own||(junk(t)?'':t),s:use?f[i].s||num(s.value):num(s.value),e:use?f[i].e:num(e.value)+i}})};
   const paint=()=>{const c=cand(),can=!!sel.value&&c.length>0&&c.every(x=>numbers(x.path));nameL.hidden=sel.value!=='neu';autoL.hidden=!can;nums.hidden=!sel.value||can&&auto.checked;
-    const p=plan();list.hidden=!p.length;list.replaceChildren(...p.slice(0,200).map((x,i)=>{const k=key(c[i]),where=sel.value?`${x.s?'S'+x.s+' ':''}F${x.e}`:String(i+1);
-      return el('li',{},el('span',{},where),el('input',{value:typed.get(k)??x.name,placeholder:sel.value?`Folge ${x.e}`:x.name,'aria-label':`Name für ${sel.value?`Staffel ${x.s}, Folge ${x.e}`:'Video '+(i+1)}`,autocomplete:'off',enterKeyHint:'done',oninput(){typed.set(k,this.value)},onkeydown(ev){if(ev.key==='Enter'){ev.preventDefault();this.blur()}}}))}),
+    const p=plan(),old=eps(sel.value),at=(x,y)=>x.s===y.s&&x.e===y.e,hit=p.map((x,i)=>!!sel.value&&!!c[i].link&&(old.some(y=>at(x,y))||p.slice(0,i).some(y=>at(x,y))));mergeL.hidden=!hit.some(Boolean);list.hidden=!p.length;list.replaceChildren(...p.slice(0,200).map((x,i)=>{const k=key(c[i]),where=sel.value?`${x.s?'S'+x.s+' ':''}F${x.e}`:String(i+1);
+      return el('li',{},el('span',{},where),hit[i]&&merge.checked?el('em',{},'Weitere Quelle'):el('input',{value:typed.get(k)??x.name,placeholder:sel.value?`Folge ${x.e}`:x.name,'aria-label':`Name für ${sel.value?`Staffel ${x.s}, Folge ${x.e}`:'Video '+(i+1)}`,autocomplete:'off',enterKeyHint:'done',oninput(){typed.set(k,this.value)},onkeydown(ev){if(ev.key==='Enter'){ev.preventDefault();this.blur()}}}))}),
       ...(p.length>200?[el('li',{},`und ${p.length-200} weitere`)]:[]))};
   let touched=!!sid;const change=()=>{if(seriesOf(sel.value)){s.value=seasons(sel.value).at(-1)??1;next()}else{s.value=1;e.value=1}err.textContent='';paint()};
   sel.onchange=()=>{touched=true;change();if(sel.value==='neu')name.focus()};name.addEventListener('input',()=>touched=true);
@@ -120,13 +124,13 @@ function sorter(cand,sid=''){
   const suggest=()=>{if(touched)return paint();const c=cand(),n=c.map(x=>numbers(x.path)?showName(x.path):''),t=n[0]&&n.every(x=>same(x)===same(n[0]))?n[0]:'',old=t&&db.series.find(x=>same(x.name)===same(t)),v=old?old.id:t?'neu':'';
     if(v==='neu')name.value=t;if(sel.value!==v){sel.value=v;change()}else paint()};
   s.oninput=()=>{if(seriesOf(sel.value))next();paint()};e.oninput=auto.onchange=paint;paint();
-  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,el('p',{className:'hint'},'Namen kannst du direkt ändern:'),list,err),paint,suggest,plan,sid:()=>sel.value,
+  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,mergeL,el('p',{className:'hint'},'Namen kannst du direkt ändern:'),list,err),paint,suggest,plan,merge:()=>merge.checked,sid:()=>sel.value,
     target(){if(sel.value!=='neu')return sel.value;const n=name.value.trim();if(!n){err.textContent='Gib der Serie einen Namen.';name.focus();return null}
       const old=db.series.find(x=>x.name.toLowerCase()===n.toLowerCase());if(old)return old.id;const id=uid();db.series.push({id,name:n});return id}}}
 // Eingefügter Text -> einzelne Links, egal ob mit Zeilenumbruch oder Leerzeichen getrennt
 function splitLinks(t){const f=t.match(/<iframe[\s\S]*?(<\/iframe>|$)/gi)||[];return[...f,...t.replace(/<iframe[\s\S]*?(<\/iframe>|$)/gi,' ').split(/\s+/).flatMap(x=>x.split(/,(?=https?:)/))].map(x=>x.trim()).filter(Boolean)}
 function linkCand(src){const p=parse(src),x=p&&new URL(p.url),seg=x?plain(x.pathname).split('/').filter(Boolean):[],direct=p&&(p.kind==='video'||p.kind==='audio');
-  return p&&{src,p,path:direct?seg.join('/'):'',name:direct?seg.at(-1).replace(/\.[^.]+$/,''):x.host.replace(/^www\./,'')}}
+  return p&&{src,p,link:true,path:direct?seg.join('/'):'',name:direct?seg.at(-1).replace(/\.[^.]+$/,''):x.host.replace(/^www\./,'')}}
 async function readClip(){try{return await navigator.clipboard.readText()}catch{return null}}
 // Ein Tipp: kopierte Links holen und gleich einordnen
 async function pasteLinks(){const t=await readClip();if(t===null)return addDialog();addDialog(null,page(),t)}
@@ -141,18 +145,19 @@ function addDialog(fs,sid=page(),text=''){
       if(!c.length){err.textContent=ta.value.trim()?'Darin ist kein gültiger Link. Links beginnen mit https://.':'Füge zuerst einen Link ein.';ta.focus();return}
       if(bad){err.textContent=`${plural(bad,'Eintrag ist','Einträge sind')} kein gültiger Link. Bitte korrigieren oder entfernen.`;return}
       const plan=so.plan(),id=so.target();if(id===null)return;
-      dlg.close();fs?await addFiles(c,plan,id,save.checked):addLinks(c,plan,id)}},
+      dlg.close();fs?await addFiles(c,plan,id,save.checked):addLinks(c,plan,id,so.merge())}},
     fs?el('p',{},plural(fs.length,'Datei','Dateien')+' ausgewählt'):[field('Direkte Links zu Videos, einer pro Zeile',ta),err,
       el('div',{className:'bar'},navigator.clipboard?.readText&&btn('Einfügen',async()=>{const t=await readClip();if(!t?.trim()){err.textContent=t===null?'Tippe ins Feld und halte gedrückt, um einzufügen.':'Die Zwischenablage ist leer.';return}ta.value=[ta.value.trim(),t.trim()].filter(Boolean).join('\n');ta.oninput()}),btn('Dateien wählen',()=>choose(false,so.sid())),canFolder&&btn('Ordner wählen',()=>choose(true,so.sid())))],
     so.box,fs&&el('label',{className:'check'},save,'In der App speichern (sonst nur bis zum Schließen)'),
     el('div',{className:'bar end'},el('button',{className:'main'},'Hinzufügen'),btn('Abbrechen',()=>dlg.close()))));
   if(fs)so.suggest();else if(text){ta.value=text.trim();ta.oninput();if(!good().length)err.textContent='In der Zwischenablage ist kein Link.'}else ta.focus()}
-function done(ok,skip,id,err){say(err||(ok?`${ok} hinzugefügt`:'Nichts Neues')+(skip?`, ${skip} schon vorhanden`:'')+'.',!!err);if(id&&eps(id).length)go(id);else render()}
-function addLinks(c,plan,id){let ok=0,skip=0;const neu=[];
-  c.forEach((x,i)=>{if(db.links.some(l=>parse(l.src).url===x.p.url)){skip++;return}
+function done(ok,skip,id,err,extra=0){say(err||[ok&&`${ok} hinzugefügt`,extra&&plural(extra,'weitere Quelle gespeichert','weitere Quellen gespeichert'),skip&&`${skip} schon vorhanden`].filter(Boolean).join(', ')+'.',!!err);if(id&&eps(id).length)go(id);else render()}
+function addLinks(c,plan,id,merge){let ok=0,skip=0,extra=0;const neu=[];
+  c.forEach((x,i)=>{if(all().some(l=>urlsOf(l).includes(x.p.url))){skip++;return}
+    const hit=merge&&id&&eps(id).find(y=>y.s===plan[i].s&&y.e===plan[i].e);if(hit){hit.alts.push(x.src);keep(hit);extra++;return}
     const it={...norm({...plan[i],sid:id,kind:x.p.kind,added:Date.now()-i}),src:x.src};db.links.push(it);neu.push(it);ok++});
   if(id&&!eps(id).length)db.series=db.series.filter(s=>s.id!==id);
-  if(saveDb())done(ok,skip,id);else render();probe(neu)}
+  if(saveDb())done(ok,skip,id,'',extra);else render();probe(neu)}
 async function addFiles(c,plan,id,store){
   busy=true;let ok=0,skip=0,err='';const neu=[];if(store)try{await navigator.storage?.persist?.()}catch{}
   for(const[i,x]of c.entries()){const f=x.f,same=y=>y.size===f.size&&y.fname===f.name;
@@ -201,7 +206,7 @@ async function restore(d){
   if(d?.app!=='stream'||!Array.isArray(d.links)||!Array.isArray(d.series))throw Error('falsch');
   const sid={},id={},arr=x=>Array.isArray(x)?x:[];let n=0;
   for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name,...introOf(x.intro),...outroOf(x.outro)});else Object.assign(old,!old.intro&&introOf(x.intro),!old.outro&&outroOf(x.outro))}
-  const merge=(old,x)=>{const seen=+x.seen||0;if(seen>old.seen)Object.assign(old,{pos:+x.pos||0,done:!!x.done,seen});if(!seriesOf(old.sid)&&sid[x.sid])Object.assign(old,{sid:sid[x.sid],s:num(x.s),e:num(x.e)})};
+  const merge=(old,x)=>{const have=urlsOf(old);for(const y of arr(x.alts)){const p=parse(String(y));if(p&&!have.includes(p.url)){have.push(p.url);old.alts.push(String(y))}}const seen=+x.seen||0;if(seen>old.seen)Object.assign(old,{pos:+x.pos||0,done:!!x.done,seen});if(!seriesOf(old.sid)&&sid[x.sid])Object.assign(old,{sid:sid[x.sid],s:num(x.s),e:num(x.e)})};
   for(const x of d.links){const src=String(x?.src||''),p=parse(src);if(!p)continue;const old=db.links.find(y=>parse(y.src).url===p.url);if(old){merge(old,x);id[x.id]=old.id;continue}
     const it={...norm({...x,sid:sid[x.sid]||''}),src,kind:p.kind};if(all().some(y=>y.id===it.id))it.id=uid();id[x.id]=it.id;db.links.push(it);n++}
   for(const x of arr(d.files)){if(!x?.fname)continue;const same=y=>y.fname===x.fname&&y.size===x.size,old=files.find(same);if(old){merge(old,x);id[x.id]=old.id;keep(old)}else if(!db.wait.some(same))db.wait.push(waiting({...x,sid:sid[x.sid]||''}))}
@@ -213,9 +218,15 @@ function backupDialog(){const note=el('p',{role:'status'}),err=el('p',{className
       try{const n=await restore(JSON.parse(await f.text())),w=db.wait.length;note.textContent=`Geladen. ${plural(n,'neuer Link','neue Links')}.`+(w?` ${plural(w,'Videodatei fehlt','Videodateien fehlen')} noch auf diesem Gerät.`:'')}
       catch(e){err.textContent=e.message==='voll'?'Dafür ist nicht genug Speicher frei.':'Das ist keine Stream-Sicherung.'}}});picker.click()})),note,err,el('div',{className:'bar end'},btn('Schließen',()=>dlg.close())))}
 function editDialog(it){const n=el('input',{value:it.name,placeholder:title(it),autocomplete:'off'}),sel=el('select',{},el('option',{value:''},'Keine Serie'),db.series.map(s=>el('option',{value:s.id},s.name))),s=el('input',{type:'number',min:0,max:99,value:it.s}),e=el('input',{type:'number',min:0,max:999,value:it.e}),d=el('input',{type:'checkbox',checked:it.done}),err=el('p',{className:'err',role:'alert'}),pair=el('div',{className:'pair'},field('Staffel',s),field('Folge',e));
+  const box=el('div',{className:'sources'}),row=(v,n)=>el('input',{value:v,placeholder:'https://…','aria-label':`Link für Quelle ${n}`,autocomplete:'off',autocapitalize:'none',spellcheck:false}),
+    addRow=(v='')=>{const i=row(v,box.childElementCount+1);box.append(el('label',{},el('span',{},`Quelle ${box.childElementCount+1}`),i));return i};
+  sources(it).forEach(x=>x===null?box.append(el('p',{},'Quelle 1: Datei auf diesem Gerät')):addRow(x));
+  // Leere Felder zählen als entfernt, die erste Quelle eines Links muss bleiben
+  const readSources=()=>{const v=[...box.querySelectorAll('input')].map(x=>x.value.trim()).filter(Boolean),p=v.map(parse);if(it.src&&!v.length)return'Mindestens eine Quelle muss bleiben.';if(p.some(x=>!x))return'Eine Quelle ist kein gültiger Link. Links beginnen mit https://.';
+    if(new Set(p.map(x=>x.url)).size<p.length)return'Zwei Quellen haben denselben Link.';const before=sources(it).join();if(it.src){it.src=v[0];it.kind=p[0].kind;it.alts=v.slice(1)}else it.alts=v;if(sources(it).join()!==before)it.cur=0;return''};
   sel.value=seriesOf(it.sid)?it.sid:'';const upd=()=>pair.hidden=!sel.value;sel.onchange=upd;upd();
-  show('Bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();Object.assign(it,{name:n.value.trim(),sid:sel.value,s:num(s.value),e:num(e.value)});if(d.checked!==it.done){it.done=d.checked;it.pos=0}keep(it);dlg.close()}},
-    field('Name',n),field('Serie',sel),pair,el('label',{className:'check'},d,'Schon gesehen'),coverBar(it.id,err),err,
+  show('Bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();const f=readSources();if(f){err.textContent=f;return}Object.assign(it,{name:n.value.trim(),sid:sel.value,s:num(s.value),e:num(e.value)});if(d.checked!==it.done){it.done=d.checked;it.pos=0}keep(it);dlg.close()}},
+    field('Name',n),field('Serie',sel),pair,el('label',{className:'check'},d,'Schon gesehen'),coverBar(it.id,err),box,btn('Weitere Quelle',()=>addRow().focus()),err,
     el('div',{className:'bar end'},el('button',{className:'main'},'Sichern'),btn('Abbrechen',()=>dlg.close()),btn('Löschen',async()=>{if(!confirm(`„${title(it)}“ aus der App löschen?${it.src?'':' Das Original bleibt erhalten.'}`))return;
       try{await drop([it]);dlg.close()}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
 function seriesDialog(s){const n=el('input',{value:s.name,required:true,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),c=eps(s.id).length;
@@ -233,7 +244,9 @@ function mark(){if(!now||!P||!P.duration||!P.currentTime)return;now.pos=P.curren
 dlg.onclose=()=>{if(dlg.open)return;stop();dlg.replaceChildren();render()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)mark()});
 // AirPlay gibt die Adresse an den Fernseher weiter, er spielt dann selbst. Das geht nur mit Links, nicht mit Dateien aus dem Browser.
-const tvBtn=it=>it.src&&P?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher abspielen',()=>P.webkitShowPlaybackTargetPicker(),'main');
+const tvBtn=link=>link&&P?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher abspielen',()=>P.webkitShowPlaybackTargetPicker(),'main');
+const down=new Set(); // Server, die in dieser Sitzung schon versagt haben
+const hostOf=x=>x?new URL(parse(x).url).host:'';
 function shareBtn(f,it,note){const x=new File([f],it.fname||it.name||'Video.mp4',{type:f.type||{video:'video/mp4',audio:'audio/mpeg',image:'image/jpeg'}[it.kind]});
   return navigator.canShare?.({files:[x]})&&btn('Teilen',async()=>{try{await navigator.share({files:[x]})}catch(e){if(e.name!=='AbortError'){note.className='err';note.textContent='Teilen hat nicht geklappt.'}}})}
 const leap=(d,label)=>{const b=btn('',()=>{if(P?.duration)P.currentTime=Math.max(0,Math.min(P.duration,P.currentTime+d))});b.setAttribute('aria-label',label);b.append(icon(d<0?'zurueck':'vor'),`${Math.abs(d)} Sek.`);return b};
@@ -256,23 +269,28 @@ function introUI(ser,onNext){
     tick(){const x=ser.intro,t=P.currentTime,on=!!x&&panel.hidden&&t>=x.from&&t<x.to-1;if(on&&x.auto&&!jumped)jump();else skip.hidden=!on;
       // Nur beim normalen Durchlaufen weiterschalten. Wer selbst in den Abspann spult, bekommt den Knopf.
       const o=ser.outro,at=o&&P.duration>o.left*2?P.duration-o.left:Infinity,end=!!onNext&&panel.hidden&&t>=at,ran=was<at&&t-was<3;was=t;nextB.hidden=!end;if(end&&ran&&o.auto)onNext()}}}
-async function play(it){
-  mark();const t=++turn,p=it.src?parse(it.src):null;let f=null;
-  if(!p){try{f=await blobOf(it)}catch{}if(t!==turn)return;if(!f){say('Diese Datei ist nicht mehr gespeichert. Bitte füge sie neu hinzu.',true);if(dlg.open)dlg.close();return}}
-  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=it.kind==='video'||it.kind==='audio',skipTo=next&&(next.kind==='video'||next.kind==='audio')?()=>{now=null;it.done=true;it.pos=0;keep(it);play(next)}:null,intro=ser&&media?introUI(ser,skipTo):null;
-  const bad=()=>{note.className='err';note.textContent=it.kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall.'};
+async function play(it,pick,tried=new Set(),why=''){
+  mark();const t=++turn,S=sources(it);let n=pick??Math.min(it.cur,S.length-1);
+  if(pick===undefined&&down.has(hostOf(S[n])))n=Math.max(0,S.findIndex(x=>!down.has(hostOf(x))));
+  const p=S[n]?parse(S[n]):null,kind=p?p.kind:it.kind,manual=tried.size>=S.length;let f=null,ready=false;
+  // Nächste Quelle versuchen, die in diesem Durchgang noch nicht dran war
+  const other=()=>{tried.add(n);if(p)down.add(hostOf(S[n]));const k=S.findIndex((_,i)=>!tried.has(i));if(k<0)return false;play(it,k,tried,`Quelle ${n+1} geht gerade nicht. `);return true};
+  if(!p){try{f=await blobOf(it)}catch{}if(t!==turn)return;if(!f){if(other())return;say('Diese Datei ist nicht mehr gespeichert. Bitte füge sie neu hinzu.',true);if(dlg.open)dlg.close();return}}
+  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'},why&&`${why}Jetzt läuft Quelle ${n+1}.`),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=kind==='video'||kind==='audio',skipTo=next&&(next.kind==='video'||next.kind==='audio')?()=>{now=null;it.done=true;it.pos=0;keep(it);play(next)}:null,intro=ser&&media?introUI(ser,skipTo):null;
+  const bad=()=>{if(t!==turn||other())return;note.className='err';note.textContent=manual&&S.length>1?`Quelle ${n+1} lässt sich gerade nicht abspielen. Wähle eine andere.`:S.length>1?'Keine der Quellen lässt sich gerade abspielen. Versuch es später noch einmal oder ändere sie unter „Bearbeiten“.':kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall. Unter „Bearbeiten“ kannst du eine zweite Quelle hinzufügen.'};
   now=null;
-  if(media){const tag=it.kind.toUpperCase();
+  if(media){const tag=kind.toUpperCase();
     // Dasselbe Videofeld weiterverwenden, damit Vollbild und AirPlay beim Folgenwechsel bestehen bleiben
-    if(P?.tagName!==tag){P?.pause?.();P?.remove();P=el(it.kind,{className:'player',controls:true,autoplay:true,playsInline:true,'x-webkit-airplay':'allow'})}
+    if(P?.tagName!==tag){P?.pause?.();P?.remove();P=el(kind,{className:'player',controls:true,autoplay:true,playsInline:true,'x-webkit-airplay':'allow'})}
     let last=it.pos;P.onerror=bad;
-    P.onloadedmetadata=()=>{if(isFinite(P.duration))it.dur=P.duration;if(it.pos>5&&it.pos<P.duration-10)P.currentTime=it.pos;now=it;it.seen=Date.now();keep(it)};
+    P.onloadedmetadata=()=>{ready=true;if(p)down.delete(hostOf(S[n]));it.cur=n;if(isFinite(P.duration))it.dur=P.duration;if(it.pos>5&&it.pos<P.duration-10)P.currentTime=it.pos;now=it;it.seen=Date.now();keep(it)};
     P.ontimeupdate=()=>{if(now!==it)return;intro?.tick();if(P.duration>60&&P.currentTime>P.duration*.95)it.done=true;if(Math.abs(P.currentTime-last)>5){last=P.currentTime;mark()}};
-    P.onended=()=>{now=null;it.done=true;it.pos=0;keep(it);if(ser&&next&&(next.kind==='video'||next.kind==='audio'))play(next)};P.src=src}
-  else{P?.pause?.();P?.remove();it.seen=Date.now();if(it.kind==='image')it.done=true;keep(it);
-    P=it.kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):it.kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
+    P.onended=()=>{now=null;it.done=true;it.pos=0;keep(it);if(ser&&next&&(next.kind==='video'||next.kind==='audio'))play(next)};P.src=src;
+    if(S.length>1)setTimeout(()=>{if(!ready&&t===turn)bad()},12000)}
+  else{P?.pause?.();P?.remove();it.seen=Date.now();it.cur=n;if(kind==='image')it.done=true;keep(it);
+    P=kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
   if(old)URL.revokeObjectURL(old);
-  const info=[media&&leaps(),el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,intro?.nextB,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
+  const info=[media&&leaps(),el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),S.length>1&&el('div',{className:'tabs src',role:'group','aria-label':'Quelle'},S.map((x,i)=>{const b=btn(x?`Quelle ${i+1}`:'Datei',()=>{if(i!==n||!ready)play(it,i,new Set(S.keys()))});b.setAttribute('aria-pressed',String(i===n));return b})),note,intro?.skip,intro?.nextB,el('div',{className:'bar'},media&&tvBtn(p),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
     p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
   dlg.className='play';dlg.setAttribute('aria-label','Player');
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
