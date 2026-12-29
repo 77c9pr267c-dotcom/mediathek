@@ -39,9 +39,11 @@ const imgs={}; // Bilder von Serien und Videos, Schlüssel ist deren id
 const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
 // Angaben zu Dateien aus einer Sicherung, die auf diesem Gerät noch fehlen
 const waiting=x=>({...norm(x),fname:String(x.fname),size:+x.size||0});
+// Intro einer Serie: von/bis in Sekunden, auto = ohne Nachfrage überspringen
+const introOf=x=>x&&+x.to>+x.from&&+x.from>=0?{intro:{from:+x.from,to:+x.to,auto:x.auto!==false}}:{};
 function loadDb(){
   try{const d=JSON.parse(localStorage.getItem(KEY+'-2')||'null');
-    if(d)db={wait:Array.isArray(d.wait)?d.wait.filter(x=>x?.fname).map(waiting):[],series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
+    if(d)db={wait:Array.isArray(d.wait)?d.wait.filter(x=>x?.fname).map(waiting):[],series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name),...introOf(x.intro)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
     else{const old=JSON.parse(localStorage.getItem(KEY)||'[]'); // Links aus der ersten Version übernehmen
       if(Array.isArray(old))db.links=old.filter(x=>x&&parse(String(x.src||x.url))).map((x,i)=>{const src=String(x.src||x.url);return{...norm({name:x.name,added:Date.now()-i}),src,kind:parse(src).kind}})}}catch{}}
 function saveDb(){try{localStorage.setItem(KEY+'-2',JSON.stringify(db));return true}catch{say('Hier kann nichts dauerhaft gespeichert werden.',true);return false}}
@@ -179,7 +181,7 @@ async function backup(note){
 async function restore(d){
   if(d?.app!=='stream'||!Array.isArray(d.links)||!Array.isArray(d.series))throw Error('falsch');
   const sid={},id={},arr=x=>Array.isArray(x)?x:[];let n=0;
-  for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name})}
+  for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name,...introOf(x.intro)});else if(!old.intro)Object.assign(old,introOf(x.intro))}
   const merge=(old,x)=>{const seen=+x.seen||0;if(seen>old.seen)Object.assign(old,{pos:+x.pos||0,done:!!x.done,seen});if(!seriesOf(old.sid)&&sid[x.sid])Object.assign(old,{sid:sid[x.sid],s:num(x.s),e:num(x.e)})};
   for(const x of d.links){const src=String(x?.src||''),p=parse(src);if(!p)continue;const old=db.links.find(y=>parse(y.src).url===p.url);if(old){merge(old,x);id[x.id]=old.id;continue}
     const it={...norm({...x,sid:sid[x.sid]||''}),src,kind:p.kind};if(all().some(y=>y.id===it.id))it.id=uid();id[x.id]=it.id;db.links.push(it);n++}
@@ -215,10 +217,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)mark()});
 const tvBtn=it=>it.src&&P?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher abspielen',()=>P.webkitShowPlaybackTargetPicker(),'main');
 function shareBtn(f,it,note){const x=new File([f],it.fname||it.name||'Video.mp4',{type:f.type||{video:'video/mp4',audio:'audio/mpeg',image:'image/jpeg'}[it.kind]});
   return navigator.canShare?.({files:[x]})&&btn('Teilen',async()=>{try{await navigator.share({files:[x]})}catch(e){if(e.name!=='AbortError'){note.className='err';note.textContent='Teilen hat nicht geklappt.'}}})}
+const clock=t=>`${Math.floor(t/60)}:${two(Math.floor(t%60))}`;
+// Knopf und Einstellung fürs Intro. tick() läuft bei jeder Zeitmeldung des Players mit.
+function introUI(ser){
+  let jumped=false,from=null;const note=el('p',{role:'status'}),auto=el('input',{type:'checkbox',onchange(){if(ser.intro){ser.intro.auto=this.checked;saveDb();jumped=false}}}),autoL=el('label',{className:'check'},auto,'Automatisch überspringen, auch im Vollbild');
+  const jump=()=>{jumped=true;P.currentTime=Math.min(ser.intro.to,P.duration||ser.intro.to);skip.hidden=true},skip=btn('Intro überspringen',jump,'main skip');skip.hidden=true;
+  const clear=btn('Intro löschen',()=>{delete ser.intro;from=null;saveDb();paint()});
+  const paint=()=>{const x=ser.intro;autoL.hidden=clear.hidden=!x;auto.checked=!!x?.auto;skip.hidden=true;note.className='';
+    note.textContent=from!==null?`Beginnt bei ${clock(from)}. Spul jetzt ans Ende des Intros und tippe auf „Endet hier“.`:x?`Das Intro geht von ${clock(x.from)} bis ${clock(x.to)}. Gilt für alle Folgen von ${ser.name}.`:'Spul an den Anfang des Intros und tippe auf „Beginnt hier“.'};
+  const panel=el('div',{className:'intro',hidden:true},note,el('div',{className:'bar'},btn('Beginnt hier',()=>{from=P.currentTime<2?0:P.currentTime;paint()}),btn('Endet hier',()=>{const a=from??ser.intro?.from??0,b=P.currentTime;if(b<a+2){note.className='err';note.textContent='Das Ende muss nach dem Anfang liegen. Spul weiter und tippe noch einmal.';return}
+    ser.intro={from:a,to:b,auto:ser.intro?.auto??true};from=null;jumped=true;saveDb();paint()}),clear),autoL);paint();
+  return{skip,panel,open:btn('Intro',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollIntoView({block:'nearest'})}),
+    tick(){const x=ser.intro,t=P.currentTime,on=!!x&&panel.hidden&&t>=x.from&&t<x.to-1;if(on&&x.auto&&!jumped)jump();else skip.hidden=!on}}}
 async function play(it){
   mark();const t=++turn,p=it.src?parse(it.src):null;let f=null;
   if(!p){try{f=await blobOf(it)}catch{}if(t!==turn)return;if(!f){say('Diese Datei ist nicht mehr gespeichert. Bitte füge sie neu hinzu.',true);if(dlg.open)dlg.close();return}}
-  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=it.kind==='video'||it.kind==='audio';
+  const old=objUrl;objUrl='';const src=p?p.embed||p.url:objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),ser=seriesOf(it.sid),L=ser?eps(it.sid):loose(),i=L.indexOf(it),prev=L[i-1],next=L[i+1],media=it.kind==='video'||it.kind==='audio',intro=ser&&media?introUI(ser):null;
   const bad=()=>{note.className='err';note.textContent=it.kind==='image'?'Dieses Bildformat kennt der Browser nicht.':'Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall.'};
   now=null;
   if(media){const tag=it.kind.toUpperCase();
@@ -226,13 +240,13 @@ async function play(it){
     if(P?.tagName!==tag){P?.pause?.();P?.remove();P=el(it.kind,{className:'player',controls:true,autoplay:true,playsInline:true,'x-webkit-airplay':'allow'})}
     let last=it.pos;P.onerror=bad;
     P.onloadedmetadata=()=>{if(isFinite(P.duration))it.dur=P.duration;if(it.pos>5&&it.pos<P.duration-10)P.currentTime=it.pos;now=it;it.seen=Date.now();keep(it)};
-    P.ontimeupdate=()=>{if(now!==it)return;if(P.duration>60&&P.currentTime>P.duration*.95)it.done=true;if(Math.abs(P.currentTime-last)>5){last=P.currentTime;mark()}};
+    P.ontimeupdate=()=>{if(now!==it)return;intro?.tick();if(P.duration>60&&P.currentTime>P.duration*.95)it.done=true;if(Math.abs(P.currentTime-last)>5){last=P.currentTime;mark()}};
     P.onended=()=>{now=null;it.done=true;it.pos=0;keep(it);if(ser&&next&&(next.kind==='video'||next.kind==='audio'))play(next)};P.src=src}
   else{P?.pause?.();P?.remove();it.seen=Date.now();if(it.kind==='image')it.done=true;keep(it);
     P=it.kind==='image'?el('img',{className:'player',src,alt:title(it),onerror:bad}):it.kind==='embed'?el('iframe',{className:'player',src,title:title(it),allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):null}
   if(old)URL.revokeObjectURL(old);
-  const info=[el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),f&&shareBtn(f,it,note),
-    p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close()))].filter(Boolean);
+  const info=[el('h2',{},title(it)),ser&&el('p',{},`${ser.name}, ${place(it)}`),note,intro?.skip,el('div',{className:'bar'},tvBtn(it),prev&&btn('Vorherige',()=>play(prev)),next&&btn('Nächste',()=>play(next)),intro?.open,f&&shareBtn(f,it,note),
+    p&&!media&&btn('Im Browser öffnen',()=>open(p.url,'_blank','noopener'),'main'),btn('Bearbeiten',()=>editDialog(it)),btn('Schließen',()=>dlg.close())),intro?.panel].filter(Boolean);
   dlg.className='play';dlg.setAttribute('aria-label','Player');
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
   if(!dlg.open)dlg.showModal()}
