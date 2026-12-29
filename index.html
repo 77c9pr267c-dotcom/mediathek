@@ -216,7 +216,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=23;
+const VERSION=24;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -368,10 +368,14 @@ const views={
   const sel=el('select',{'aria-label':'Länge',onchange(){len=this.value;paint()}},[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']].map(([v,t])=>el('option',{value:v},t)));
   sel.value=len;paint();
   return[el('h1',{},'Suche'),field,chips,sel,out,...(db.cfg.sites.length?[el('h2',{},'Im Web suchen'),el('p',{},'Öffnet die Suche mit deinem Begriff und den gewählten Tags in einem neuen Tab.'),web]:[])]},
- optionen(){const t=db.ui.title,sw=el('label',{className:'check'},el('input',{type:'checkbox',checked:t,onchange(){db.ui.title=this.checked;save();render()}}),t?'Streaming-Ansicht':'Als Streaming-App tarnen');
+ optionen(){const t=db.ui.title,sw=el('label',{className:'check'},el('input',{type:'checkbox',checked:t,onchange(){
+    if(t&&pin()){this.checked=true;askPin('Kindersicherung',()=>{db.ui.title=false;save();render()});return}
+    db.ui.title=this.checked;save();render()}}),t?'Streaming-Ansicht':'Als Streaming-App tarnen');
   if(t)return[el('h1',{},'Einstellungen'),el('h2',{},'Darstellung'),sw,el('p',{},`Version ${VERSION}`)];
   return[el('h1',{},'Einstellungen'),...level('Vorschaubilder zensieren','small'),...level('Große Bilder und Videos zensieren','big'),el('p',{},'Beim Ansehen kannst du mit „Aufdecken“ kurz alles zeigen. Im Vollbild des iPhones wirkt die Zensur nicht.'),
   el('h2',{},'Tarnung'),sw,el('p',{},'Zeigt erfundene Titel und Filmcover. Videos, echte Bilder, Links, Bearbeiten und Sicherung sind dann gesperrt. Ausschalten kannst du sie nur hier, der Haken heißt dann „Streaming-Ansicht“.'),
+  el('h2',{},'PIN'),el('p',{},pin()?'Zum Ausschalten der Tarnung ist deine PIN nötig.':'Ohne PIN kann jeder die Tarnung in den Einstellungen ausschalten.'),
+  el('div',{className:'bar'},btn(pin()?'PIN ändern':'PIN festlegen',()=>pin()?askPin('PIN ändern',()=>setTimeout(setPin)):setPin()),pin()&&btn('PIN entfernen',()=>askPin('PIN entfernen',()=>{pin(null);render()}))),
   el('h2',{},'Gesperrte Wörter'),blockUI(),el('p',{},`Version ${VERSION}`)]},
  listen(){return[el('h1',{},'Playlists'),btn('Neue Playlist',()=>{const n=prompt('Name der Playlist')?.trim();if(n){db.lists.push({id:uid(),name:n,ids:[]});save();render()}}),
   ...db.lists.flatMap(l=>[el('h2',{},`${lname(l)} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Noch leer. Öffne ein Video und setze hier einen Haken.'),l.id!=='later'&&el('div',{className:'bar'},btn('Playlist löschen',()=>{if(confirm(`Playlist „${lname(l)}“ löschen? Die Videos bleiben erhalten.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
@@ -388,6 +392,25 @@ function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
 function look(){const u=db.ui;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1'].filter(Boolean).join(' ')}
 const reveal=()=>db.ui.big>0&&!db.ui.title&&btn('Aufdecken',function(){this.textContent=dlg.classList.toggle('show')?'Zensieren':'Aufdecken'});
+// PIN zum Ausschalten der Tarnung: nur gesalzener Prüfwert, getrennt von Sammlung und Sicherung
+function pin(v){try{if(v===undefined)return JSON.parse(localStorage.getItem(KEY+'-pin')||'null');v?localStorage.setItem(KEY+'-pin',JSON.stringify(v)):localStorage.removeItem(KEY+'-pin');return v}catch{return null}}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pinHash(t,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:200000},k,256))}
+const pinField=t=>el('input',{type:'password',inputMode:'numeric',maxLength:8,autocomplete:'off','aria-label':t,placeholder:t});
+// true, wenn die PIN stimmt, sonst der Fehlertext. Nach 5 Fehlversuchen 30 Sekunden Pause, auch nach Neustart.
+async function checkPin(t){const p=pin();if(!p)return true;const wait=Math.ceil((p.until-Date.now())/1000);if(wait>0)return`Zu viele Versuche. Warte ${wait} Sekunden.`;
+  if(await pinHash(t,p.salt)===p.hash){pin({...p,fails:0,until:0});return true}
+  const fails=(p.fails||0)+1,stop=fails>=5;pin({...p,fails:stop?0:fails,until:stop?Date.now()+30000:0});return stop?'Zu viele Versuche. Warte 30 Sekunden.':'Die PIN stimmt nicht.'}
+function askPin(name,done){const f=pinField('PIN'),err=el('p',{className:'err',role:'alert'}),ok=el('button',{type:'submit',className:'main'},'Weiter');
+  show(el('h1',{},name),el('p',{},'Gib deine PIN ein.'),el('form',{async onsubmit(e){e.preventDefault();if(ok.disabled)return;ok.disabled=true;let res;try{res=await checkPin(f.value)}catch{res='Die PIN kann hier nicht geprüft werden.'}ok.disabled=false;
+    if(!dlg.open||!f.isConnected)return;if(res===true){dlg.close();done()}else{err.textContent=res;f.value='';f.focus()}}},f,err,el('div',{className:'bar'},ok,btn('Abbrechen',()=>dlg.close()))));f.focus()}
+function setPin(){const a=pinField('Neue PIN'),b=pinField('PIN wiederholen'),err=el('p',{className:'err',role:'alert'});
+  show(el('h1',{},'PIN festlegen'),el('p',{},'4 bis 8 Ziffern. Vergisst du sie, kommst du bei aktiver Tarnung nicht mehr an deine Sammlung. Speichere deshalb vorher eine Sicherung.'),el('form',{async onsubmit(e){e.preventDefault();
+    if(!/^\d{4,8}$/.test(a.value)){err.textContent='Die PIN muss aus 4 bis 8 Ziffern bestehen.';return}
+    if(a.value!==b.value){err.textContent='Die beiden Eingaben sind verschieden.';return}
+    try{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));if(!pin({salt,hash:await pinHash(a.value,salt),fails:0,until:0})||!pin())throw 0}catch{err.textContent='Die PIN kann hier nicht gespeichert werden.';return}
+    dlg.close()}},a,el('div',{style:'height:10px'}),b,err,el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Speichern'),btn('Abbrechen',()=>dlg.close()))));a.focus()}
 function level(name,k){const box=el('div',{className:'seg',role:'group','aria-label':name});
   box.append(...['Aus','Leicht','Stark'].map((t,i)=>el('button',{type:'button','aria-pressed':String(db.ui[k]===i),onclick(){db.ui[k]=i;save();look();[...box.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))}},t)));return[el('h2',{},name),box]}
 function show(...kids){dlg.classList.remove('show');dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
