@@ -113,14 +113,11 @@ a{color:var(--hi)}
 #sw .blatt{width:min(100%,320px);background:#fff3d6;color:#2a1d08;border-radius:20px;padding:28px 22px 20px;box-shadow:0 20px 60px #000;animation:karte .4s cubic-bezier(.2,1.4,.4,1)}#sw .blatt p{font-size:23px;line-height:1.3;font-weight:700;color:inherit;margin:0 0 26px;min-height:120px;text-wrap:balance;overflow-wrap:anywhere}
 #sw .blatt .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}#sw .blatt button:not(.main){background:#0000;color:inherit;border-color:#2a1d0855}
 @keyframes karte{from{transform:translateY(60px) rotateY(80deg);opacity:0}}
-.spiele{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spiel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:16px 4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:center;white-space:normal}.spiel strong,.spiel small{display:block}.spiel strong{font-size:14px}.spiel small{color:var(--dim);font-size:12px;margin-top:2px}.spiel.fehlt>i{opacity:.35}.spiel>i{zoom:.8}
-.spiel.s8>i{width:56px;height:70px;margin:2px 10px;border-radius:50% 50% 50% 50%/45% 45% 55% 55%;background:radial-gradient(circle at 32% 26%,#ffb3bd,#e0314a 45%,#9c1226)}.spiel.s9>i{width:52px;height:72px;margin:1px 12px;border-radius:9px;background:linear-gradient(135deg,#f5c451,#b8761a);border:3px solid #fff3d0;box-sizing:border-box;box-shadow:9px 4px 0 -1px #6b3fa0;transform:rotate(-6deg);display:grid;place-items:center}.s9>i::before{content:'★';font:26px system-ui;color:#fff}
-#sw .luft{position:absolute;inset:0;overflow:hidden;pointer-events:none}#sw .ballon{position:absolute;top:100%;left:calc((100% - var(--w))*var(--x));width:var(--w);height:calc(var(--w)*1.22);min-height:0;padding:0;border:0;border-radius:50% 50% 50% 50%/45% 45% 55% 55%;background:radial-gradient(circle at 32% 26%,hsl(var(--h) 90% 85%),hsl(var(--h) 75% 52%) 45%,hsl(var(--h) 75% 34%));pointer-events:auto;touch-action:none;animation:steigt var(--t) var(--d) linear infinite}
-#sw .ballon::after{content:'';position:absolute;left:50%;top:99%;width:2px;height:34px;background:#ffffff80}@keyframes steigt{to{transform:translateY(calc(-100vh - 100%))}}#sw .luft.fertig .ballon{transition:opacity .6s;opacity:0;pointer-events:none}
-#sw .peng{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;border:4px dotted hsl(var(--h) 90% 70%);animation:peng .35s ease-out forwards}@keyframes peng{to{transform:scale(6);opacity:0}}#sw .zahl{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:99px;background:#000a;color:#fff;font-weight:700;pointer-events:none}
-.album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.karte{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.karte.r1{--k:#3b8cff}.karte.r2{--k:#b061ff}.karte.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.karte .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.karte .pic small{display:none}
-.karte>b,.karte>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.karte>b{bottom:0;color:var(--k,#ccc)}.karte.r0>b{color:#ddd}.karte>small{top:0;left:auto;border-radius:0 0 0 8px}.karte.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.karte.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.karte.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
-@media(prefers-reduced-motion:reduce){.karte.dreht,#sw .peng{animation:none}#sw .ballon{animation:none;top:var(--y)}}
+.spiele{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spiel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:16px 4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:center;white-space:normal}.spiel strong,.spiel small{display:block}.spiel strong{font-size:14px}.spiel small{color:var(--dim);font-size:12px;margin-top:2px}.spiel.fehlt>i{opacity:.35}.spiel>i{zoom:.8}.spiel.s6{grid-column:span 2}
+.spiel.s9>i{width:52px;height:72px;margin:1px 12px;border-radius:9px;background:linear-gradient(135deg,#f5c451,#b8761a);border:3px solid #fff3d0;box-sizing:border-box;box-shadow:9px 4px 0 -1px #6b3fa0;transform:rotate(-6deg);display:grid;place-items:center}.s9>i::before{content:'★';font:26px system-ui;color:#fff}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.sammel{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.sammel.r1{--k:#3b8cff}.sammel.r2{--k:#b061ff}.sammel.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.sammel .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.sammel .pic small{display:none}
+.sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
+@media(prefers-reduced-motion:reduce){.sammel.dreht{animation:none}}
 .tabs{display:flex;gap:22px;margin:0 0 10px}.tabs button{border:0;background:none;padding:8px 0;font-size:16px;color:var(--dim);border-radius:0;border-bottom:2px solid #0000}.tabs button[aria-current=page]{color:var(--text);font-weight:700;border-bottom-color:var(--hi)}
 .hilfe{margin:10px 0;color:var(--dim)}.hilfe summary{cursor:pointer;padding:10px 0;color:var(--dim)}.hilfe[open]>summary{color:var(--text)}
 .spiel>i{flex:none;width:76px;height:76px;border-radius:50%}.s1>i{background:conic-gradient(#bd2349 60deg,#865329 0 120deg,#a4bd23 0 180deg,#23bd83 0 240deg,#2923bd 0 300deg,#6f2986 0);border:4px solid #fff;box-sizing:border-box}
@@ -299,7 +296,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=37;
+const VERSION=38;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -443,13 +440,13 @@ function doors(){
 const RARE=['Common','Rare','Epic','Legendary'],PACKS=3;
 const rarity=min=>{const x=Math.random();return Math.max(min,x<.03?3:x<.13?2:x<.4?1:0)};
 const packsLeft=()=>db.album.d===day()?Math.max(0,PACKS-db.album.n):PACKS;
-function cardFace(v,r,note){const b=el('button',{type:'button',className:'karte r'+r},picture(v),el('b',{},RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`);
+function cardFace(v,r,note){const b=el('button',{type:'button',className:'sammel r'+r},picture(v),el('b',{},RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`);
   b.onclick=()=>{bonus={url:v.url,f(){dlg.querySelector('.bar')?.prepend(btn('Back to album',album))}};play(v.id)};return b}
 function album(){
   const vs=newest().filter(isClip),got=new Map(db.album.c.map(x=>[x[0],x])),have=vs.filter(v=>got.has(v.url)).sort((a,b)=>got.get(b.url)[1]-got.get(a.url)[1]),left=packsLeft(),best=have.filter(v=>got.get(v.url)[1]===3).length;
   show(el('h1',{},'Cards'),el('p',{role:'status'},`${have.length} of ${vs.length} collected`+(best?` · ${best} legendary`:'')),
     el('div',{className:'bar'},left?btn(`Open a pack (${left} left)`,openPack,'main'):el('p',{},'No packs left today. New ones arrive tomorrow.'),btn('Close',()=>dlg.close())),
-    el('div',{className:'album'},have.map(v=>{const[,r,n]=got.get(v.url);return cardFace(v,r,'×'+n)}),Array.from({length:vs.length-have.length},()=>el('div',{className:'karte leer','aria-hidden':'true'},'?'))));
+    el('div',{className:'album'},have.map(v=>{const[,r,n]=got.get(v.url);return cardFace(v,r,'×'+n)}),Array.from({length:vs.length-have.length},()=>el('div',{className:'sammel leer','aria-hidden':'true'},'?'))));
   loadThumbs(have)}
 function openPack(){
   const vs=newest().filter(isClip);if(!vs.length||!packsLeft())return album();
@@ -458,7 +455,7 @@ function openPack(){
   const cards=pile.map((v,i)=>{const r=rarity(i===4?1:0),old=db.album.c.find(x=>x[0]===v.url);let note='New';if(old){note=r>old[1]?'Upgrade':'×'+(old[2]+1);old[1]=Math.max(old[1],r);old[2]++}else db.album.c.push([v.url,r,1]);return[v,r,note]});
   const t=day();db.album.n=db.album.d===t?db.album.n+1:1;db.album.d=t;save();
   let open=0;const msg=el('p',{role:'status'},'Tap the cards to turn them over.'),bar=el('div',{className:'bar'}),end=()=>bar.replaceChildren(...[packsLeft()>0&&btn(`Next pack (${packsLeft()} left)`,openPack,'main'),btn('Back to album',album),btn('Close',()=>dlg.close())].filter(Boolean));
-  const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'karte zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);msg.textContent=`${RARE[r]}! ${note==='New'?'A new card.':note==='Upgrade'?'Better than the one you had.':'You already have this one.'}`;if(++open===5)end()};return b});
+  const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'sammel zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);msg.textContent=`${RARE[r]}! ${note==='New'?'A new card.':note==='Upgrade'?'Better than the one you had.':'You already have this one.'}`;if(++open===5)end()};return b});
   bar.append(btn('Turn all',()=>row.forEach(b=>b.isConnected&&b.click()),'main'));show(el('h1',{},'Your pack'),msg,el('div',{className:'album'},row),bar)}
 // Drei Würfel: was, wie lange, welches Tempo. Antippen hält einen Würfel fest.
 const LONG=[['30 seconds',30],['1 minute',60],['2 minutes',120],['3 minutes',180],['5 minutes',300],['Until the end',0]],PACE=['Slow','Medium','Fast','Slow, then faster','Stop and go','Your choice'];
@@ -530,7 +527,6 @@ const views={
  special(){
   if(sw.multi){queueMicrotask(paintMulti);return[el('div',{id:'sw',role:'region','aria-label':'Several shorts at once'})]}
   if(sw.cards&&db.clips.c.length){if(sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Shorts with task cards'})]}
-  if(sw.bal){queueMicrotask(paintBalloons);return[el('div',{id:'sw',role:'region','aria-label':'Balloons'})]}
   if(sw.bj){queueMicrotask(paintBJ);return[el('div',{id:'sw',role:'region','aria-label':'Blackjack'})]}
   if(sw.key){queueMicrotask(paintKey);return[el('div',{id:'sw',role:'region','aria-label':'Keyhole'})]}
   const n=db.videos.filter(isClip).length,have=db.clips.c.length>0,toShorts=()=>go('swipe');
@@ -539,7 +535,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need?el('small',{},need):c==='s6'&&el('small',{},doorOpen?'Opened today':'Ready to open')));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s6','Door of the day',doors),tile('s1','Wheel',wheel),tile('s4','Dice',dice),
-   tile('s8','Balloons',deck(()=>{sw.bal={}}),saved(1)),tile('s9','Cards',album,saved(1)),
+   tile('s9','Cards',album,saved(1)),
    tile('s7','Blackjack',deck(()=>{sw.bj={}}),saved(1)),tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),
    tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key={r:1};render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
  bilder(){
@@ -593,10 +589,10 @@ const NAV=[['entdecken','Discover',['bilder']],['swipe','Shorts',[]],['special',
 const tabs=(...l)=>l.length>1&&el('div',{className:'tabs',role:'group'},l.map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}));
 const seeTabs=()=>tabs(['entdecken','Videos'],...(source()?[['bilder','Pictures']]:[])),myTabs=()=>tabs(['start','Videos'],['listen','Playlists'],['verlauf','History']);
 const help=(name,...kids)=>el('details',{className:'hilfe'},el('summary',{},name),...kids);
-function render(){if(db.ui.title){sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;sw.bal=null;if(view==='special')view='entdecken'}look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
+function render(){if(db.ui.title){sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;if(view==='special')view='entdecken'}look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
   const open=NAV.filter(([k])=>k==='start'||db.cfg.live&&(k!=='special'||db.cfg.swipe&&!db.ui.title)),here=open.find(([k,,sub])=>k===view||sub.includes(view));
   $('#logo').textContent=here?.[1]||{suche:'Search',optionen:'Settings'}[view]||'Library';$('#add').hidden=here?.[0]!=='start'||db.ui.title;
-  $('#nav').replaceChildren(...open.map(x=>{const b=btn(x[1],()=>{sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;sw.bal=null;go(x[0])});if(x===here)b.setAttribute('aria-current','page');return b}))}
+  $('#nav').replaceChildren(...open.map(x=>{const b=btn(x[1],()=>{sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;go(x[0])});if(x===here)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
 function look(){const u=db.ui;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1'].filter(Boolean).join(' ')}
@@ -672,7 +668,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null,bj:null,bal:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null,bj:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -771,19 +767,6 @@ function paintKey(){
   o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.key=null;render()},'klein'),size,like,round('rechts','Next',()=>{k.last=x.url;k.list.shift();paintKey()},'mini'),open))}
 // Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
 function nextSaved(k){if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}return k.list[0]}
-// Ballons schweben vor dem Short. Nach GOAL geplatzten ist die Sicht frei. Der Player bleibt dabei stehen.
-const GOAL=30,MAXB=14;
-function paintBalloons(){
-  const o=$('#sw'),g=sw.bal;if(!o||!g)return;const x=nextSaved(g);if(!x){sw.bal=null;render();return}
-  const air=el('div',{className:'luft'}),info=el('p',{role:'status',className:'zahl'}),clip=el('div',{className:'clip'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),air,info);clip.dataset.url=x.url;
-  let n=0,timer;const count=()=>{info.textContent=n<GOAL?`${n}/${GOAL} popped`:'Clear view!'};
-  const add=start=>{const t=8+Math.random()*5,w=78+Math.random()*44,b=el('button',{type:'button',className:'ballon','aria-label':'Balloon',style:`--w:${w}px;--h:${Math.floor(Math.random()*360)};--x:${Math.random()};--y:${Math.random()*80}%;--t:${t}s;--d:${start?-Math.random()*t*.8:0}s`});
-    const pop=()=>{if(b.weg||n>=GOAL)return;b.weg=true;const a=b.getBoundingClientRect(),c=air.getBoundingClientRect(),p=el('i',{className:'peng','aria-hidden':'true',style:`left:${a.left-c.left+a.width/2}px;top:${a.top-c.top+a.height/2}px;--h:${b.style.getPropertyValue('--h')}`});b.remove();air.append(p);setTimeout(()=>p.remove(),350);n++;count();if(n>=GOAL){clearInterval(timer);air.classList.add('fertig');setTimeout(()=>air.replaceChildren(),700)}};
-    b.onpointerdown=pop;b.onclick=pop;air.append(b)};
-  const start=()=>{clearInterval(timer);n=0;air.replaceChildren();air.classList.remove('fertig');for(let i=0;i<MAXB;i++)add(true);count();
-    timer=setInterval(()=>{if(!air.isConnected){clearInterval(timer);return}if(!document.hidden&&air.querySelectorAll('.ballon').length<MAXB)add()},600)};
-  const like=round('herz','Save',()=>toggle(x,like),'ja');like.setAttribute('aria-pressed',String(db.videos.some(v=>v.url===x.url)));
-  o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.bal=null;render()},'klein'),btn('Restart',()=>{if(air.classList.contains('fertig')||n)start()},'klein'),like,round('rechts','Next',()=>{g.last=x.url;g.list.shift();paintBalloons()},'mini')));start()}
 // Blackjack: jeder Sieg deckt ein Viertel des Shorts auf. Der Player bleibt dabei stehen, nur Karten und Abdeckung ändern sich.
 function bjValue(h){let n=0,a=0;for(const[r]of h){n+=r==='A'?11:'JQK'.includes(r)||r==='10'?10:+r;if(r==='A')a++}while(n>21&&a--)n-=10;return n}
 function bjDeck(){const d=['♠','♥','♦','♣'].flatMap(s=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map(r=>[r,s]));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
@@ -812,7 +795,7 @@ function paintMulti(){
   const n=m.at.length,total=m.all.length;
   o.replaceChildren(el('div',{className:'felder f'+n},m.at.map((_,k)=>tile(k))),el('div',{className:'acts'},btn('Exit',()=>{sw.multi=null;render()},'klein'),total>3&&btn(n===2?'Show 4':'Show 2',()=>multi(n===2?4:2),'klein'),total>n&&btn('Swap all',()=>{m.at.forEach((_,k)=>multiNext(k));paintMulti()},'klein')))}
 // Aufgaben-Karten beim Schauen: groß gezogen, danach als kleiner Zettel oben, bis sie erledigt sind
-const CARDS=['Watch the next short all the way to the end.','No skipping for the next 3 shorts.','Turn the sound on for the next short.','Hands off until the next short.','Swipe with your other hand for the next 5 shorts.','Take three deep breaths before you swipe on.','Go back one short and watch it again.','Slow down for the next 2 shorts.','The next short decides the pace.','Take a 30-second break. Just watch.','Watch the next short twice in a row.','Only hearts for the next 3 shorts. Choose your favorite afterwards.','Close your eyes and listen for 10 seconds.','Speed up for the next short, then pause.','Pick a new tag for the next 5 shorts.','Free choice: do whatever you like for the next short.'];
+const CARDS=['Edge once during this short. Then hands off.','Hands behind your back until the next heart.','Get close, then stop and count down from 20. Slowly.','No finishing for the next 5 shorts. Beg if you have to.','On your knees for the next 2 shorts.','Use one finger only until the next short.','Say out loud what you want them to do to you.','Tease yourself through your clothes. Nothing else for 2 shorts.','Take one piece of clothing off. It stays off.','You belong to the next short. Copy its pace exactly.','Give yourself one firm smack for every short you skip.','Grab a toy. It stays with you for the next 3 shorts.','No toy, no touching. Go and get one, or watch 2 shorts hands off.','Edge twice before you may swipe on.','Play with your chest only for the next short.','Moan along. No holding back for a full short.','Whisper “please” every time you want to touch yourself.','Lie on your back, legs up, until this short ends.','Face down, hips up. Watch the next short like that.','Slow strokes only for the next 3 shorts. Speeding up means starting over.','Fast for 10 seconds, still for 20. Repeat three times.','If you are locked up, stay locked. If not, pretend you are for 5 shorts.','Pick who you would serve tonight: this one or the next one.','Lick your fingers, then use them where the short tells you to.','The next heart you give is your owner for 5 shorts. Do what you see.','Ruin it: get right to the edge, then let go completely.','Watch the next short in front of a mirror.','Put on something tight or silky before you go on.','Look at the short and tell it what a good toy you are.','You may finish only if the next short earns a heart. Otherwise 3 more.','Finish now or not at all today. You have one short to decide.','Double or nothing: draw two more cards and do both.'];
 const deck=()=>db.ownCards&&db.cards.length?db.cards:[...CARDS,...db.cards];
 function draw(){const d=deck(),x=d.filter(t=>t!==sw.card?.t);sw.card={t:any(x.length?x:d),big:true};paintCard();$('#sw .karte button')?.focus()}
 function paintCard(){
