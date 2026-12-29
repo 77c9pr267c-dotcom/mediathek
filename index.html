@@ -84,7 +84,7 @@ a{color:var(--hi)}
 .b1 .player:not(.fake),.b1 .full:not(.fake){filter:blur(9px);clip-path:inset(0)}
 .b2 .player:not(.fake),.b2 .full:not(.fake){filter:blur(28px);clip-path:inset(0)}
 .show .player,.show .full{filter:none!important}
-.real,.show .fake,.peek .fake{display:none!important}.show .real,.peek .real{display:inline!important}.show img.real,.peek img.real,.show video.real,.peek video.real,.show iframe.real,.peek iframe.real{display:block!important}
+.t1 #add{display:none}
 </style>
 </head>
 <body>
@@ -151,8 +151,16 @@ const FAKE={a:['Die letzte','Die verlorene','Die stille','Eine kurze','Die gläs
 function hash(t){let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
 function fake(v){let h=hash(v.url);const p=k=>{const l=FAKE[k],x=l[h%l.length];h=Math.imul(h^(h>>>13),1540483477)>>>0;return x},n=h%3;h=hash(v.url+'x');
   return{t:n===0?p('a')+' '+p('b'):n===1?p('c')+' '+p('d'):p('e')+' '+p('f'),g:p('g')+' · '+p('h')}}
-// Echter Text und Tarntext nebeneinander; sichtbar ist immer nur einer (Tipp auf das Logo oder „Aufdecken“ wechselt)
-const duo=(real,f)=>db.ui.title?[el('x-t',{className:'fake'},f),el('x-t',{className:'real'},real)]:[real];
+// In der Tarnung entsteht nur der Tarntext. Echte Titel, Bilder, Player und Links stehen dann nirgends auf der Seite.
+const duo=(real,f)=>[db.ui.title?f:real];
+const FILM={Krimi:'Kriminalfilm',Drama:'Filmdrama',Thriller:'Thriller','Science-Fiction':'Science-Fiction-Film',Doku:'Dokumentarfilm','Komödie':'Filmkomödie',Abenteuer:'Abenteuerfilm',Mystery:'Mystery Film'};
+const web2=u=>window.open(u,'_blank','noopener');
+const trailer=g=>web2('https://www.youtube.com/results?search_query='+encodeURIComponent(g+' Trailer deutsch')),lexikon=g=>web2('https://de.wikipedia.org/w/index.php?search='+encodeURIComponent(FILM[g]||'Film'));
+const lname=l=>db.ui.title&&l.id!=='later'?'Liste '+db.lists.indexOf(l):l.name;
+// Harmlose Detailseite für Videos und Bilder
+function decoy(v,extra){const g=fake(v).g.split(' · ')[0],msg=el('p',{role:'status'});
+  show(art(v,'player'),el('h1',{},fake(v).t),el('p',{},fake(v).g),msg,
+    el('div',{className:'bar'},btn('Abspielen',()=>{msg.textContent='Dieser Titel ist gerade nicht verfügbar.'},'main'),btn('Trailer suchen',()=>trailer(g)),btn('Mehr zum Genre',()=>lexikon(g)),...extra,btn('Schließen',()=>dlg.close())))}
 const title=v=>duo(v.title,fake(v).t),sub=(v,real)=>duo(real,fake(v).g);
 const head=(real,i,top)=>duo(real,(l=>l[i%l.length])(FAKE[top?'j':'i']));
 const GENRES=['Krimi','Drama','Komödie','Thriller','Doku','Romantik','Science-Fiction','Fantasy','Abenteuer','Mystery','Western','Musik','Familie','Sport','Geschichte','Natur','Reisen','Kochen','Technik','Klassiker','Anime','Kurzfilme','Stand-up','Reality','Politik','Kunst','Design','Weltraum','Tiere','Quiz'];
@@ -194,7 +202,7 @@ function picture(v,big){
   const pic=el('div',{className:'pic'},shown.slice(0,1).toUpperCase());
   pic.style.background=`linear-gradient(135deg,hsl(${h} 38% 36%),hsl(${(h+50)%360} 42% 20%))`;
   if(db.ui.title)pic.append(big?art(v,'',300,400,false):art(v));
-  if(v.thumb)pic.append(el('img',{className:db.ui.title?'real':'',loading:'lazy',src:v.thumb,alt:'',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
+  else if(v.thumb)pic.append(el('img',{loading:'lazy',src:v.thumb,alt:'',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
   if(v.mins)pic.append(el('small',{},v.mins+' Min.'));
   return pic}
 function card(v){
@@ -208,7 +216,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=22;
+const VERSION=23;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -321,15 +329,17 @@ const views={
   const sel=el('select',{'aria-label':'Sortierung',onchange(){on.order=this.value;fetchLive()}},ORDERS.map(([v,t])=>el('option',{value:v},t)));
   sel.value=on.order;
   const lens=el('select',{'aria-label':'Länge',onchange(){on.len=this.value;fetchLive()}},LENS.map(([v,t])=>el('option',{value:v},t)));lens.value=on.len;
-  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),blockUI(),el('p',{id:'info'},(db.cfg.live.must?'Gesperrte Wörter und fester Schutz sind immer aktiv.':'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
+  const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),db.ui.title?null:blockUI(),el('p',{id:'info'},db.ui.title?`Version ${VERSION}`:(db.cfg.live.must?'Gesperrte Wörter und fester Schutz sind immer aktiv.':'Alte Einstellungen geladen. Bitte die neueste Einstellungsdatei laden.')+` (Version ${VERSION})`));
   chips.prepend(el('button',{type:'button','aria-expanded':String(on.open),onclick(){on.open=!on.open;panel.hidden=!on.open;this.setAttribute('aria-expanded',String(on.open))}},'Suche und Filter'),btn('Zufallsvideo',e=>lucky(e.currentTarget)));
   if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
   return[scopeUI('v',()=>fetchLive()),chips,panel,el('div',{id:'live'})]},
  start(){
+  if(!db.videos.length&&db.ui.title)return[el('h1',{},'Start'),el('p',{},'Du hast noch nichts gemerkt.')];
   if(!db.videos.length)return[el('h1',{},'Deine Sammlung ist noch leer'),el('p',{},'Lade zuerst deine Einstellungsdatei mit Tags und Suchseiten. Danach kopierst du Links zu Videos und fügst sie hier ein.'),el('div',{className:'bar'},btn('Ersten Link hinzufügen',()=>edit(),'main'),btn('Einstellungen laden',restore))];
-  return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(l.name,pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap((t,i)=>row(head(t,i),newest().filter(v=>v.tags.includes(t))))]},
+  return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(lname(l),pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap((t,i)=>row(head(t,i),newest().filter(v=>v.tags.includes(t))))]},
  bilder(){
   const src=source();
+  if(!key()&&db.ui.title)return[el('h1',{},'Bilder'),el('p',{},'Hier ist noch nichts.')];
   if(!key()){const f=el('input',{type:'password',placeholder:'&api_key=…&user_id=…','aria-label':'Schlüssel',autocomplete:'off'}),err=el('p',{className:'err',role:'alert'});
     return[el('h1',{},'Bilder'),el('p',{},`Dafür brauchst du ein kostenloses Konto bei ${src.name}. Dort findest du in den Kontoeinstellungen deinen API-Schlüssel. Kopiere die ganze Zeile mit api_key und user_id hier hinein.`),
       el('form',{onsubmit(e){e.preventDefault();const k=parseKey(f.value);if(!k){err.textContent='Die Zeile muss api_key=… und user_id=… enthalten.';return}key(k);pix.state='';render()}},f,err,el('button',{type:'submit',className:'main'},'Speichern')),
@@ -341,7 +351,7 @@ const views={
   const marks=()=>{paintSeg();chips.children[0].setAttribute('aria-pressed',String(pix.fav));chips.children[1].setAttribute('aria-pressed',String(pix.acc))};
   const sel=el('select',{'aria-label':'Sortierung',onchange(){pix.order=this.value;fetchPics()}},el('option',{value:'sort:score'},'Beliebteste'),el('option',{value:''},'Neueste'));sel.value=pix.order;
   paintSeg();queueMicrotask(pix.state?paintPics:()=>fetchPics());
-  return[seg,chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
+  return[seg,chips,el('form',{onsubmit(e){e.preventDefault();pix.q=field.value;field.blur();fetchPics()}},field),el('div',{className:'bar'},sel),el('div',{id:'pics'}),el('div',{className:'bar'},db.ui.title?null:btn('Schlüssel entfernen',()=>{if(confirm('Schlüssel von diesem Gerät entfernen?')){key(null);pix.state='';pix.items=[];render()}}))]},
  suche(){
   const out=el('div'),web=el('div');
   const paint=()=>{
@@ -351,37 +361,33 @@ const views={
    out.replaceChildren(el('h2',{},`In deiner Sammlung (${hits.length})`),hits.length?grid(hits):el('p',{},'Keine Treffer. Ändere die Filter oder suche unten im Web.'));
    const link=x=>btn(duo(x[0],'Anbieter '+(db.cfg.sites.indexOf(x)+1)),()=>{if(!q.trim()&&!tags.size){field.focus();return}if(NEVER.test(q.replace(/_/g,' '))){alert('Danach sucht diese App nicht.');return}window.open(siteUrl(x,q,tags),'_blank','noopener')});
    const vid=db.cfg.sites.filter(x=>!x[2]),img=db.cfg.sites.filter(x=>x[2]);
+   if(db.ui.title){web.replaceChildren(el('div',{className:'bar'},btn('Trailer',()=>trailer('Film')),btn('Filmlexikon',()=>lexikon(''))));return}
    web.replaceChildren(el('div',{className:'bar'},vid.map(link)),...(img.length?[el('h2',{},'Bilder suchen'),el('div',{className:'bar'},img.map(link))]:[]))};
   const field=el('input',{type:'search',value:q,placeholder:'Titel, Darsteller oder Tag','aria-label':'Suche',oninput(){q=this.value;paint()}});
   const chips=el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(tags.has(t)),onclick(){tags.has(t)?tags.delete(t):tags.add(t);this.setAttribute('aria-pressed',String(tags.has(t)));paint()}},...tagName(t))));
   const sel=el('select',{'aria-label':'Länge',onchange(){len=this.value;paint()}},[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']].map(([v,t])=>el('option',{value:v},t)));
   sel.value=len;paint();
   return[el('h1',{},'Suche'),field,chips,sel,out,...(db.cfg.sites.length?[el('h2',{},'Im Web suchen'),el('p',{},'Öffnet die Suche mit deinem Begriff und den gewählten Tags in einem neuen Tab.'),web]:[])]},
- optionen(){return[el('h1',{},'Einstellungen'),...level('Vorschaubilder zensieren','small'),...level('Große Bilder und Videos zensieren','big'),el('p',{},'Beim Ansehen kannst du mit „Aufdecken“ kurz alles zeigen. Im Vollbild des iPhones wirkt die Zensur nicht.'),
-  el('h2',{},'Tarnung'),el('label',{className:'check'},el('input',{type:'checkbox',checked:db.ui.title,onchange(){db.ui.title=this.checked;save();look()}}),'Als Streaming-App tarnen'),el('p',{},'Zeigt erfundene Titel, Genres und Namen. Tipp oben links auf „Mediathek“, um kurz die echten Namen zu sehen. Statt der Vorschaubilder erscheinen gezeichnete Filmcover. Große Bilder und Videos zeigst du mit „Aufdecken“.'),
+ optionen(){const t=db.ui.title,sw=el('label',{className:'check'},el('input',{type:'checkbox',checked:t,onchange(){db.ui.title=this.checked;save();render()}}),t?'Streaming-Ansicht':'Als Streaming-App tarnen');
+  if(t)return[el('h1',{},'Einstellungen'),el('h2',{},'Darstellung'),sw,el('p',{},`Version ${VERSION}`)];
+  return[el('h1',{},'Einstellungen'),...level('Vorschaubilder zensieren','small'),...level('Große Bilder und Videos zensieren','big'),el('p',{},'Beim Ansehen kannst du mit „Aufdecken“ kurz alles zeigen. Im Vollbild des iPhones wirkt die Zensur nicht.'),
+  el('h2',{},'Tarnung'),sw,el('p',{},'Zeigt erfundene Titel und Filmcover. Videos, echte Bilder, Links, Bearbeiten und Sicherung sind dann gesperrt. Ausschalten kannst du sie nur hier, der Haken heißt dann „Streaming-Ansicht“.'),
   el('h2',{},'Gesperrte Wörter'),blockUI(),el('p',{},`Version ${VERSION}`)]},
  listen(){return[el('h1',{},'Playlists'),btn('Neue Playlist',()=>{const n=prompt('Name der Playlist')?.trim();if(n){db.lists.push({id:uid(),name:n,ids:[]});save();render()}}),
-  ...db.lists.flatMap(l=>[el('h2',{},`${l.name} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Noch leer. Öffne ein Video und setze hier einen Haken.'),l.id!=='later'&&el('div',{className:'bar'},btn('Playlist löschen',()=>{if(confirm(`Playlist „${l.name}“ löschen? Die Videos bleiben erhalten.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
+  ...db.lists.flatMap(l=>[el('h2',{},`${lname(l)} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Noch leer. Öffne ein Video und setze hier einen Haken.'),l.id!=='later'&&el('div',{className:'bar'},btn('Playlist löschen',()=>{if(confirm(`Playlist „${lname(l)}“ löschen? Die Videos bleiben erhalten.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
  verlauf(){const vs=pick(db.history.map(h=>h.id));
   return[el('h1',{},'Verlauf'),vs.length?grid(vs):el('p',{},'Noch nichts angesehen.'),vs.length>0&&el('div',{className:'bar'},btn('Verlauf löschen',()=>{if(confirm('Verlauf löschen?')){db.history=[];save();render()}})),
   db.hidden.length>0&&el('div',{className:'bar'},btn(`Ausgeblendete zurückholen (${db.hidden.length})`,()=>{db.hidden=[];on.state='';save();render()})),
-  ...(db.cfg.tests.length?[el('h2',{},'Verbindungstest'),el('p',{},'Prüft, welche weiteren Seiten sich direkt in die App einbauen lassen.'),el('div',{className:'bar'},btn('Test starten',e=>probe(e.currentTarget))),el('div',{id:'probe'})]:[]),
-  el('h2',{},'Sicherung'),el('p',{},'Deine Sammlung liegt nur in diesem Browser. Mit einer Sicherung überträgst du sie auf ein anderes Gerät.'),el('div',{className:'bar'},btn('Sicherung speichern',backup),btn('Sicherung oder Einstellungen laden',restore))]}
+  ...(db.cfg.tests.length&&!db.ui.title?[el('h2',{},'Verbindungstest'),el('p',{},'Prüft, welche weiteren Seiten sich direkt in die App einbauen lassen.'),el('div',{className:'bar'},btn('Test starten',e=>probe(e.currentTarget))),el('div',{id:'probe'})]:[]),
+  ...(db.ui.title?[]:[el('h2',{},'Sicherung'),el('p',{},'Deine Sammlung liegt nur in diesem Browser. Mit einer Sicherung überträgst du sie auf ein anderes Gerät.'),el('div',{className:'bar'},btn('Sicherung speichern',backup),btn('Sicherung oder Einstellungen laden',restore))])]}
 };
 const NAV=[['entdecken','Entdecken'],['bilder','Bilder'],['start','Start'],['suche','Suche'],['listen','Playlists'],['verlauf','Verlauf']];
 function render(){look();$('#main').replaceChildren(...views[view]().filter(Boolean));
   $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())).map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
-let peek=false;
-function look(){const u=db.ui;if(!u.title)peek=false;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1',peek&&'peek'].filter(Boolean).join(' ')}
-const revealed=()=>peek||dlg.classList.contains('show');
-const reveal=()=>(db.ui.big||db.ui.title)&&btn(peek?'Zensieren':'Aufdecken',function(){if(revealed()){peek=false;dlg.classList.remove('show')}else dlg.classList.add('show');look();sync();this.textContent=revealed()?'Zensieren':'Aufdecken'});
-// Getarnte Videos erst beim Aufdecken laden und beim Tarnen stoppen. Neues Element statt neuer Adresse, damit kein Verlaufseintrag entsteht.
-function sync(){
-  const v=dlg.querySelector('video.real');if(v&&!revealed())v.pause();
-  const f=dlg.querySelector('iframe[data-src]');if(!f)return;const on=revealed();if(on===f.hasAttribute('src'))return;
-  const c=f.cloneNode();on?c.setAttribute('src',f.dataset.src):c.removeAttribute('src');f.replaceWith(c)}
+function look(){const u=db.ui;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1'].filter(Boolean).join(' ')}
+const reveal=()=>db.ui.big>0&&!db.ui.title&&btn('Aufdecken',function(){this.textContent=dlg.classList.toggle('show')?'Zensieren':'Aufdecken'});
 function level(name,k){const box=el('div',{className:'seg',role:'group','aria-label':name});
   box.append(...['Aus','Leicht','Stark'].map((t,i)=>el('button',{type:'button','aria-pressed':String(db.ui[k]===i),onclick(){db.ui[k]=i;save();look();[...box.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))}},t)));return[el('h2',{},name),box]}
 function show(...kids){dlg.classList.remove('show');dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
@@ -389,13 +395,15 @@ dlg.addEventListener('close',()=>{if(dlg.open)return;dlg.replaceChildren();rende
 
 function play(id){const v=typeof id==='string'?find(id):id,own=db.videos.includes(v);id=v.id;
   if(own)db.history=[{id,at:Date.now()},...db.history.filter(h=>h.id!==id)].slice(0,200);if(own)save();
-  const more=el('div'),tarn=db.ui.title,frame=v.embed&&el('iframe',{className:'player'+(tarn?' real':''),[tarn?'data-src':'src']:v.embed,title:'Video',allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
-  show(frame,frame&&art(v,'player'),el('h1',{},...duo(v.title,fake(v).t)),el('p',{},...duo([v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', '),fake(v).g)),
+  const more=el('div');
+  if(db.ui.title){decoy(v,[own?null:btn('Merken',()=>{delete v.hit;db.videos.push(v);save();play(v.id)}),!own&&btn('Nicht mehr zeigen',()=>hide(v))]);dlg.append(more);similar(v,more);return}
+  const frame=v.embed&&el('iframe',{className:'player',src:v.embed,title:'Video',allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
+  show(frame,el('h1',{},...duo(v.title,fake(v).t)),el('p',{},...duo([v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', '),fake(v).g)),
    el('p',{},frame?'Bleibt der Player leer, öffne das Video auf der Seite.':'Für diesen Link gibt es keinen eingebetteten Player.'),
    v.hit&&el('p',{},...duo(`Vom Filter erkannt an: „${v.hit}“`,'')),
    el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),reveal(),own?btn('Bearbeiten',()=>edit(v)):btn('In Sammlung speichern',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),!own&&btn('Nicht mehr zeigen',()=>hide(v)),btn('Schließen',()=>dlg.close())),
    own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)),more);
-  sync();similar(v,more)}
+  similar(v,more)}
 
 function edit(v){
   const inp=(name,value,ph,more={})=>el('input',{name,value,placeholder:ph,autocomplete:'off',...more});
@@ -505,9 +513,9 @@ async function fetchPics(more){
   paintPics()}
 const isVid=x=>/\.(mp4|webm)(\?|$)/i.test(x.full);
 function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:pix.items,bad=!pix.fav&&pix.state.startsWith('Fehler');
-  const me=pix.acc&&!pix.fav&&pix.state!=='lädt',src=source();
+  const me=pix.acc&&!db.ui.title&&!pix.fav&&pix.state!=='lädt',src=source();
   o.replaceChildren(...[me&&el('p',{id:'favinfo'},pix.log),me&&el('div',{className:'bar'},btn(duo(`Favoriten auf ${src.name} öffnen`,'Liste im Web öffnen'),()=>window.open(new URL(src.site[1]).origin+'/index.php?page=favorites&s=view&id='+key()?.u,'_blank','noopener')),btn(db.favIds.length?'Neu übernehmen':'Favoriten übernehmen',importUI,db.favIds.length?'':'main')),
-    list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},art(x,'',240,320)||null,isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{className:db.ui.title?'real':'',loading:'lazy',src:x.thumb,alt:'',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
+    list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},db.ui.title?art(x,'',240,320):isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{loading:'lazy',src:x.thumb,alt:'',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
     pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
     !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
     !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?db.favIds.length?'Keine passenden Favoriten. Wähle weniger Tags.':'Keine Favoriten gefunden. Übernimm sie einmal mit dem Knopf oben.':'Keine Treffer. Wähle weniger Tags.'),
@@ -515,8 +523,9 @@ function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:
     !pix.fav&&pix.state==='ok'&&!pix.end&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchPics(true),'main'))].filter(Boolean))}
 function pic(list,i){const x=list[i];if(!x)return;const has=()=>db.pics.some(y=>y.url===x.url);
   const mark=btn(has()?'Gemerkt':'Merken',()=>{db.pics=has()?db.pics.filter(y=>y.url!==x.url):[x,...db.pics];save();mark.textContent=has()?'Gemerkt':'Merken'},'main');
-  const cl='full'+(db.ui.title?' real':'');
-  show(art(x,'full',240,320),isVid(x)?el('video',{className:cl,src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:cl,src:x.full,alt:'',referrerPolicy:'no-referrer'}),
+  if(db.ui.title)return decoy(x,[i>0&&btn('Zurück',()=>pic(list,i-1)),i<list.length-1&&btn('Weiter',()=>pic(list,i+1))]);
+  const cl='full';
+  show(isVid(x)?el('video',{className:cl,src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:cl,src:x.full,alt:'',referrerPolicy:'no-referrer'}),
     el('div',{className:'bar'},i>0&&btn('Zurück',()=>pic(list,i-1)),i<list.length-1&&btn('Weiter',()=>pic(list,i+1)),mark,reveal()),
     el('div',{className:'bar'},btn('Nicht mehr zeigen',()=>{db.hidden.push(x.url);db.pics=db.pics.filter(y=>y.url!==x.url);save();pix.items=pix.items.filter(y=>y.url!==x.url);dlg.close()}),btn(duo(`Bei ${source()?.name||'der Seite'} favorisieren`,'Im Web öffnen'),()=>window.open(x.url,'_blank','noopener')),btn('Schließen',()=>dlg.close())))}
 async function probe(b){
@@ -532,9 +541,7 @@ function restore(){el('input',{type:'file',accept:'.json,application/json',async
   let d;try{d=JSON.parse(await this.files[0].text());if(!Array.isArray(d?.videos)&&!d?.cfg)throw 0}catch{alert('Das ist keine gültige Sicherung.');return}
   if(!d.videos){db.cfg=cleanCfg(d.cfg);save();if(db.cfg.live)view='entdecken';render();alert('Einstellungen geladen.');return}
   if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(`${d.videos.length} Videos laden? Deine jetzige Sammlung wird ersetzt.`)){db=d;save();render()}}}).click()}
-$('#add').onclick=()=>edit();$('#opt').onclick=()=>go('optionen');$('#logo').onclick=()=>{if(db.ui.title){peek=!peek;look()}else go(db.cfg.live?'entdecken':'start')};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden||!db.ui.title||!revealed())return;peek=false;dlg.classList.remove('show');look();sync();
-  for(const b of dlg.querySelectorAll('button'))if(b.textContent==='Zensieren')b.textContent='Aufdecken'});
+$('#add').onclick=()=>edit();$('#opt').onclick=()=>go('optionen');$('#logo').onclick=()=>go(db.cfg.live?'entdecken':'start');
 if(db.cfg.live)view='entdecken';render();
 // Neue Version holen, statt auf den Zwischenspeicher zu warten. ?v= verhindert eine Endlosschleife.
 async function update(){
