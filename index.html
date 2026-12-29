@@ -106,6 +106,7 @@ a{color:var(--hi)}
 #sw .klein{font-size:13px;padding:10px 11px;white-space:nowrap}
 #sw .rund{padding:0;width:62px;height:62px;display:grid;place-items:center;flex:none}#sw .rund .ico{width:30px;height:30px}#sw .mini{width:44px;height:44px}#sw .mini .ico{width:20px;height:20px}#sw .mini{color:#f5c451}
 #sw .ja{color:#ff4d6d;border-color:#ff4d6d88}#sw .nein{color:#ff3b47;border-color:#ff3b4788}#sw .ja[aria-pressed=true]{background:#ff4d6d;color:#fff}
+#sw .zahl{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:99px;background:#000a;color:#fff;font-size:13px;pointer-events:none}
 .shorts{grid-template-columns:repeat(3,1fr);gap:12px 8px}.shorts .pic{aspect-ratio:9/16}.player.hoch{aspect-ratio:9/16;width:auto;height:min(68vh,calc((100vw - 32px)*16/9));max-width:100%;margin-inline:auto}
 #sw .info{position:absolute;z-index:3;left:16px;right:16px;bottom:100px;margin:0;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none;font-weight:600}
 #sw .msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:32px}
@@ -249,7 +250,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=29;
+const VERSION=30;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -372,11 +373,12 @@ const views={
   const all=long(newest());if(!all.length)return[el('h1',{},'Start'),el('p',{},'Hier landen deine langen Videos. Gemerkte Shorts findest du im Bereich „Shorts“ unter „Gemerkt“.')];
   return[...row('Zuletzt gesehen',long(pick(db.history.map(h=>h.id))).slice(0,20)),...db.lists.flatMap(l=>row(lname(l),long(pick(l.ids)))),...row('Neu hinzugefügt',all.slice(0,20)),...allTags().flatMap((t,i)=>row(head(t,i),all.filter(v=>v.tags.includes(t))))]},
  swipe(){
+  if(db.ui.title&&sw.watch)watchEnd();
   if(sw.saved){const vs=newest().filter(isClip);setTimeout(()=>loadThumbs(vs));
-    return[el('h1',{},'Gemerkte Shorts'),el('div',{className:'bar'},btn('Weiter swipen',()=>{sw.saved=false;render()},'main')),vs.length?el('div',{className:'grid shorts'},vs.map(card)):el('p',{},'Noch nichts gemerkt. Wisch ein Video nach rechts oder tippe auf das Herz.')]}
+    return[el('h1',{},'Gemerkte Shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Alle ansehen',()=>watch(vs[0]),'main'),btn('Weiter swipen',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v);return c})):el('p',{},'Noch nichts gemerkt. Wisch ein Video nach rechts oder tippe auf das Herz.')]}
   if(!db.ui.title&&!db.cfg.swipe)return[el('h1',{},'Shorts'),el('p',{},'Für die Hochkant-Videos brauchst du einmal die neue Einstellungsdatei. Deine Sammlung bleibt erhalten.'),btn('Einstellungen laden',restore,'main')];
   if(!db.ui.title&&!db.clips.c.length)return[el('h1',{},'Shorts'),el('p',{},`${db.cfg.swipe.name} gibt seine Suche nur auf der eigenen Seite frei. Deshalb holst du die Videos mit einem Lesezeichen, wie bei deinen Favoriten.`),...clipUI()];
-  if(sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos zum Wischen'})]},
+  if(!sw.watch&&sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos zum Wischen'})]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[el('h1',{},'Bilder'),el('p',{},'Hier ist noch nichts.')];
@@ -504,7 +506,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -560,6 +562,8 @@ function clipUI(){
     el('h2',{},'Videos holen'),el('ol',{},...[`In Safari ${new URL(c.page).host} öffnen und das Lesezeichen „Clips holen“ antippen.`,'Etwa 30 Sekunden warten, dann „Kopieren“ drücken.','Hier einfügen und „Übernehmen“ antippen.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Übernehmen',()=>take(f.value),'main'),btn('Aus Datei laden',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))]}
 const ICON={
   herz:'<path d="M12 21C5 15.5 2 12 2 8a5.2 5.2 0 0 1 10-2.2A5.2 5.2 0 0 1 22 8c0 4-3 7.5-10 13z" fill="currentColor"/>',
+  links:'<path d="M15 4l-8 8 8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+  rechts:'<path d="M9 4l8 8-8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
   weg:'<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/>',
   zurueck:'<path d="M4 4v6h6M4.5 10a8 8 0 1 1-.5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'};
 const icon=(n,c='')=>{const x=el('span',{className:('ico '+c).trim(),'aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24">${ICON[n]}</svg>`;return x};
@@ -579,38 +583,50 @@ async function nextThumb(){
         if(!db.ui.title)document.querySelectorAll('.card').forEach(c=>{if(c.dataset.url===u)c.querySelector('.pic').replaceWith(picture(v))})}
     }catch{thumbTried.delete(u)}}
   for(const u of thumbQ)thumbTried.delete(u);thumbQ=[];thumbRun--}
+// Gemerkte Shorts hintereinander ansehen. Der Stapel zum Entdecken wartet so lange in sw.watch.
+function watch(v){
+  sw.watch={items:sw.items,i:sw.i};sw.items=newest().filter(isClip);sw.i=Math.max(0,sw.items.findIndex(x=>x.url===v.url));sw.saved=false;
+  db.history=[{id:v.id,at:Date.now()},...db.history.filter(h=>h.id!==v.id)].slice(0,200);save();render()}
+function watchEnd(){Object.assign(sw,sw.watch,{watch:null,saved:true})}
+function backToSaved(){const u=sw.items[sw.i]?.url;watchEnd();render();[...document.querySelectorAll('.shorts .card')].find(c=>c.dataset.url===u)?.scrollIntoView({block:'center'})}
 function swClip(x){
   const box=el('div',{className:'clip'});box.dataset.url=x.url;
   box.append(db.ui.title?el('img',{src:cover(x,360,640,false),alt:'',draggable:false}):el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),el('i',{className:'glow'}),icon('herz','mark yes'),icon('weg','mark no'),el('div',{className:'grab'}));
   return box}
 // Die nächste Karte liegt schon geladen unter der aktuellen. Sie wird nie verschoben, sonst lädt der Player neu.
 function paintSw(from=''){
-  const o=$('#sw');if(!o)return;if(!sw.items[sw.i]&&(!sw.items.length||db.ui.title))feed();const x=sw.items[sw.i];
+  const o=$('#sw');if(!o)return;if(!sw.watch&&!sw.items[sw.i]&&(!sw.items.length||db.ui.title))feed();const x=sw.items[sw.i];
+  if(!x&&sw.watch){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},'Das waren alle gemerkten Shorts.'),btn('Von vorne',()=>{sw.i=0;paintSw()},'main'),btn('Übersicht',backToSaved)));return}
   if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'Das war alles.':'Keine Videos mit diesen Tags.'),btn('Von vorne',()=>{swReset();sw.tags.clear();paintSw()},'main'),btn('Tags und neue Videos',swFilter)));return}
   if(db.ui.title&&!sw.items[sw.i+1])feed();
   const cards=[...o.querySelectorAll('.clip')],ready=cards.find(c=>c.classList.contains('next')&&c.dataset.url===x.url);
   for(const n of [...o.children])if(n!==ready&&!n.classList.contains('burst'))n.remove();
   const cur=ready||swClip(x);cur.className='clip cur'+(from?' '+from:'');cur.style.transform='';if(!ready)o.append(cur);
   const y=sw.items[sw.i+1];if(y){const nx=swClip(y);nx.classList.add('next');nx.inert=true;cur.before(nx)}cur.inert=false;
-  const n=db.videos.filter(isClip).length,like=round('herz','Merken',()=>swGo('right'),'ja');like.setAttribute('aria-pressed',String(db.videos.some(z=>z.url===x.url)));
+  const n=db.videos.filter(isClip).length,like=round('herz','Merken',()=>sw.watch?toggle(x,like):swGo('right'),'ja');like.setAttribute('aria-pressed',String(db.videos.some(z=>z.url===x.url)));
   if(db.ui.title)o.append(el('p',{className:'info'},fake(x).t+' · '+fake(x).g));
-  o.append(el('div',{className:'acts'},btn(n?`Gemerkt ${n}`:'Gemerkt',()=>{sw.saved=true;render()},'klein'),round('weg','Nicht mehr zeigen',()=>swGo('left'),'nein'),round('zurueck','Zurück',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
+  if(sw.watch)o.append(el('p',{className:'zahl'},`${sw.i+1} / ${sw.items.length}`),el('div',{className:'acts'},btn('Übersicht',backToSaved,'klein'),round('links','Vorheriges',()=>swGo('down'),'mini'),like,round('rechts','Nächstes',()=>swGo('up'),'mini'),btn('Details',()=>{const v=db.videos.find(v=>v.url===x.url);o.replaceChildren();play(v?v.id:x)},'klein')));
+  else o.append(el('div',{className:'acts'},btn(n?`Gemerkt ${n}`:'Gemerkt',()=>{sw.saved=true;render()},'klein'),round('weg','Nicht mehr zeigen',()=>swGo('left'),'nein'),round('zurueck','Zurück',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
   drag(cur)}
+function toggle(x,b){
+  const on=db.videos.some(v=>v.url===x.url);if(on)db.videos=db.videos.filter(v=>v.url!==x.url);else db.videos.push(x);
+  save();b.setAttribute('aria-pressed',String(!on))}
 function swGo(d){
-  const x=sw.items[sw.i],o=$('#sw'),c=o?.querySelector('.cur');if(!x||!c||c.classList.contains('fly'))return;
+  if(sw.watch)d={left:'up',right:'down'}[d]||d;
+  const L=sw.items,x=sw.items[sw.i],o=$('#sw'),c=o?.querySelector('.cur');if(!x||!c||c.classList.contains('fly'))return;
   if(d==='down'){c.style.transform='';if(sw.i===0){c.classList.add('back');return}sw.i--;paintSw('in');return}
-  if(!db.ui.title){
+  if(!db.ui.title&&!sw.watch){
     if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,...keep}=x;db.videos.push(keep);x.liked=true;loadThumbs([keep])}}
     if(d==='left'){if(x.liked){db.videos=db.videos.filter(y=>y.url!==x.url);x.liked=false}if(!db.hidden.includes(x.url))db.hidden.push(x.url)}
     const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save()}
   if(d!=='up'){const b=icon(d==='right'?'herz':'weg','burst '+(d==='right'?'yes':'no'));o.append(b);setTimeout(()=>b.remove(),650)}
   c.classList.remove('back','in');c.classList.add('fly');o.querySelector('.next')?.classList.add('up');
   c.style.transform=d==='right'?'translate(130%,6%) rotate(24deg)':d==='left'?'translate(-130%,6%) rotate(-24deg)':'translateY(-105%)';
-  setTimeout(()=>{if(!sw.items.includes(x))return;sw.i++;if(view==='swipe'&&!sw.saved)paintSw()},300)}
+  setTimeout(()=>{if(sw.items!==L||!L.includes(x))return;sw.i++;if(view==='swipe'&&!sw.saved)paintSw()},300)}
 function drag(c){
   const g=c.querySelector('.grab');let s=null;
   // von -1 (ganz links) bis 1 (ganz rechts), steuert Herz, X und Farbschimmer
-  const pull=n=>{c.style.setProperty('--ja',Math.max(0,n));c.style.setProperty('--nein',Math.max(0,-n));$('#sw')?.style.setProperty('--weit',Math.abs(n))};pull(0);
+  const pull=n=>{if(sw.watch)n=0;c.style.setProperty('--ja',Math.max(0,n));c.style.setProperty('--nein',Math.max(0,-n));$('#sw')?.style.setProperty('--weit',Math.abs(n))};pull(0);
   g.onpointerdown=e=>{if(c.classList.contains('fly'))return;s={x:e.clientX,y:e.clientY,t:Date.now(),low:e.clientY>innerHeight*.55?-1:1};g.setPointerCapture(e.pointerId);c.classList.remove('back','in')};
   g.onpointermove=e=>{if(!s)return;const a=e.clientX-s.x,b=e.clientY-s.y;if(Math.abs(a)>Math.abs(b)){c.style.transform=`translate(${a}px,${b*.4}px) rotate(${a/16*s.low}deg)`;pull(Math.max(-1,Math.min(1,a/110)))}else{c.style.transform=`translateY(${b}px)`;pull(0)}};
   const end=e=>{if(!s)return;const a=e.clientX-s.x,b=e.clientY-s.y,fast=Date.now()-s.t<250?45:90;s=null;
