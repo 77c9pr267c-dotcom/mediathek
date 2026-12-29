@@ -34,12 +34,13 @@ const tidy=t=>(/\s/.test(t)?t:t.replace(/-/g,' ')).replace(/[ ._-]*\b(2160p|1080
 const junk=t=>!t||/^(master|index|playlist|video|stream|output|file|movie)\d*$/i.test(t)||/^(?=.*\d)[\w-]{8,}$/.test(t)&&!/\s/.test(t);
 
 /* ---------- Speicher: Links und Serien im localStorage, Dateien in IndexedDB ---------- */
-let db={links:[],series:[],look:'kassette'},files=[],busy=false,loaded=false;
-const LOOKS={kassette:'Kassettenregal',text:'Videotext',heft:'Programmheft'};
-const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
+let db={links:[],series:[],look:'buehne'},files=[],busy=false,loaded=false;
+const LOOKS={buehne:'Bühne',liste:'Liste',wand:'Wand'};
+const imgs={}; // Bilder von Serien und Videos, Schlüssel ist deren id
+const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
 function loadDb(){
   try{const d=JSON.parse(localStorage.getItem(KEY+'-2')||'null');
-    if(d)db={look:LOOKS[d.look]?d.look:'kassette',series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
+    if(d)db={look:LOOKS[d.look]?d.look:'buehne',series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
     else{const old=JSON.parse(localStorage.getItem(KEY)||'[]'); // Links aus der ersten Version übernehmen
       if(Array.isArray(old))db.links=old.filter(x=>x&&parse(String(x.src||x.url))).map((x,i)=>{const src=String(x.src||x.url);return{...norm({name:x.name,added:Date.now()-i}),src,kind:parse(src).kind}})}}catch{}}
 function saveDb(){try{localStorage.setItem(KEY+'-2',JSON.stringify(db));return true}catch{say('Hier kann nichts dauerhaft gespeichert werden.',true);return false}}
@@ -49,8 +50,14 @@ function openDb(){return dbp||=new Promise((ok,no)=>{const q=indexedDB.open(KEY,
   q.onsuccess=()=>ok(q.result);q.onerror=()=>{dbp=null;no(q.error)}})}
 async function tx(mode,f){const d=await openDb();return new Promise((ok,no)=>{const t=d.transaction(['meta','blob'],mode),q=f(t.objectStore('meta'),t.objectStore('blob'));
   t.oncomplete=()=>ok(q?.result);t.onabort=()=>no(t.error||Error('Speicherfehler'))})}
+function setImg(id,data){if(data)imgs[id]=data;else if(imgs[id])delete imgs[id];else return Promise.resolve();delete tints[id];
+  return tx('readwrite',(a,b)=>data?b.put(data,'img:'+id):b.delete('img:'+id)).catch(()=>{})}
+const tints={};
+// Verkleinern und als JPEG ablegen
+function shrink(n,w,h,max=640){const k=Math.min(1,max/Math.max(w,h)),c=el('canvas',{width:Math.round(w*k),height:Math.round(h*k)});c.getContext('2d').drawImage(n,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.75)}
 const keep=it=>{if(it.src)saveDb();else if(!it.file)tx('readwrite',a=>{if(files.includes(it))a.put(it)}).catch(()=>say('Die Änderung konnte nicht gespeichert werden.',true))};
 async function drop(its){const f=its.filter(x=>!x.src&&!x.file);if(f.length)await tx('readwrite',(a,b)=>{for(const x of f){a.delete(x.id);b.delete(x.id)}});
+  for(const x of its)setImg(x.id,'');
   const gone=new Set(its);db.links=db.links.filter(x=>!gone.has(x));files=files.filter(x=>!gone.has(x));saveDb()}
 
 /* ---------- Ordnung ---------- */
@@ -138,11 +145,16 @@ async function addFiles(c,plan,id,store){
 // Längen im Hintergrund auslesen, eine nach der anderen
 const blobOf=async it=>it.file||tx('readonly',(a,b)=>b.get(it.id));
 let probing=Promise.resolve();
+// Liest Länge und ein Standbild. Bei fremden Links klappt das Bild nur, wenn deren Server es erlaubt.
+function peek(url,cors){return new Promise(ok=>{const v=el('video',{preload:'auto',muted:true,playsInline:true});let dur=0,t=setTimeout(()=>end(''),9000);if(cors)v.crossOrigin='anonymous';
+  const end=(img,err)=>{clearTimeout(t);v.onerror=v.onloadeddata=v.onseeked=v.onloadedmetadata=null;v.removeAttribute('src');v.load();ok({dur,img,err})};
+  v.onerror=()=>end('',true);v.onloadedmetadata=()=>{dur=isFinite(v.duration)?v.duration:0;if(!v.videoWidth)end('')};
+  v.onloadeddata=()=>{v.onseeked=()=>{let i='';try{i=shrink(v,v.videoWidth,v.videoHeight)}catch{}end(i)};v.currentTime=dur?Math.min(dur*.12,240):.1};v.src=url;v.load()})}
 function probe(its){probing=probing.then(async()=>{let hit=0;
-  for(const it of its)if((it.kind==='video'||it.kind==='audio')&&!it.dur){let u='';
-    try{u=it.src?parse(it.src).url:URL.createObjectURL(await blobOf(it));const d=await new Promise(ok=>{const v=el('video',{preload:'metadata',muted:true}),end=x=>{clearTimeout(t);v.onerror=v.onloadedmetadata=null;v.removeAttribute('src');v.load();ok(x)},t=setTimeout(()=>end(0),8000);
-      v.onloadedmetadata=()=>end(isFinite(v.duration)?v.duration:0);v.onerror=()=>end(0);v.src=u;v.load()});if(d&&!it.dur){it.dur=d;keep(it);hit++}}catch{}
-    if(u.startsWith('blob:'))URL.revokeObjectURL(u)}
+  for(const it of its){if(it.tried||!all().includes(it))continue;let u='';
+    try{if(it.kind==='image'){const b=await createImageBitmap(await blobOf(it));await setImg(it.id,shrink(b,b.width,b.height))}
+      else if(it.kind==='video'||it.kind==='audio'){u=it.src?parse(it.src).url:URL.createObjectURL(await blobOf(it));let x=await peek(u,!!it.src);if(x.err&&it.src)x=await peek(u,false);if(x.dur&&!it.dur)it.dur=x.dur;if(x.img)await setImg(it.id,x.img)}}catch{}
+    it.tried=true;keep(it);hit++;if(u.startsWith('blob:'))URL.revokeObjectURL(u)}
   if(hit&&!dlg.open)render()})}
 // Schon vorhandene einzelne Videos nachträglich einordnen
 function sortDialog(){const L=loose().sort((a,b)=>title(a).localeCompare(title(b),'de',{numeric:true})),on=new Set(),raw=x=>x.fname||(x.src&&linkCand(x.src)?.path)||x.name;
@@ -159,10 +171,10 @@ function editDialog(it){const n=el('input',{value:it.name,placeholder:title(it),
     el('div',{className:'bar end'},el('button',{className:'main'},'Sichern'),btn('Abbrechen',()=>dlg.close()),btn('Löschen',async()=>{if(!confirm(`„${title(it)}“ aus der App löschen?${it.src?'':' Das Original bleibt erhalten.'}`))return;
       try{await drop([it]);dlg.close()}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
 function seriesDialog(s){const n=el('input',{value:s.name,required:true,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),c=eps(s.id).length;
-  show('Serie bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();if(!n.value.trim())return;s.name=n.value.trim();saveDb();dlg.close()}},field('Name',n),err,
+  show('Serie bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();if(!n.value.trim())return;s.name=n.value.trim();saveDb();dlg.close()}},field('Name',n),
+    el('div',{className:'bar'},btn(imgs[s.id]?'Anderes Titelbild wählen':'Titelbild wählen',()=>{picker=el('input',{type:'file',accept:'image/*',async onchange(){try{const b=await createImageBitmap(this.files[0]);await setImg(s.id,shrink(b,b.width,b.height,1000));dlg.close()}catch{err.textContent='Dieses Bild kann der Browser nicht lesen.'}}});picker.click()}),imgs[s.id]&&btn('Titelbild entfernen',()=>{setImg(s.id,'');dlg.close()})),err,
     el('div',{className:'bar end'},el('button',{className:'main'},'Sichern'),btn('Abbrechen',()=>dlg.close()),btn('Serie löschen',async()=>{if(!confirm(`„${s.name}“ mit ${plural(c,'Folge','Folgen')} aus der App löschen? Originaldateien bleiben erhalten.`))return;
-      try{await drop(eps(s.id));db.series=db.series.filter(x=>x!==s);saveDb();dlg.close();go('')}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
-function lookDialog(){show('Aussehen',el('div',{className:'looks'},Object.entries(LOOKS).map(([k,t])=>{const b=btn(t,()=>{db.look=k;saveDb();dlg.close()},'look-'+k);b.setAttribute('aria-pressed',String(db.look===k));return b})),el('div',{className:'bar end'},btn('Schließen',()=>dlg.close())))}
+      try{await drop(eps(s.id));setImg(s.id,'');db.series=db.series.filter(x=>x!==s);saveDb();dlg.close();go('')}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
 
 /* ---------- Player ---------- */
 function show(name,...kids){stop();dlg.className='';dlg.setAttribute('aria-label',name);dlg.replaceChildren(el('h2',{},name),...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
@@ -201,67 +213,76 @@ async function play(it){
 /* ---------- Seiten ---------- */
 const page=()=>{const id=location.hash.slice(1);return seriesOf(id)?id:''};
 const go=id=>{if(location.hash.slice(1)===id)render();else location.hash=id};
-let was='',season={};
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+let season={},was='';
+addEventListener('hashchange',()=>{render();if(db.look!=='liste')scrollTo(0,0)});
 const picked=id=>{const l=seasons(id),z=season[id];return l.includes(z)?z:upNext(id)?.s??l[0]};
+const ICON={plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',back:'<path d="M15 4l-8 8 8 8"/>',mehr:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const icon=n=>{const x=el('span',{className:'ico','aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;return x};
+const round=(n,label,f,c='')=>{const b=btn('',f,'round '+c);b.setAttribute('aria-label',label);b.append(icon(n));return b};
+const wide=(n,t,f,c='')=>{const b=btn('',f,c);b.append(icon(n),t);return b};
+const FARBE=['#7c2d3a','#1f4e5f','#5b4a8a','#2f5d3a','#8a4b1c','#27406e'];
 const hue=t=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h};
-const tools=()=>[btn('Hinzufügen',()=>addDialog(),'main'),btn('Aussehen',lookDialog)];
-const empty=()=>el('div',{className:'empty'},el('p',{},'Noch nichts da. Füge direkte Videolinks oder eigene Dateien hinzu. Mehrere Folgen auf einmal werden automatisch zur Serie sortiert.'));
+const flat=id=>FARBE[hue(id)%FARBE.length];
+// Bild einer Serie oder eines Videos: eigenes Titelbild, sonst ein Standbild, sonst live das erste Bild des Links, sonst Farbe
+function picture(id,its){const has=imgs[id]?id:its.find(x=>imgs[x.id])?.id,box=el('span',{className:'pic'});box.style.background=flat(id);
+  if(has){box.append(el('img',{src:imgs[has],alt:'',draggable:false}))}
+  else{const v=its.find(x=>x.src&&x.kind==='video');if(v)box.append(el('video',{src:parse(v.src).url+'#t='+Math.max(5,Math.round(v.dur*.12)),muted:true,playsInline:true,preload:'metadata',tabIndex:-1,onerror(){this.remove()}}))}
+  return box}
+// Kräftigste Farbe des Bildes, abgedunkelt, damit weiße Schrift darauf lesbar bleibt
+async function tint(id){if(tints[id]!==undefined)return tints[id];
+  try{const i=new Image();i.src=imgs[id];await i.decode();const c=el('canvas',{width:12,height:12}).getContext('2d');c.drawImage(i,0,0,12,12);const d=c.getImageData(0,0,12,12).data;let best=-1,out='';
+    for(let k=0;k<d.length;k+=4){const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255,M=Math.max(r,g,b),m=Math.min(r,g,b),q=M-m;if(q<=best)continue;best=q;const h=!q?0:M===r?((g-b)/q+6)%6:M===g?(b-r)/q+2:(r-g)/q+4;out=`hsl(${Math.round(h*60)} ${Math.round(Math.min(55,q/(M||1)*70))}% 17%)`}
+    return tints[id]=out}catch{return tints[id]=''}}
+const bar=p=>{const b=el('span',{className:'prog'},el('i'));b.firstChild.style.width=p*100+'%';return b};
+const state=x=>x.done?'Gesehen':x.pos>5&&x.dur?`Noch ${Math.max(1,Math.round((x.dur-x.pos)/60))} min`:mins(x)?mins(x)+' min':'';
+const ordered=()=>[...db.series].map(s=>({s,l:eps(s.id)})).sort((a,b)=>(lastSeen(b.l)?.seen||0)-(lastSeen(a.l)?.seen||0));
+const verb=x=>x.pos>5&&!x.done?'Weiterschauen':'Abspielen';
+const tabs=(s,onpick)=>{const l=seasons(s.id),n=picked(s.id);return l.length<2?null:el('div',{className:'tabs',role:'group','aria-label':'Staffel'},l.map(k=>{const b=btn(k?`Staffel ${k}`:'Extras',()=>{season[s.id]=k;render()});b.setAttribute('aria-pressed',String(k===n));return b}))};
+const lookBar=()=>el('div',{className:'lookbar',role:'group','aria-label':'Ansicht'},Object.entries(LOOKS).map(([k,t])=>{const b=btn(t,()=>{db.look=k;saveDb();render();scrollTo(0,0)});b.setAttribute('aria-pressed',String(db.look===k));return b}));
+const empty=()=>el('div',{className:'empty'},el('h2',{},'Hier landen deine Serien und Filme'),el('p',{},'Füge direkte Videolinks oder Dateien vom iPhone hinzu. Mehrere Folgen auf einmal werden zur Serie.'),wide('plus','Hinzufügen',()=>addDialog(),'cta'));
+const epRow=(x,nx,thumb)=>el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},thumb?picture(x.id,imgs[x.id]?[x]:[]):null,el('span',{className:'n'},x.done&&!thumb?icon('ok'):x.e),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null));
 
-/* Look 1: Kassettenregal */
-const BAND=['#d8322a','#1c63b7','#138a56','#ef7d1a','#7a3fa0'];
-function spine(big,small,p,key,f,on){const b=el('button',{type:'button',className:'spine'+(on?' on':''),onclick:f,'aria-label':[big,small].filter(Boolean).join(', ')},el('span',{className:'lab'},el('b',{},big),small&&el('i',{},small)),el('span',{className:'tape'},el('u',{})));
-  b.style.setProperty('--c',BAND[hue(key)%BAND.length]);b.style.setProperty('--h',(196+hue(key+big+small)%4*5)+'px');b.style.setProperty('--p',p*100+'%');return b}
-// Die Spulen zeigen, wie viel Band schon durchgelaufen ist
-function cassette(it){const p=part(it),ser=seriesOf(it.sid),r=x=>(15+Math.sqrt(x)*21).toFixed(1),b=el('button',{type:'button',className:'cass',onclick:()=>play(it),'aria-label':`${ser?ser.name+', '+place(it):title(it)} ${it.pos?'weiterschauen':'abspielen'}`});
-  b.style.setProperty('--c',BAND[hue(ser?ser.id:it.id)%BAND.length]);
-  b.append(el('span',{className:'sticker'},el('b',{},ser?ser.name:title(it)),ser&&el('i',{},place(it)+(it.name?': '+it.name:''))));
-  const w=el('span',{className:'win'});w.innerHTML=`<svg viewBox="0 0 300 84" aria-hidden="true"><rect width="300" height="84" rx="6" fill="#0c0c0c"/>${[[70,1-p],[230,p]].map(([x,q])=>`<circle cx="${x}" cy="42" r="${r(q)}" fill="#3a2620"/><circle cx="${x}" cy="42" r="15" fill="#efefea"/><path d="M${x} 30v6M${x} 48v6M${x-12} 42h6M${x+6} 42h6" stroke="#0c0c0c" stroke-width="3"/>`).join('')}<path d="M118 14h64v56h-64z" fill="#1d1d1d"/></svg>`;
-  b.append(w,el('span',{className:'go'},it.pos>5?'Weiterschauen':'Abspielen'));return b}
-const kassette={
-  home(){const it=resume(),L=loose();return[el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},tools())),!it&&!all().length&&empty(),it&&cassette(it),
-    db.series.map(s=>{const l=eps(s.id);return el('section',{className:'shelf'},el('div',{className:'row'},seasons(s.id).map(n=>{const x=l.filter(y=>y.s===n);return spine(s.name,n?`Staffel ${n}`:'Extras',x.filter(y=>y.done).length/x.length,s.id,()=>{season[s.id]=n;go(s.id)})})),
-      el('div',{className:'rail'},btn(s.name,()=>go(s.id)),el('span',{},plural(l.length,'Folge','Folgen'))))}),
-    L.length>0&&el('section',{className:'shelf'},el('div',{className:'row'},L.map(x=>spine(title(x),'',part(x),x.id,()=>play(x)))),el('div',{className:'rail'},btn('Einordnen',sortDialog),el('span',{},plural(L.length,'einzelnes Video','einzelne Videos'))))]},
-  serie(s){const n=picked(s.id),l=eps(s.id).filter(x=>x.s===n),nx=upNext(s.id);return[el('header',{},btn('Zurück zum Regal',()=>go(''),'back'),el('div',{className:'bar'},tools())),
-    el('div',{className:'box'},el('div',{className:'row'},seasons(s.id).map(k=>{const x=eps(s.id).filter(y=>y.s===k);return spine(s.name,k?`Staffel ${k}`:'Extras',x.filter(y=>y.done).length/x.length,s.id,()=>{season[s.id]=k;render()},k===n)})),
-      el('div',{className:'inlay'},el('h2',{},s.name),el('p',{},n?`Staffel ${n}`:'Extras'),el('ol',{},l.map(x=>el('li',{className:x.done?'seen':x===nx?'next':''},el('button',{type:'button',onclick:()=>play(x)},el('span',{className:'n'},x.e),el('span',{className:'t'},title(x)),el('span',{className:'m'},x.done?'gesehen':mins(x)?mins(x)+' min':''))))),btn('Serie bearbeiten',()=>seriesDialog(s),'quiet')))]}};
+/* Bühne: immer nur eine Serie, bildschirmfüllend, seitlich wischen */
+const buehne={
+  home(){const S=ordered(),L=loose();if(!S.length&&!L.length)return[el('div',{className:'top'},el('b',{},'Stream')),empty(),lookBar()];
+    const n=S.length+(L.length?1:0),segs=el('div',{className:'segs'},Array.from({length:n},(_,i)=>{const b=btn('',()=>track.children[i].scrollIntoView({behavior:'smooth',inline:'start',block:'nearest'}));b.setAttribute('aria-label',i<S.length?S[i].s.name:'Einzelne Videos');return b}));
+    const track=el('div',{className:'track',onscroll(){const i=this.scrollLeft>0&&this.scrollLeft+this.clientWidth>=this.scrollWidth-2?n-1:Math.min(n-1,Math.round(this.scrollLeft/this.firstChild.offsetWidth));[...segs.children].forEach((b,k)=>b.classList.toggle('on',k===i))}},
+      S.map(({s,l})=>{const nx=upNext(s.id)||l[0];return el('section',{className:'slide'},picture(s.id,l),el('div',{className:'text'},el('h2',{},s.name),nx&&el('p',{},upNext(s.id)?place(nx)+(nx.name?`: ${nx.name}`:''):'Alles gesehen'),nx&&nx.pos>5&&!nx.done?bar(part(nx)):null,
+        el('div',{className:'bar'},nx&&wide('play',verb(nx),()=>play(nx),'cta'),btn('Alle Folgen',()=>go(s.id),'ghost'))))}),
+      L.length?el('section',{className:'slide plain'},el('div',{className:'text'},el('h2',{},'Einzelne Videos'),el('div',{className:'eps'},L.map(x=>el('button',{type:'button',className:'ep'+(x.done?' seen':''),onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)))))),btn('In Serie einordnen',sortDialog,'ghost'))):null);
+    segs.firstChild.classList.add('on');return[el('div',{className:'top'},segs,round('plus','Hinzufügen',()=>addDialog())),track,lookBar()]},
+  serie(s){const l=eps(s.id),n=picked(s.id),nx=upNext(s.id);return[el('div',{className:'top'},round('back','Zurück',()=>go('')),round('mehr','Serie bearbeiten',()=>seriesDialog(s))),
+    el('div',{className:'head'},picture(s.id,l),el('h1',{},s.name)),nx?wide('play',`${verb(nx)}: ${place(nx)}`,()=>play(nx),'cta full'):null,tabs(s),el('div',{className:'eps'},l.filter(x=>x.s===n).map(x=>epRow(x,nx))),wide('plus','Folgen hinzufügen',()=>addDialog(),'ghost')]}};
 
-/* Look 2: Videotext mit Seitennummern wie früher: 101 bis 199 Serien, ab 300 einzelne Videos */
-let clock;
-const line=(t,no,f,c='')=>el('button',{type:'button',className:'line '+c,onclick:f},el('span',{className:'t'},t),el('span',{className:'dots','aria-hidden':'true'},'.'.repeat(60)),el('span',{className:'no'},no));
-function openPage(n){const s=db.series[n-101],x=loose()[n-300];if(n===100)go('');else if(n>100&&n<300&&s)go(s.id);else if(n>=300&&x)play(x);else return false;return true}
-function ttx(no,...body){
-  const inp=el('input',{inputMode:'numeric',maxLength:3,value:no,'aria-label':'Seitennummer eingeben',onfocus(){this.value=''},onblur(){this.value=no},oninput(){if(/^\d{3}$/.test(this.value)&&!openPage(+this.value)){this.value='';say('Diese Seite gibt es nicht.')}}});
-  const time=el('span',{className:'clock'}),tick=()=>{const d=new Date();time.textContent=`${two(d.getDate())}.${two(d.getMonth()+1)}. ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`};tick();clearInterval(clock);clock=setInterval(()=>time.isConnected?tick():clearInterval(clock),1000);
-  const it=resume();return[el('header',{},inp,el('span',{},'STREAM-Text'),time),...body,el('footer',{},btn('Neu',()=>addDialog(),'rot'),btn('Weiter',()=>it?play(it):say('Noch nichts zum Weiterschauen.'),'gruen'),btn('Übersicht',()=>go(''),'gelb'),btn('Aussehen',lookDialog,'blau'))]}
-const text={
-  home(){const it=resume(),L=loose(),ser=it&&seriesOf(it.sid);return ttx('100',el('h1',{},'Stream'),!all().length&&empty(),
-    it&&el('button',{type:'button',className:'now',onclick:()=>play(it)},el('span',{},it.pos>5?'Hier geht es weiter':'Als Nächstes'),el('b',{},ser?ser.name:title(it)),ser&&el('span',{},place(it))),
-    db.series.length>0&&el('h2',{},'Serien'),db.series.map((s,i)=>line(s.name,101+i,()=>go(s.id))),
-    L.length>0&&el('h2',{},'Einzelne Videos'),L.map((x,i)=>line(title(x),300+i,()=>play(x),x.done?'seen':'')),L.length>0&&btn('Videos in eine Serie einordnen >',sortDialog,'cmd'))},
-  serie(s){const all=seasons(s.id),n=picked(s.id),i=all.indexOf(n),nx=upNext(s.id),l=eps(s.id).filter(x=>x.s===n),turnTo=k=>{season[s.id]=all[(i+k+all.length)%all.length];render()};
-    return ttx(String(101+db.series.indexOf(s)),el('h1',{},s.name),el('div',{className:'sub'},all.length>1?btn('<',()=>turnTo(-1)):'',el('span',{},`${n?'Staffel '+n:'Extras'}   ${i+1}/${all.length}`),all.length>1?btn('>',()=>turnTo(1)):''),
-      l.map(x=>line(`${two(x.e)} ${title(x)}`,x.done?'gesehen':x.pos>5&&x.dur?Math.round(part(x)*100)+'%':mins(x)?mins(x)+' min':'',()=>play(x),x.done?'seen':x===nx?'cur':'')),btn('Serie bearbeiten >',()=>seriesDialog(s),'cmd'))}};
-document.addEventListener('keydown',e=>{if(db.look!=='text'||dlg.open||!/^\d$/.test(e.key)||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;$('header input')?.focus()});
+/* Liste: alles auf einer Seite, Serien klappen auf */
+let search='';
+const liste={
+  home(){return liste.view('')},serie(s){return liste.view(s.id)},
+  view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
+    const paint=()=>{const q=search.trim().toLowerCase(),hit=t=>t.toLowerCase().includes(q),A=S.filter(({s,l})=>!q||hit(s.name)||l.some(x=>hit(title(x)))),B=L.filter(x=>!q||hit(title(x)));
+      box.replaceChildren(...A.map(({s,l})=>{const nx=upNext(s.id),on=id===s.id,b=el('button',{type:'button',className:'open','aria-expanded':String(on),onclick:()=>go(on?'':s.id)},picture(s.id,l),el('span',{className:'t'},el('b',{},s.name),el('small',{},nx?place(nx):l.length?'Alles gesehen':'Noch leer'),nx&&nx.pos>5?bar(part(nx)):null));
+          return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
+        ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null))))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
+    paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
+    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty(),lookBar()]}};
 
-/* Look 3: Programmheft mit dem eigenen Abendprogramm ab jetzt */
-function evening(){const r=recent(),out=[];for(let k=0;k<3&&out.length<6;k++)for(const x of r){const l=eps(x.s.id),y=l.slice(l.indexOf(x.n)).filter(z=>!z.done)[k];if(y&&out.length<6&&(k===0||r.length<4))out.push(y)}
-  for(const x of loose())if(out.length<6&&!x.done&&(x.kind==='video'))out.push(x);
-  const it=resume(),i=out.indexOf(it);if(i>0)out.unshift(...out.splice(i,1));
-  let t=Date.now();return out.map(x=>{const at=t;t=t&&x.dur?t+Math.max(0,x.dur-(x.pos>5?x.pos:0))*1000:0;return{x,at}})}
-const uhr=t=>{const d=new Date(t);return`${two(d.getHours())}.${two(d.getMinutes())}`};
-const heft={
-  home(){const e=evening(),L=loose(),day=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-    return[el('header',{},el('h1',{},'Stream'),el('p',{},day),el('div',{className:'bar'},tools())),!all().length&&empty(),
-      e.length>0&&el('section',{className:'tonight'},el('h2',{},'Dein Programm'),e.map(({x,at},i)=>{const s=seriesOf(x.sid);return el('button',{type:'button',className:'show'+(i?'':' first'),onclick:()=>play(x)},el('span',{className:'time'},i?at?uhr(at):'danach':'Jetzt'),el('span',{className:'what'},el('b',{},s?s.name:title(x)),el('span',{},s?place(x)+(x.name?': '+x.name:''):'Film',mins(x)?`, ${x.pos>5?'noch '+Math.max(1,Math.round((x.dur-x.pos)/60)):mins(x)} min`:'')))})),
-      el('div',{className:'cols'},db.series.length>0&&el('section',{},el('h2',{},'Serien'),[...db.series].sort((a,b)=>a.name.localeCompare(b.name,'de')).map(s=>{const l=eps(s.id),o=l.filter(x=>!x.done).length;return el('button',{type:'button',className:'entry',onclick:()=>go(s.id)},el('b',{},s.name),el('span',{},`${plural(seasons(s.id).length,'Staffel','Staffeln')}, ${o?o+' von '+l.length+' offen':'alles gesehen'}`))})),
-        L.length>0&&el('section',{className:'b'},el('h2',{},'Einzeln'),L.map(x=>el('button',{type:'button',className:'entry'+(x.done?' seen':''),onclick:()=>play(x)},el('b',{},title(x)),el('span',{},x.done?'gesehen':mins(x)?mins(x)+' min':''))),btn('In Serie einordnen',sortDialog,'quiet')))]},
-  serie(s){const l=eps(s.id),nx=upNext(s.id);return[el('header',{className:'small'},btn('Zurück zum Programm',()=>go(''),'back'),el('h1',{},s.name),el('div',{className:'bar'},tools(),btn('Serie bearbeiten',()=>seriesDialog(s)))),
-    el('div',{className:'cols'},seasons(s.id).map((n,i)=>el('section',{className:i%2?'b':''},el('h2',{},n?`Staffel ${n}`:'Extras'),l.filter(x=>x.s===n).map(x=>el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},el('span',{className:'time'},x.e),el('span',{className:'what'},el('b',{},title(x)),el('span',{},x.done?'gesehen':x.pos>5&&x.dur?`noch ${Math.max(1,Math.round((x.dur-x.pos)/60))} min`:mins(x)?mins(x)+' min':'')))))))]}};
+/* Wand: Bilder randlos aneinander, die Serienseite nimmt die Farbe des Bildes an */
+const wand={
+  home(){const S=ordered(),L=loose(),tile=(p,t,sub,f,c,pr)=>el('button',{type:'button',className:'tile '+c,onclick:f},p,el('span',{className:'cap'},el('b',{},t),sub?el('small',{},sub):null,pr?bar(pr):null));
+    return[el('header',{},el('h1',{},'Stream'),wide('plus','Hinzufügen',()=>addDialog(),'plain')),!S.length&&!L.length?empty():null,
+      el('div',{className:'wall'},S.map(({s,l},i)=>{const nx=upNext(s.id);return tile(picture(s.id,l),s.name,nx?place(nx):l.length?'Alles gesehen':'Noch leer',()=>go(s.id),i?'':'big',nx&&nx.pos>5?part(nx):0)})),L.length?el('div',{className:'wall films'},L.map(x=>tile(picture(x.id,[x]),title(x),state(x),()=>play(x),'film',!x.done&&x.pos>5?part(x):0))):null,
+      L.length?btn('Einzelne Videos in Serie einordnen',sortDialog,'plain'):null,lookBar()]},
+  serie(s){const l=eps(s.id),n=picked(s.id),nx=upNext(s.id);return[el('div',{className:'sheet','data-tint':'1'},el('div',{className:'side'},el('div',{className:'top'},round('back','Zurück',()=>go('')),round('mehr','Serie bearbeiten',()=>seriesDialog(s))),picture(s.id,l)),
+    el('div',{className:'rest'},el('h1',{},s.name),nx?wide('play',`${verb(nx)}: ${place(nx)}`,()=>play(nx),'cta full'):null,tabs(s),el('div',{className:'strip'},l.filter(x=>x.s===n).map(x=>epRow(x,nx,true))),wide('plus','Folgen hinzufügen',()=>addDialog(),'plain')))]}};
 
-function render(){document.documentElement.dataset.look=db.look;const id=page(),v={kassette,text,heft}[db.look],pos=[...document.querySelectorAll('.row')].map(x=>x.scrollLeft),key=db.look+id;
-  document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').className=id?'serie':'home';$('#main').replaceChildren(...(id?v.serie(seriesOf(id)):v.home()).flat(9).filter(Boolean));
-  if(key===was)document.querySelectorAll('.row').forEach((x,i)=>x.scrollLeft=pos[i]||0);was=key}
+function render(){const id=page(),look=db.look,key=look+id,left=$('.track')?.scrollLeft||0;document.documentElement.dataset.look=look;
+  document.title=id?seriesOf(id).name+' – Stream':'Stream';const m=$('#main');m.className=id&&look!=='liste'?'serie':'home';m.replaceChildren(...[({buehne,liste,wand})[look][id?'serie':'home'](id?seriesOf(id):0)].flat(9).filter(Boolean));
+  if(id)tint(imgs[id]?id:eps(id).find(x=>imgs[x.id])?.id).then(c=>{const t=$('[data-tint]');if(c&&t)t.style.setProperty('--tint',c)});
+  if(look==='buehne'&&!id)$('.track')?.scrollTo({left:key===was?left:back,behavior:'instant'});else if(was==='buehne')back=left;was=key}
+let back=0;
 loadDb();
-tx('readonly',a=>a.getAll()).then(l=>{files=l.map(x=>({...norm({...x,name:x.fname?x.name:x.name.replace(/\.[^.]+$/,'')}),kind:x.kind,size:x.size,fname:x.fname||x.name}))},()=>say('Dieser Browser kann hier keine Dateien speichern.',true)).finally(()=>{loaded=true;render();probe(files.filter(x=>!x.dur))});
+async function start(){try{files=(await tx('readonly',a=>a.getAll())).map(x=>{if(x.thumb)imgs[x.id]=x.thumb;return{...norm({...x,name:x.fname?x.name:x.name.replace(/\.[^.]+$/,'')}),kind:x.kind,size:x.size,fname:x.fname||x.name}});
+    const R=IDBKeyRange.bound('img:','img:\uffff'),k=await tx('readonly',(a,b)=>b.getAllKeys(R)),v=await tx('readonly',(a,b)=>b.getAll(R));k.forEach((x,i)=>imgs[x.slice(4)]=v[i])}
+  catch{say('Dieser Browser kann hier keine Dateien speichern.',true)}
+  loaded=true;render();probe(all().filter(x=>!x.tried))}
+start();
