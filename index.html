@@ -118,6 +118,16 @@ a{color:var(--hi)}
 .s2>i{width:54px;height:74px;margin:0 11px;border-radius:9px;background:#fff3d6;transform:rotate(-8deg);box-shadow:9px 3px 0 -1px #d11a2a}.s3>i{height:74px;border-radius:9px;background:conic-gradient(#d11a2a 90deg,#6f2986 0 180deg,#2923bd 0 270deg,#23876a 0);-webkit-mask:linear-gradient(#000 0 0) 0 0/47% 47%,linear-gradient(#000 0 0) 100% 0/47% 47%,linear-gradient(#000 0 0) 0 100%/47% 47%,linear-gradient(#000 0 0) 100% 100%/47% 47%;-webkit-mask-repeat:no-repeat}
 @media(max-width:370px){nav button{font-size:10.5px}}
 .karten button{white-space:normal;text-align:left;height:auto}
+.kalender{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:16px 0}.kalender small{text-align:center;color:var(--dim)}.tuer{position:relative;aspect-ratio:3/4;min-width:0;min-height:0;padding:0;border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#7c1420,#a51d2d)}.tuer b{position:absolute;left:6px;top:4px;font-size:14px;text-shadow:0 1px 3px #000}.tuer:not(.auf)::after{content:'';position:absolute;right:6px;top:55%;width:6px;height:6px;border-radius:50%;background:#f5c451}
+.tuer .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;font-size:0;padding:0}.tuer .pic small{display:none}.tuer.zu{background:#1b1b1d;opacity:.45}.tuer.spaeter{opacity:.6}.tuer.heute{opacity:1;outline:3px solid #f5c451;outline-offset:1px;animation:leucht 1.6s ease-in-out infinite alternate}@keyframes leucht{to{box-shadow:0 0 18px #f5c451}}
+.tuer.wackelt{animation:wackelt .18s linear infinite}@keyframes wackelt{25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}}.tuer.oeffnet{transform-origin:0 50%;transform:perspective(300px) rotateY(-100deg);transition:transform .8s ease-in;animation:none}
+#sw .buehne{position:absolute;inset:0 0 286px;margin:auto;aspect-ratio:9/16;height:calc(100% - 286px);max-width:100%;overflow:hidden;background:#000}#sw .buehne iframe{position:absolute;inset:0;border:0;width:100%;height:100%}
+#sw .buehne i{position:absolute;width:50%;height:50%;background:repeating-linear-gradient(45deg,#6d1220 0 8px,#7f1828 8px 16px);border:1px solid #d11a2a;box-sizing:border-box;transition:transform .5s,opacity .5s}#sw .buehne i:nth-of-type(even){left:50%}#sw .buehne i:nth-of-type(n+3){top:50%}#sw .buehne i.frei{opacity:0;transform:scale(.6) rotate(12deg);pointer-events:none}
+#sw .tisch{position:absolute;inset:auto 0 0;height:286px;padding:8px 14px 0;box-sizing:border-box;background:#0d3b2a}#sw .tisch p{margin:6px 0 0;text-align:center;color:#fff}#sw .tisch .acts .main{background:var(--acc);border-color:var(--acc)}
+#sw .hand{display:flex;align-items:center;gap:12px;height:72px}#sw .hand small{width:78px;flex:none;color:#cfe8dc;font-size:13px}#sw .hand div{display:flex;min-width:0;padding-right:8px}
+#sw .bk{flex:0 1 46px;min-width:22px;width:46px;height:62px;border-radius:7px;background:#fff;color:#161618;font-weight:800;font-size:17px;padding:4px 5px;box-sizing:border-box;box-shadow:-2px 0 6px #0006;margin-right:4px;white-space:nowrap;animation:gibt .3s calc(var(--i)*.05s) backwards}#sw .bk.rot{color:#c8102e}#sw .bk.zu{background:repeating-linear-gradient(45deg,#6d1220 0 5px,#a51d2d 5px 10px);color:#0000}@keyframes gibt{from{transform:translateY(-40px);opacity:0}}
+.s6>i{width:58px;margin:0 9px;border-radius:9px 9px 4px 4px;background:radial-gradient(circle at 80% 55%,#f5c451 5px,#0000 6px),linear-gradient(90deg,#7c1420,#a51d2d);border:3px solid #f5c451;box-sizing:border-box}.s7>i{width:54px;height:74px;margin:0 11px;border-radius:9px;background:#fff;box-shadow:-9px 3px 0 -1px #a51d2d;transform:rotate(6deg);display:grid;place-items:center}.s7>i::before{content:'A♠';font:800 22px system-ui;color:#161618}
+@media(prefers-reduced-motion:reduce){.tuer,#sw .bk,#sw .buehne i{animation:none!important;transition:none!important}}
 #sw .deckel{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}#sw .deckel i{position:absolute;border-radius:50%;box-shadow:0 0 0 2000px #0a0a0b,inset 0 0 22px 6px #0a0a0b;pointer-events:none}#sw .deckel p{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;font-size:14px;color:#bbb;pointer-events:none;transition:opacity .3s}#sw .benutzt p{opacity:0}#sw .offen .deckel{display:none}
 /* Der Ton-Knopf des Players rechts unten bleibt frei, damit ein Tipp genügt */
 html:not(.t1) #sw .deckel,html:not(.t1) #sw .grab{--u:166px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--u) - 48px),calc(100% - 56px) calc(100% - var(--u) - 48px),calc(100% - 56px) calc(100% - var(--u)),100% calc(100% - var(--u)),100% 100%,0 100%)}html:not(.t1) #sw .grab{--u:96px}
@@ -171,12 +181,13 @@ function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
 // Gesammelte Hochkant-Videos: t = Stichwörter, c = [Nummer, Stichwort-Plätze, wie oft gesehen]
 function cleanClips(d){const t=arr(d?.t).map(str);return{t,c:arr(d?.c).filter(x=>/^[\w-]{1,80}$/.test(str(x?.[0]))).map(x=>[x[0],arr(x[1]).filter(n=>Number.isInteger(n)&&t[n]),Math.max(0,+x[2]||0)])}}
+const vid=v=>({id:str(v.id)||uid(),title:str(v.title)||'Untitled',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:arr(v.tags).filter(t=>str(t)),added:+v.added||Date.now()});
 function clean(d){
-  const videos=(Array.isArray(d?.videos)?d.videos:[]).filter(v=>v&&web(v.url)).map(v=>({id:str(v.id)||uid(),title:str(v.title)||'Untitled',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:(Array.isArray(v.tags)?v.tags:[]).filter(t=>str(t)),added:+v.added||Date.now()}));
+  const videos=(Array.isArray(d?.videos)?d.videos:[]).filter(v=>v&&web(v.url)).map(vid);
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.id==='later'?'Watch later':l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Watch later',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,doors:arr(d?.doors).filter(x=>/^\d{4}-\d\d-\d\d$/.test(str(x?.d))&&x.v&&web(x.v.url)).map(x=>({d:x.d,v:vid(x.v)})).slice(-62),hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -278,7 +289,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=33;
+const VERSION=34;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -383,6 +394,24 @@ let bonus=null;
 const tagPool=n=>db.cfg.tags.filter(t=>!db.cfg.live.groups.includes(t)&&!blocked(t)&&!blocked(label(t))).sort(()=>Math.random()-.5).slice(0,n);
 async function findFor(t){const tags=[db.scope.v==='alles'?null:any(db.cfg.live.groups),t].filter(Boolean);
   for(const p of[1+Math.floor(Math.random()*3),1])try{const x=(await search('',new Set(tags),any(ORDERS)[0],p,'')).items;if(x.length)return any(x)}catch{}return null}
+// Türchen des Tages: ein Überraschungsvideo pro Kalendertag. Erst nach erfolgreicher Suche gilt das Türchen als geöffnet.
+const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+async function surprise(){
+  const G=db.cfg.live.groups,c=clipList().map(x=>x[0]),long=async()=>{const own=favs().filter(t=>!G.includes(t)&&db.cfg.tags.includes(t)&&!blocked(t)&&!blocked(label(t))).slice(0,5),t=own.length&&Math.random()<.6?any(own):tagPool(1)[0];return await findFor(t)||await findFor(tagPool(1)[0])};
+  if(c.length&&Math.random()<.5)return any(c);return await long()||(c.length?any(c):null)}
+function doors(){
+  const now=new Date(),today=day(now),first=new Date(now.getFullYear(),now.getMonth(),1),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),msg=el('p',{role:'status',className:'wurf'}),month=today.slice(0,8),got=db.doors.filter(x=>x.d.startsWith(month));
+  const watchIt=v=>{const o=db.videos.find(x=>x.url===v.url);bonus={url:v.url,f(){dlg.querySelector('.bar')?.prepend(btn('Back to calendar',doors))}};play(o?o.id:v)};
+  const door=n=>{const id=month+String(n).padStart(2,'0'),x=got.find(x=>x.d===id),b=el('button',{type:'button',className:'tuer'},el('b',{},String(n)));
+    if(x){b.classList.add('auf');b.setAttribute('aria-label',`Door ${n}, opened`);if(!db.hidden.includes(x.v.url)){b.dataset.url=x.v.url;b.prepend(picture(x.v));b.onclick=()=>watchIt(x.v)}else b.disabled=true}
+    else if(id===today){b.classList.add('heute');b.setAttribute('aria-label',`Door ${n}, today`);b.onclick=async()=>{
+      if(day()!==today)return doors();b.disabled=true;msg.textContent='Something is moving behind the door …';b.classList.add('wackelt');const[v]=await Promise.all([surprise(),new Promise(f=>setTimeout(f,900))]);if(!dlg.open||!b.isConnected)return;b.classList.remove('wackelt');
+      if(!v){b.disabled=false;msg.textContent='The door is stuck. Check your connection and try again.';return}
+      const{clip,hit,...keep}=v;db.doors=[...db.doors.filter(x=>x.d!==today),{d:today,v:keep}].slice(-62);save();loadThumbs([keep]);b.classList.add('oeffnet');msg.textContent='Surprise!';await new Promise(f=>setTimeout(f,900));if(dlg.open&&b.isConnected)watchIt(keep)}}
+    else{b.disabled=true;b.classList.add(id<today?'zu':'spaeter');b.setAttribute('aria-label',`Door ${n}, ${id<today?'missed':'not yet'}`)}return b};
+  msg.textContent=got.some(x=>x.d===today)?'You have already opened today’s door. Come back tomorrow.':'Today’s door is waiting for you.';
+  show(el('h1',{},now.toLocaleDateString('en',{month:'long',year:'numeric'})),el('p',{},'One door a day. Missed doors stay closed.'),el('div',{className:'kalender'},...['M','T','W','T','F','S','S'].map(t=>el('small',{'aria-hidden':'true'},t)),Array.from({length:(first.getDay()+6)%7},()=>el('span')),Array.from({length:days},(_,i)=>door(i+1))),msg,el('p',{style:'text-align:center'},`${got.length} opened this month`),el('div',{className:'bar'},btn('Close',()=>dlg.close())));
+  loadThumbs(got.map(x=>x.v))}
 // Drei Würfel: was, wie lange, welches Tempo. Antippen hält einen Würfel fest.
 const LONG=[['30 seconds',30],['1 minute',60],['2 minutes',120],['3 minutes',180],['5 minutes',300],['Until the end',0]],PACE=['Slow','Medium','Fast','Slow, then faster','Stop and go','Your choice'];
 function dice(){
@@ -454,12 +483,16 @@ const views={
  special(){
   if(sw.multi){queueMicrotask(paintMulti);return[el('div',{id:'sw',role:'region','aria-label':'Several shorts at once'})]}
   if(sw.cards&&db.clips.c.length){if(sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Shorts with task cards'})]}
+  if(sw.bj){queueMicrotask(paintBJ);return[el('div',{id:'sw',role:'region','aria-label':'Blackjack'})]}
   if(sw.key){queueMicrotask(paintKey);return[el('div',{id:'sw',role:'region','aria-label':'Keyhole'})]}
   const n=db.videos.filter(isClip).length,box=(c,name,text,...b)=>el('section',{className:'spiel '+c},el('i',{'aria-hidden':'true'}),el('div',{},el('h2',{},name),el('p',{},text),el('div',{className:'bar'},...b)));
+  const deck=f=>()=>{if(sw.watch)watchEnd();sw.saved=false;if(sw.tarn!==db.ui.title)swReset();f();render()},doorOpen=db.doors.some(x=>x.d===day());
   return[el('h1',{},'Special'),
+   box('s6','Door of the day',doorOpen?'Today’s door is already open. The next one opens tomorrow.':'A surprise is hiding behind today’s door. Missed doors stay closed.',btn('Open calendar',doors,'main')),
+   box('s7','Blackjack',db.clips.c.length?'Beat the dealer. Every win uncovers a quarter of the short, every loss covers one again.':'Collect some shorts first, then you can play for them.',db.clips.c.length?btn('Play',deck(()=>{sw.bj={}}),'main'):btn('Go to Shorts',()=>go('swipe'),'main')),
    box('s1','Wheel of fortune','Spin the wheel. It stops on a random tag and plays a matching video.',btn('Open wheel',wheel,'main')),
    box('s4','Dice','Three dice decide what you watch, for how long and at what pace.',btn('Open dice',dice,'main')),
-   box('s5','Keyhole',db.clips.c.length?'The short is covered. Move the small opening with your finger to peek.':'Collect some shorts first, then you can peek at them here.',db.clips.c.length?btn('Start peeking',()=>{if(sw.watch)watchEnd();sw.saved=false;sw.key={r:1};if(sw.tarn!==db.ui.title)swReset();render()},'main'):btn('Go to Shorts',()=>go('swipe'),'main')),
+   box('s5','Keyhole',n?'A random saved short is covered. Move the small opening with your finger to peek.':'Save some shorts with the heart first, then you can peek at them here.',n?btn('Start peeking',()=>{if(sw.watch)watchEnd();sw.key={r:1};render()},'main'):btn('Go to Shorts',()=>go('swipe'),'main')),
    box('s2','Task cards',db.clips.c.length?'Watch shorts and draw a random task whenever you like.':'Collect some shorts first, then you can draw tasks while watching.',db.clips.c.length?btn('Start',()=>{if(sw.watch)watchEnd();sw.saved=false;sw.cards=true;sw.card=null;render();queueMicrotask(draw)},'main'):btn('Go to Shorts',()=>go('swipe'),'main'),btn('My cards',cardUI)),
    box('s3','Several at once',n>1?'Your saved shorts play side by side in random order.':'Save at least two shorts with the heart, then they can play side by side.',n>1?btn('2 at once',()=>multi(2),'main'):btn('Go to Shorts',()=>go('swipe'),'main'),n>3&&btn('4 at once',()=>multi(4)))]},
  bilder(){
@@ -511,8 +544,8 @@ const views={
   ...(db.ui.title?[]:[el('h2',{},'Backup'),el('p',{},'Your collection is stored only in this browser. Use a backup to move it to another device.'),el('div',{className:'bar'},btn('Save backup',backup),btn('Load backup or settings',restore))])]}
 };
 const NAV=[['entdecken','Discover'],['swipe','Shorts'],['special','Special'],['bilder','Pictures'],['start','Home'],['suche','Search'],['listen','Playlists'],['verlauf','History']];
-function render(){if(db.ui.title){sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;if(view==='special')view='entdecken'}look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
-  $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())&&(k!=='swipe'||db.cfg.live)&&(k!=='special'||db.cfg.live&&db.cfg.swipe&&!db.ui.title)).map(([k,t])=>{const b=btn(t,()=>{sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;go(k)});if(k===view)b.setAttribute('aria-current','page');return b}))}
+function render(){if(db.ui.title){sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;if(view==='special')view='entdecken'}look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
+  $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())&&(k!=='swipe'||db.cfg.live)&&(k!=='special'||db.cfg.live&&db.cfg.swipe&&!db.ui.title)).map(([k,t])=>{const b=btn(t,()=>{sw.multi=null;sw.cards=false;sw.card=null;sw.key=null;sw.bj=null;go(k)});if(k===view)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
 function look(){const u=db.ui;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1'].filter(Boolean).join(' ')}
@@ -589,7 +622,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null,bj:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -661,9 +694,9 @@ async function nextThumb(){
   for(let u;!db.ui.title&&(u=thumbQ.shift());){
     try{const q=await fetch(new URL('/v1/oembed',db.cfg.swipe.token)+'?url='+encodeURIComponent(u),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
       if(!q.ok){if(q.status!==404)thumbTried.delete(u);continue}
-      const t=(await q.json()).thumbnail_url,v=db.videos.find(v=>v.url===u);
-      if(v&&/^https:\/\//.test(t)){v.thumb=t;save();
-        if(!db.ui.title)document.querySelectorAll('.card').forEach(c=>{if(c.dataset.url===u)c.querySelector('.pic').replaceWith(picture(v))})}
+      const t=(await q.json()).thumbnail_url,v=[...db.videos,...db.doors.map(x=>x.v)].filter(v=>v.url===u);
+      if(v.length&&/^https:\/\//.test(t)){v.forEach(v=>v.thumb=t);save();
+        if(!db.ui.title)document.querySelectorAll('[data-url]').forEach(c=>{if(c.dataset.url===u)c.querySelector('.pic')?.replaceWith(picture(v[0]))})}
     }catch{thumbTried.delete(u)}}
   for(const u of thumbQ)thumbTried.delete(u);thumbQ=[];thumbRun--}
 // Gemerkte Shorts hintereinander ansehen. Der Stapel zum Entdecken wartet so lange in sw.watch.
@@ -675,8 +708,10 @@ function backToSaved(){const u=sw.items[sw.i]?.url;watchEnd();render();[...docum
 // Schlüsselloch: Der Short ist abgedeckt, der Finger verschiebt eine kleine Öffnung
 const HOLES=[['S',44],['M',70],['L',110]];
 function paintKey(){
-  const o=$('#sw'),k=sw.key;if(!o||!k)return;if(!sw.items.length)feed();const x=sw.items[sw.i];
-  if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'That’s all.':'No videos with these tags.'),btn('Start over',()=>{swReset();sw.tags.clear();paintKey()},'main'),btn('Exit',()=>{sw.key=null;render()})));return}
+  const o=$('#sw'),k=sw.key;if(!o||!k)return;
+  // Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
+  if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}
+  const x=k.list[0];if(!x){sw.key=null;render();return}
   const hole=el('i'),lid=el('div',{className:'deckel'},hole,el('p',{},'Move the opening with your finger')),clip=el('div',{className:'clip'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lid);clip.dataset.url=x.url;
   let pos=[.5,.45],s=null;const place=()=>{const R=HOLES[k.r][1];hole.style.cssText=`width:${2*R}px;height:${2*R}px;margin:-${R}px;left:${pos[0]*100}%;top:${pos[1]*100}%`};place();
   // Die Öffnung folgt der Bewegung statt unter dem Finger zu liegen, so verdeckt er nichts
@@ -684,8 +719,26 @@ function paintKey(){
   lid.onpointermove=e=>{if(!s)return;const b=lid.getBoundingClientRect(),in01=n=>Math.max(0,Math.min(1,n));pos=[in01(s.p[0]+(e.clientX-s.x)*1.25/b.width),in01(s.p[1]+(e.clientY-s.y)*1.25/b.height)];place()};
   lid.onpointerup=lid.onpointercancel=()=>{s=null};
   const size=btn('Size '+HOLES[k.r][0],()=>{k.r=(k.r+1)%HOLES.length;size.textContent='Size '+HOLES[k.r][0];place()},'klein'),open=btn('Reveal',()=>{open.textContent=clip.classList.toggle('offen')?'Cover':'Reveal'},'klein');
-  const {clip:_,...keep}=x,like=round('herz','Save',()=>{toggle(keep,like);loadThumbs([keep])},'ja');like.setAttribute('aria-pressed',String(db.videos.some(v=>v.url===x.url)));
-  o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.key=null;render()},'klein'),size,like,round('rechts','Next',()=>{const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save();sw.i++;paintKey()},'mini'),open))}
+  const like=round('herz','Save',()=>toggle(x,like),'ja');like.setAttribute('aria-pressed',String(db.videos.some(v=>v.url===x.url)));
+  o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.key=null;render()},'klein'),size,like,round('rechts','Next',()=>{k.last=x.url;k.list.shift();paintKey()},'mini'),open))}
+// Blackjack: jeder Sieg deckt ein Viertel des Shorts auf. Der Player bleibt dabei stehen, nur Karten und Abdeckung ändern sich.
+function bjValue(h){let n=0,a=0;for(const[r]of h){n+=r==='A'?11:'JQK'.includes(r)||r==='10'?10:+r;if(r==='A')a++}while(n>21&&a--)n-=10;return n}
+function bjDeck(){const d=['♠','♥','♦','♣'].flatMap(s=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'].map(r=>[r,s]));for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d}
+function paintBJ(){
+  const o=$('#sw'),g=sw.bj;if(!o||!g)return;if(!sw.items.length)feed();const x=sw.items[sw.i],exit=()=>btn('Exit',()=>{sw.bj=null;render()},'klein');
+  if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'That’s all.':'No videos with these tags.'),btn('Start over',()=>{swReset();sw.tags.clear();paintBJ()},'main'),exit()));return}
+  if(g.url!==x.url)Object.assign(g,{url:x.url,open:[],phase:'neu',me:[],you:[],text:'Win four rounds to see everything.'});
+  const lids=[0,1,2,3].map(()=>el('i')),stage=el('div',{className:'buehne'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lids),table=el('div',{className:'tisch'});
+  const{clip:_,...keep}=x,face=([r,s],i)=>el('span',{className:'bk'+('♥♦'.includes(s)?' rot':''),style:`--i:${i}`},r+s),hand=(name,h,hide)=>el('div',{className:'hand'},el('small',{},name+(h.length?' · '+(hide?bjValue(h.slice(0,1)):bjValue(h)):'')),el('div',{},h.map((c,i)=>hide&&i===1?el('span',{className:'bk zu',style:`--i:${i}`},'?'):face(c,i))));
+  const end=(n,text)=>{g.phase='ende';for(let k=0;k<Math.abs(n);k++){if(n>0){const c=[0,1,2,3].filter(i=>!g.open.includes(i));if(c.length)g.open.push(any(c))}else g.open.pop()}g.text=text;paint()};
+  const dealer=()=>{while(bjValue(g.you)<17)g.you.push(g.deck.pop());const a=bjValue(g.me),b=bjValue(g.you);b>21?end(1,'Dealer is over 21. You win!'):a>b?end(1,'You win!'):a<b?end(-1,'Dealer wins.'):end(0,'Tie. Nothing changes.')};
+  const deal=()=>{g.deck=bjDeck();g.me=[g.deck.pop(),g.deck.pop()];g.you=[g.deck.pop(),g.deck.pop()];g.phase='spiel';g.text='Hit or stand?';const a=bjValue(g.me)===21,b=bjValue(g.you)===21;if(a&&b)return end(0,'Both have Blackjack. Tie.');if(a)return end(2,'Blackjack! Two quarters at once.');if(b)return end(-1,'Dealer has Blackjack.');paint()};
+  const hit=()=>{g.me.push(g.deck.pop());const n=bjValue(g.me);n>21?end(-1,'Over 21. Dealer wins.'):n===21?dealer():paint()};
+  const next=()=>{const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save();sw.i++;paintBJ()};
+  const paint=()=>{lids.forEach((l,i)=>l.classList.toggle('frei',g.open.includes(i)));const all=g.open.length===4,on=db.videos.some(v=>v.url===x.url),like=round('herz','Save',()=>{toggle(keep,like);loadThumbs([keep])},'ja');like.setAttribute('aria-pressed',String(on));
+    table.replaceChildren(hand('Dealer',g.you,g.phase==='spiel'),hand('You',g.me),el('p',{role:'status'},g.text,el('b',{},` ${g.open.length}/4`)),
+      el('div',{className:'acts'},exit(),...(g.phase==='spiel'?[btn('Hit',hit,'main'),btn('Stand',dealer)]:all?[like,btn('Next short',next,'main')]:[btn(g.phase==='neu'?'Deal':'Next round',deal,'main'),btn('Skip short',next,'klein')])))};
+  o.replaceChildren(stage,table);paint()}
 // Zwei oder vier gemerkte Shorts zugleich. Jedes Feld lässt sich einzeln weiterschalten.
 function multi(n){const all=newest().filter(isClip).sort(()=>Math.random()-.5);sw.multi={all,at:all.slice(0,n).map((_,i)=>i),next:n%all.length};render()}
 function multiNext(k){const m=sw.multi;if(m.all.length<=m.at.length)return false;while(m.at.includes(m.next))m.next=(m.next+1)%m.all.length;m.at[k]=m.next;m.next=(m.next+1)%m.all.length;return true}
