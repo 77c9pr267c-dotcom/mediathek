@@ -81,10 +81,10 @@ a{color:var(--hi)}
 .tools{display:flex;gap:8px}#opt{padding:0;width:44px;display:grid;place-items:center}
 .s1 .pic img:not(.fake),.s1 .pics img:not(.fake){filter:blur(7px);transform:scale(1.12)}
 .s2 .pic img:not(.fake),.s2 .pics img:not(.fake){filter:blur(24px);transform:scale(1.4)}
-.b1 .player,.b1 .full:not(.fake){filter:blur(9px);clip-path:inset(0)}
-.b2 .player,.b2 .full:not(.fake){filter:blur(28px);clip-path:inset(0)}
+.b1 .player:not(.fake),.b1 .full:not(.fake){filter:blur(9px);clip-path:inset(0)}
+.b2 .player:not(.fake),.b2 .full:not(.fake){filter:blur(28px);clip-path:inset(0)}
 .show .player,.show .full{filter:none!important}
-.real,.show .fake,.peek .fake{display:none!important}.show .real,.peek .real{display:inline!important}.show img.real,.peek img.real,.show video.real,.peek video.real{display:block!important}
+.real,.show .fake,.peek .fake{display:none!important}.show .real,.peek .real{display:inline!important}.show img.real,.peek img.real,.show video.real,.peek video.real,.show iframe.real,.peek iframe.real{display:block!important}
 </style>
 </head>
 <body>
@@ -208,7 +208,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=21;
+const VERSION=22;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -358,7 +358,7 @@ const views={
   sel.value=len;paint();
   return[el('h1',{},'Suche'),field,chips,sel,out,...(db.cfg.sites.length?[el('h2',{},'Im Web suchen'),el('p',{},'Öffnet die Suche mit deinem Begriff und den gewählten Tags in einem neuen Tab.'),web]:[])]},
  optionen(){return[el('h1',{},'Einstellungen'),...level('Vorschaubilder zensieren','small'),...level('Große Bilder und Videos zensieren','big'),el('p',{},'Beim Ansehen kannst du mit „Aufdecken“ kurz alles zeigen. Im Vollbild des iPhones wirkt die Zensur nicht.'),
-  el('h2',{},'Tarnung'),el('label',{className:'check'},el('input',{type:'checkbox',checked:db.ui.title,onchange(){db.ui.title=this.checked;save();look()}}),'Als Streaming-App tarnen'),el('p',{},'Zeigt erfundene Titel, Genres und Namen. Tipp oben links auf „Mediathek“, um kurz die echten Namen zu sehen. Statt der Vorschaubilder erscheinen gezeichnete Filmcover. Große Bilder zeigst du mit „Aufdecken“.'),
+  el('h2',{},'Tarnung'),el('label',{className:'check'},el('input',{type:'checkbox',checked:db.ui.title,onchange(){db.ui.title=this.checked;save();look()}}),'Als Streaming-App tarnen'),el('p',{},'Zeigt erfundene Titel, Genres und Namen. Tipp oben links auf „Mediathek“, um kurz die echten Namen zu sehen. Statt der Vorschaubilder erscheinen gezeichnete Filmcover. Große Bilder und Videos zeigst du mit „Aufdecken“.'),
   el('h2',{},'Gesperrte Wörter'),blockUI(),el('p',{},`Version ${VERSION}`)]},
  listen(){return[el('h1',{},'Playlists'),btn('Neue Playlist',()=>{const n=prompt('Name der Playlist')?.trim();if(n){db.lists.push({id:uid(),name:n,ids:[]});save();render()}}),
   ...db.lists.flatMap(l=>[el('h2',{},`${l.name} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Noch leer. Öffne ein Video und setze hier einen Haken.'),l.id!=='later'&&el('div',{className:'bar'},btn('Playlist löschen',()=>{if(confirm(`Playlist „${l.name}“ löschen? Die Videos bleiben erhalten.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
@@ -375,7 +375,13 @@ function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
 let peek=false;
 function look(){const u=db.ui;if(!u.title)peek=false;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1',peek&&'peek'].filter(Boolean).join(' ')}
-const reveal=()=>(db.ui.big||db.ui.title)&&btn('Aufdecken',function(){this.textContent=dlg.classList.toggle('show')?'Zensieren':'Aufdecken'});
+const revealed=()=>peek||dlg.classList.contains('show');
+const reveal=()=>(db.ui.big||db.ui.title)&&btn(peek?'Zensieren':'Aufdecken',function(){if(revealed()){peek=false;dlg.classList.remove('show')}else dlg.classList.add('show');look();sync();this.textContent=revealed()?'Zensieren':'Aufdecken'});
+// Getarnte Videos erst beim Aufdecken laden und beim Tarnen stoppen. Neues Element statt neuer Adresse, damit kein Verlaufseintrag entsteht.
+function sync(){
+  const v=dlg.querySelector('video.real');if(v&&!revealed())v.pause();
+  const f=dlg.querySelector('iframe[data-src]');if(!f)return;const on=revealed();if(on===f.hasAttribute('src'))return;
+  const c=f.cloneNode();on?c.setAttribute('src',f.dataset.src):c.removeAttribute('src');f.replaceWith(c)}
 function level(name,k){const box=el('div',{className:'seg',role:'group','aria-label':name});
   box.append(...['Aus','Leicht','Stark'].map((t,i)=>el('button',{type:'button','aria-pressed':String(db.ui[k]===i),onclick(){db.ui[k]=i;save();look();[...box.children].forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))}},t)));return[el('h2',{},name),box]}
 function show(...kids){dlg.classList.remove('show');dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
@@ -383,13 +389,13 @@ dlg.addEventListener('close',()=>{if(dlg.open)return;dlg.replaceChildren();rende
 
 function play(id){const v=typeof id==='string'?find(id):id,own=db.videos.includes(v);id=v.id;
   if(own)db.history=[{id,at:Date.now()},...db.history.filter(h=>h.id!==id)].slice(0,200);if(own)save();
-  const more=el('div'),frame=v.embed&&el('iframe',{className:'player',src:v.embed,title:'Video',allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
-  show(frame,el('h1',{},...duo(v.title,fake(v).t)),el('p',{},...duo([v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', '),fake(v).g)),
+  const more=el('div'),tarn=db.ui.title,frame=v.embed&&el('iframe',{className:'player'+(tarn?' real':''),[tarn?'data-src':'src']:v.embed,title:'Video',allow:'fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
+  show(frame,frame&&art(v,'player'),el('h1',{},...duo(v.title,fake(v).t)),el('p',{},...duo([v.people,...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(', '),fake(v).g)),
    el('p',{},frame?'Bleibt der Player leer, öffne das Video auf der Seite.':'Für diesen Link gibt es keinen eingebetteten Player.'),
    v.hit&&el('p',{},...duo(`Vom Filter erkannt an: „${v.hit}“`,'')),
    el('div',{className:'bar'},btn('Auf der Seite öffnen',()=>window.open(v.url,'_blank','noopener'),frame?'':'main'),reveal(),own?btn('Bearbeiten',()=>edit(v)):btn('In Sammlung speichern',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),!own&&btn('Nicht mehr zeigen',()=>hide(v)),btn('Schließen',()=>dlg.close())),
    own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)),more);
-  similar(v,more)}
+  sync();similar(v,more)}
 
 function edit(v){
   const inp=(name,value,ph,more={})=>el('input',{name,value,placeholder:ph,autocomplete:'off',...more});
@@ -527,7 +533,9 @@ function restore(){el('input',{type:'file',accept:'.json,application/json',async
   if(!d.videos){db.cfg=cleanCfg(d.cfg);save();if(db.cfg.live)view='entdecken';render();alert('Einstellungen geladen.');return}
   if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(`${d.videos.length} Videos laden? Deine jetzige Sammlung wird ersetzt.`)){db=d;save();render()}}}).click()}
 $('#add').onclick=()=>edit();$('#opt').onclick=()=>go('optionen');$('#logo').onclick=()=>{if(db.ui.title){peek=!peek;look()}else go(db.cfg.live?'entdecken':'start')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&peek){peek=false;look()}});if(db.cfg.live)view='entdecken';render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||!db.ui.title||!revealed())return;peek=false;dlg.classList.remove('show');look();sync();
+  for(const b of dlg.querySelectorAll('button'))if(b.textContent==='Zensieren')b.textContent='Aufdecken'});
+if(db.cfg.live)view='entdecken';render();
 // Neue Version holen, statt auf den Zwischenspeicher zu warten. ?v= verhindert eine Endlosschleife.
 async function update(){
   if(!/^https?:$/.test(location.protocol)||dlg.open)return;
