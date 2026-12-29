@@ -114,8 +114,13 @@ $('#folder').hidden=!('webkitdirectory'in HTMLInputElement.prototype&&matchMedia
 function show(...kids){dlg.replaceChildren(...kids.filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 function free(){if(objUrl)URL.revokeObjectURL(objUrl);objUrl=''}
 dlg.onclose=()=>{dlg.replaceChildren();free()};
-const player=(kind,src,note)=>el(kind==='audio'?'audio':'video',{className:'player',controls:true,autoplay:true,playsInline:true,src,onerror(){note.className='err';
+const player=(kind,src,note)=>el(kind==='audio'?'audio':'video',{className:'player',controls:true,autoplay:true,playsInline:true,'x-webkit-airplay':'allow',src,onerror(){note.className='err';
   note.textContent='Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall.'}});
+// AirPlay gibt die Adresse an den Fernseher weiter, er spielt dann selbst. Das geht nur mit Links, nicht mit Dateien aus dem Browser.
+const tvBtn=p=>p?.webkitShowPlaybackTargetPicker&&btn('Auf Fernseher abspielen',()=>p.webkitShowPlaybackTargetPicker(),'main');
+// Dateien an Fotos, VLC und andere Apps weitergeben, die sie per AirPlay abspielen können
+function shareBtn(f,m,note){const x=new File([f],m.name,{type:f.type||{video:'video/mp4',audio:'audio/mpeg',image:'image/jpeg'}[m.kind]});
+  return navigator.canShare?.({files:[x]})&&btn('Teilen',async()=>{try{await navigator.share({files:[x],title:m.name})}catch(e){if(e.name!=='AbortError'){note.className='err';note.textContent='Teilen hat nicht geklappt.'}}})}
 const savePos=(m,t)=>{m.pos=t;if(!m.file)tx('readwrite',a=>{if(list.includes(m))a.put(m)}).catch(()=>{})};
 async function playFile(m){
   let f=m.file;if(!f)try{f=await tx('readonly',(a,b)=>b.get(m.id))}catch{}
@@ -126,7 +131,7 @@ async function playFile(m){
     p.onloadedmetadata=()=>{if(m.pos>5&&m.pos<p.duration-10)p.currentTime=m.pos};
     p.ontimeupdate=()=>{if(Math.abs(p.currentTime-last)>5)savePos(m,last=p.currentTime)};
     p.onended=()=>{savePos(m,0);if(next&&p.isConnected&&!document.fullscreenElement&&!p.webkitDisplayingFullscreen)playFile(next)}}
-  show(p,el('h2',{},m.name),note,el('div',{className:'bar'},prev&&btn('Vorherige',()=>playFile(prev)),next&&btn('Nächste',()=>playFile(next)),
+  show(p,el('h2',{},m.name),note,el('div',{className:'bar'},prev&&btn('Vorherige',()=>playFile(prev)),next&&btn('Nächste',()=>playFile(next)),shareBtn(f,m,note),
     btn(m.file?'Aus der Liste nehmen':'Aus der App löschen',async()=>{
       if(!m.file){if(!confirm(`„${m.name}“ aus der App löschen? Das Original bleibt erhalten.`))return;
         try{await tx('readwrite',(a,b)=>{a.delete(m.id);b.delete(m.id)})}catch{note.className='err';note.textContent='Löschen hat nicht geklappt.';return}}
@@ -150,7 +155,7 @@ function paintLinks(){$('#lgrid').replaceChildren(...links.map(l=>{const p=parse
 function openLink(l){const p=parse(l.src),note=el('p',{role:'status'});
   // Ohne allow-popups kann der fremde Player keine Werbefenster öffnen
   const f=p.how==='embed'?el('iframe',{className:'player',src:p.embed,title:l.name,allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):p.how==='tab'?null:player(p.how,p.url,note);
-  show(f,el('h2',{},l.name),note,el('div',{className:'bar'},btn(p.how==='tab'?'Seite öffnen':'Im Browser öffnen',()=>open(p.url,'_blank','noopener'),f?'':'main'),
+  show(f,el('h2',{},l.name),note,el('div',{className:'bar'},tvBtn(f),btn(p.how==='tab'?'Seite öffnen':'Im Browser öffnen',()=>open(p.url,'_blank','noopener'),f?'':'main'),
     btn('Umbenennen',()=>{const n=prompt('Name',l.name)?.trim();if(n){l.name=n;keepLinks();paintLinks();dlg.querySelector('h2').textContent=n}}),
     btn('Entfernen',()=>{links=links.filter(x=>x!==l);keepLinks();paintLinks();dlg.close()}),btn('Schließen',()=>dlg.close())))}
 $('#add').onsubmit=e=>{e.preventDefault();const src=$('#link').value.trim(),p=parse(src);$('#lerr').textContent='';
