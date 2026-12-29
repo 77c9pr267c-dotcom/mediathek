@@ -87,13 +87,13 @@ a{color:var(--hi)}
 .t1 #add{display:none}
 #sw{position:fixed;inset:0 0 calc(57px + env(safe-area-inset-bottom));z-index:6;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #sw .clip{position:absolute;inset:0;will-change:transform}#sw .clip.fly{transition:transform .22s ease-in}#sw .clip.back{transition:transform .18s ease-out}
-#sw .clip>video,#sw .clip>img,#sw .clip>iframe{border:0;width:100%;height:100%;object-fit:contain;background:#000;display:block;pointer-events:none;-webkit-touch-callout:none}
-#sw .clip>img{object-fit:cover}
-.b1 #sw video,.b1 #sw iframe{filter:blur(12px)}.b2 #sw video,.b2 #sw iframe{filter:blur(36px)}
+#sw .clip>iframe,#sw .clip>img{border:0;width:100%;height:calc(100% - 72px);background:#000;display:block}
+#sw .clip>img{object-fit:cover;height:100%}#sw .grab{position:absolute;inset:0 0 142px;touch-action:none}.t1 #sw .grab{bottom:72px}
+.b1 #sw iframe{filter:blur(12px)}.b2 #sw iframe{filter:blur(36px)}
 #sw .mark{position:absolute;top:18%;padding:6px 16px;border:4px solid;border-radius:10px;font-size:28px;font-weight:800;opacity:0;background:#0006}
 #sw .yes{left:24px;color:#5be08a;transform:rotate(-12deg)}#sw .no{right:24px;color:#ff6b72;transform:rotate(12deg)}
-#sw .acts{position:absolute;left:0;right:0;bottom:16px;display:flex;justify-content:center;gap:12px}
-#sw .acts button,#sw .top button{background:#1b1b1dcc;border-color:#ffffff30;border-radius:99px;min-width:88px}
+#sw .acts{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px}
+#sw .acts button,#sw .top button{background:#1b1b1dcc;border-color:#ffffff30;border-radius:99px;min-width:0;padding-inline:15px}
 #sw .acts button[aria-pressed=true]{background:var(--acc)}
 #sw .top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between}
 #sw .info{position:absolute;left:16px;right:16px;bottom:76px;margin:0;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none;font-weight:600}
@@ -125,15 +125,17 @@ function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
   terms:Object.fromEntries(Object.entries(c?.terms||{}).filter(([,v])=>str(v))),
   live:/^https:\/\//.test(c?.live?.url)?{url:c.live.url,base:str(c.live.base),groups:arr(c.live.groups).filter(t=>str(t)),...Object.fromEntries(['must'].map(k=>{try{new RegExp(c.live[k]);return[k,str(c.live[k])]}catch{return[k,'']}}))}:null,
   sites:arr(c?.sites).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1],x[2]?.tags?{tags:true,terms:Object.fromEntries(Object.entries(x[2].terms||{}).filter(([,v])=>str(v)))}:null]),
-  swipe:['token','search','page','embed'].every(k=>/^https:\/\//.test(c?.swipe?.[k]))?{name:str(c.swipe.name),token:c.swipe.token,search:c.swipe.search,page:c.swipe.page,embed:c.swipe.embed,terms:Object.fromEntries(Object.entries(c.swipe.terms||{}).filter(([,v])=>str(v)))}:null,
+  swipe:['token','search','page','embed'].every(k=>/^https:\/\//.test(c?.swipe?.[k]))?{name:str(c.swipe.name),token:c.swipe.token,search:c.swipe.search.replace('search_text=','tags='),page:c.swipe.page,embed:c.swipe.embed,terms:Object.fromEntries(Object.entries(c.swipe.terms||{}).filter(([,v])=>str(v)))}:null,
   tests:arr(c?.tests).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
+// Gesammelte Hochkant-Videos: t = Stichwörter, c = [Nummer, Stichwort-Plätze, wie oft gesehen]
+function cleanClips(d){const t=arr(d?.t).map(str);return{t,c:arr(d?.c).filter(x=>/^[\w-]{1,80}$/.test(str(x?.[0]))).map(x=>[x[0],arr(x[1]).filter(n=>Number.isInteger(n)&&t[n]),Math.max(0,+x[2]||0)])}}
 function clean(d){
   const videos=(Array.isArray(d?.videos)?d.videos:[]).filter(v=>v&&web(v.url)).map(v=>({id:str(v.id)||uid(),title:str(v.title)||'Ohne Titel',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:(Array.isArray(v.tags)?v.tags:[]).filter(t=>str(t)),added:+v.added||Date.now()}));
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Später ansehen',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
@@ -232,7 +234,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=25;
+const VERSION=26;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -355,6 +357,7 @@ const views={
   return[...row('Zuletzt gesehen',pick(db.history.map(h=>h.id)).slice(0,20)),...db.lists.flatMap(l=>row(lname(l),pick(l.ids))),...row('Neu hinzugefügt',newest().slice(0,20)),...allTags().flatMap((t,i)=>row(head(t,i),newest().filter(v=>v.tags.includes(t))))]},
  swipe(){
   if(!db.ui.title&&!db.cfg.swipe)return[el('h1',{},'Swipe'),el('p',{},'Für die Hochkant-Videos brauchst du einmal die neue Einstellungsdatei. Deine Sammlung bleibt erhalten.'),btn('Einstellungen laden',restore,'main')];
+  if(!db.ui.title&&!db.clips.c.length)return[el('h1',{},'Swipe'),el('p',{},`${db.cfg.swipe.name} gibt seine Suche nur auf der eigenen Seite frei. Deshalb holst du die Videos mit einem Lesezeichen, wie bei deinen Favoriten.`),...clipUI()];
   if(sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos zum Wischen'})]},
  bilder(){
   const src=source();
@@ -482,81 +485,88 @@ async function askPosts(src,auth,tags,page,limit){
       let d=[];if(t)try{d=JSON.parse(t)}catch{throw Error('Antwort nicht lesbar: '+t.replace(/<[^>]*>/g,' ').trim().slice(0,80))}
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'Der Schlüssel wird nicht angenommen.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
-const sw={items:[],i:0,page:0,tags:new Set(),busy:false,end:false,err:'',sound:false,bad:0,frame:false,tarn:null,pass:null};let sseq=0;
-function swReset(){sseq++;Object.assign(sw,{items:[],i:0,page:0,busy:false,end:false,err:'',bad:0,tarn:db.ui.title})}
-// Gastzugang holen und eine Ergebnisseite laden. Läuft der Zugang ab, einmal erneuern.
-async function askClips(term,page){
-  const c=db.cfg.swipe,opt=h=>({referrerPolicy:'no-referrer',headers:h,signal:AbortSignal.timeout(20000)});
-  for(let again=0;;again++){
-    sw.pass??=(async()=>{const x=await fetch(c.token,opt({}));if(!x.ok)throw Error('Zugang: Antwort '+x.status);const t=str((await x.json()).token);if(!t)throw Error('Zugang: keine Antwort');return t})();
-    const pass=sw.pass;let t;try{t=await pass}catch(e){sw.pass=null;throw e}
-    const x=await fetch(c.search.replace('{q}',encodeURIComponent(term)).replace('{page}',page),opt({Authorization:'Bearer '+t}));
-    if(x.status===401&&!again){if(sw.pass===pass)sw.pass=null;continue}if(!x.ok)throw Error('Suche: Antwort '+x.status);return x.json()}}
-// Prüfen und aufbereiten: nur Hochkant, Kategorie muss passen, Schutzfilter und Sperrwörter gelten
-function clipItem(x,must){
-  const c=db.cfg.swipe,id=str(x?.id),tags=arr(x?.tags).filter(t=>str(t)),plain=tags.join(' , '),full=web(x?.urls?.hd)||web(x?.urls?.sd);
-  if(!/^[\w-]+$/.test(id)||!full||!tags.length||!(+x.height>+x.width))return null;
-  if(tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(plain)||/\bteen/i.test(plain)||blocked(plain)||must&&!must.test(plain))return null;
-  const low=plain.toLowerCase();
-  return{id:uid(),url:c.page.replace('{id}',id),embed:c.embed.replace('{id}',id),full,thumb:web(x.urls.poster)||web(x.urls.thumbnail),title:tags.slice(0,4).join(', '),people:str(x.userName),mins:Math.max(1,Math.round((+x.duration||0)/60)),tags:db.cfg.tags.filter(t=>low.includes((c.terms[t]||word(t)).toLowerCase())),added:Date.now()}}
-async function feed(){
-  if(sw.busy||sw.end)return;
+// Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
+const sw={items:[],i:0,tags:new Set(),tarn:null};
+function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
+const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
+// Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
+function clipItem([id,ix]){
+  const c=db.cfg.swipe,tags=ix.map(n=>db.clips.t[n]).filter(Boolean),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
+  if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(plain)||/\bteen/i.test(plain)||blocked(plain)||must&&!new RegExp(must,'i').test(plain))return null;
+  return{clip:id,id:uid(),url:c.page.replace('{id}',id),embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:1,tags:db.cfg.tags.filter(t=>low.includes(clipTerm(t))),added:Date.now()}}
+const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
+// Ungesehene zuerst, sonst zufällig
+function feed(){
   if(db.ui.title){for(let k=0;k<20;k++)sw.items.push({url:'t'+Math.random()});return}
-  const c=db.cfg.swipe,n=++sseq;if(!c)return;sw.busy=true;sw.err='';
-  const x=split('v',sw.tags),must=filter('v',sw.tags),low=t=>c.terms[t]||word(t),rest=x.rest.map(low),qs=(x.heads.length?x.heads.map(low):rest.length?['']:[db.cfg.live?.base||'']).map(h=>[h,...rest].filter(Boolean).join(' '));
-  try{for(let tries=0;tries<4;tries++){
-      const page=sw.page+1,done=await Promise.allSettled(qs.map(q=>askClips(q,page)));if(n!==sseq)return;
-      const good=done.filter(d=>d.status==='fulfilled').map(d=>d.value);if(!good.length)throw done[0].reason;
-      const seen=new Set([...sw.items,...db.videos].map(y=>y.url).concat(db.hidden)),add=[];
-      for(const y of good.flatMap(d=>arr(d?.gifs))){const it=clipItem(y,must);if(it&&!seen.has(it.url)){seen.add(it.url);add.push(it)}}
-      for(let k=add.length-1;k>0;k--){const m=Math.floor(Math.random()*(k+1));[add[k],add[m]]=[add[m],add[k]]}
-      sw.items.push(...add);sw.page=page;
-      if(good.every(d=>!arr(d?.gifs).length||page>=(+d.pages||1))){sw.end=true;break}
-      if(sw.items.length-sw.i>=6)break}}
-  catch(e){if(n!==sseq)return;sw.err=e instanceof TypeError?`${c.name} lässt den Zugriff aus der App nicht zu oder ist nicht erreichbar.`:e?.name==='TimeoutError'?`${c.name} antwortet nicht.`:`${c.name}: ${e?.message||e}`}
-  sw.busy=false;if(view==='swipe')paintSw()}
+  sw.items=clipList().filter(([x])=>[...sw.tags].every(t=>x.tags.includes(t))).map(([x,seen])=>[x,seen+Math.random()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
+// Läuft als Lesezeichen auf der Videoseite. Nur geprüfte Konten und nur Hochkant.
+async function collectClips(o){
+  if(location.host.replace(/^www\./,'')!==o.host){alert('Öffne zuerst '+o.host+' und tippe dann das Lesezeichen an.');return}
+  const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#111;color:#fff;font:18px system-ui;padding:80px 20px;text-align:center';b.textContent='Videos werden gesucht …';document.body.append(b);
+  const wait=n=>new Promise(f=>setTimeout(f,n)),T=[],C=[],seen=new Set();let tok='',err='';
+  const page=async(q,p)=>{for(let n=0;n<20;n++){
+    if(!tok)tok=(await(await fetch(o.token)).json()).token;
+    const r=await fetch(o.search.replace('{q}',encodeURIComponent(q)).replace('{page}',p),{headers:{Authorization:'Bearer '+tok}});
+    if(r.status===401){tok='';await wait(300);continue}if(!r.ok)throw Error('Antwort '+r.status);return r.json()}throw Error('Zugang abgelehnt')};
+  for(const q of o.qs)try{let max=1;const d=Math.floor(Math.random()*60);
+    for(let k=1;k<=16;k++){const p=k<=6?k:k+d;if(p>max&&k>1)continue;
+      const x=await page(q,p);max=+x.pages||1;
+      for(const g of x.gifs||[]){if(!/^[\w-]+$/.test(g.id)||seen.has(g.id)||!g.verified||!(g.height>g.width)||!(g.tags||[]).length)continue;seen.add(g.id);
+        C.push([g.id,g.tags.map(t=>{let i=T.indexOf(t);if(i<0)i=T.push(t)-1;return i})])}
+      b.textContent=C.length+' Videos gefunden …';await wait(250)}}catch(e){err=' (teilweise abgebrochen: '+e.message+')'}
+  b.textContent=C.length+' Videos gefunden'+err;b.id='clips-fertig';if(!C.length)return;
+  const t=document.createElement('textarea');t.value='clips:'+JSON.stringify({t:T,c:C});t.readOnly=true;t.style.cssText='display:block;width:100%;height:90px;margin:20px 0;font-size:16px;color:#111;background:#fff';
+  const c=document.createElement('button');c.textContent='Kopieren';c.style.cssText='font-size:20px;padding:14px 28px;background:#fff;color:#111;border:0;border-radius:8px';
+  c.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}c.textContent='Kopiert. Jetzt zurück zur App.'};b.append(t,c)}
+function clipMark(){const c=db.cfg.swipe;return'javascript:'+encodeURIComponent('('+collectClips.toString()+')('+JSON.stringify({host:new URL(c.page).host.replace(/^www\./,''),token:c.token,search:c.search,qs:(db.cfg.live?.groups||[]).map(t=>c.terms[t]||word(t))})+')')}
+// Neue Nummern zu den vorhandenen dazu, höchstens 6000
+function addClips(text){
+  const m=text.match(/clips:(\{[\s\S]*\})/);if(!m)return-1;let d;try{d=cleanClips(JSON.parse(m[1]))}catch{return-1}
+  const at=new Map(db.clips.t.map((t,i)=>[t,i])),have=new Set(db.clips.c.map(c=>c[0]));let n=0;
+  for(const[id,ix]of d.c){if(have.has(id))continue;have.add(id);
+    const c=[id,ix.map(i=>{const t=d.t[i];if(!at.has(t))at.set(t,db.clips.t.push(t)-1);return at.get(t)}),0];if(clipItem(c)){db.clips.c.push(c);n++}}
+  db.clips.c=db.clips.c.slice(-6000);save();return n}
+function clipUI(){
+  const c=db.cfg.swipe,err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:3,placeholder:'clips:…','aria-label':'Videos einfügen',style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px'});
+  const take=()=>{const n=addClips(f.value);if(n<0){err.textContent='Darin sind keine Videos. Der Text muss mit clips: beginnen.';return}if(!n){err.textContent='Diese Videos hast du schon.';return}swReset();sw.tags.clear();if(dlg.open)dlg.close();else render()};
+  const copy=btn('Lesezeichen-Code kopieren',async()=>{try{await navigator.clipboard.writeText(clipMark());copy.textContent='Kopiert'}catch{prompt('Code kopieren:',clipMark())}},db.clips.c.length?'':'main');
+  return[el('h2',{},'Einmalig einrichten'),el('ol',{},...['Hier den Code kopieren.','In Safari eine beliebige Seite als Lesezeichen sichern, zum Beispiel mit dem Namen „Clips holen“.','Lesezeichen öffnen, „Bearbeiten“ antippen, den Eintrag öffnen und die Adresse durch den Code ersetzen.'].map(t=>el('li',{},t))),copy,
+    el('h2',{},'Videos holen'),el('ol',{},...[`In Safari ${new URL(c.page).host} öffnen und das Lesezeichen „Clips holen“ antippen.`,'Etwa 30 Sekunden warten, dann „Kopieren“ drücken.','Hier einfügen und „Übernehmen“ antippen.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Übernehmen',take,'main'))]}
 function swClip(x){
-  const box=el('div',{className:'clip'});box.dataset.url=x.url;
-  if(db.ui.title)box.append(el('img',{src:cover(x,360,640,false),alt:'',draggable:false}));
-  else if(sw.frame)box.append(el('iframe',{src:x.embed,allow:'autoplay',referrerPolicy:'no-referrer',title:x.title}));
-  else{const v=el('video',{src:x.full,loop:true,muted:true,playsInline:true,preload:'auto',poster:x.thumb});v.setAttribute('playsinline','');v.setAttribute('muted','');
-    v.addEventListener('error',()=>{if(sw.items[sw.i]?.url!==x.url){sw.items=sw.items.filter((y,k)=>k<=sw.i||y.url!==x.url);return}if(++sw.bad>=3){sw.frame=true;$('#sw')?.replaceChildren();paintSw();return}sw.items.splice(sw.i,1);paintSw()});box.append(v)}
+  const box=el('div',{className:'clip'});
+  box.append(db.ui.title?el('img',{src:cover(x,360,640,false),alt:'',draggable:false}):el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),el('div',{className:'grab'}));
   return box}
 function paintSw(){
-  const o=$('#sw');if(!o)return;const x=sw.items[sw.i];
-  if(!x){o.querySelectorAll('video').forEach(v=>v.pause());
-    if(!sw.err&&!sw.end){o.replaceChildren(el('div',{className:'msg',role:'status'},'Videos werden geladen …'));feed();if(sw.items[sw.i])paintSw();return}
-    o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.err||'Das war alles. Wähle andere Tags oder fang von vorne an.'),btn(sw.err?'Erneut versuchen':'Von vorne',()=>{swReset();paintSw()},'main'),btn('Tags wählen',swFilter)));return}
-  if(sw.items.length-sw.i<6)feed();
-  // Schon vorgeladenes nächstes Video weiterverwenden
-  const old=[...o.querySelectorAll('.clip')],take=y=>{const c=old.find(c=>c.dataset.url===y.url)||swClip(y);c.className='clip';c.style.transform='';c.querySelectorAll('.mark').forEach(m=>m.remove());return c},next=!sw.frame&&sw.items[sw.i+1],cur=take(x),nx=next?take(next):null;cur.classList.add('cur');
-  old.filter(c=>c!==cur&&c!==nx).forEach(c=>c.querySelector('video')?.pause());
+  const o=$('#sw');if(!o)return;if(!sw.items[sw.i]&&(!sw.items.length||db.ui.title))feed();const x=sw.items[sw.i];
+  if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'Das war alles.':'Keine Videos mit diesen Tags.'),btn('Von vorne',()=>{swReset();sw.tags.clear();paintSw()},'main'),btn('Tags und neue Videos',swFilter)));return}
+  const cur=swClip(x);cur.classList.add('cur');
   cur.append(el('span',{className:'mark yes','aria-hidden':'true'},'Merken'),el('span',{className:'mark no','aria-hidden':'true'},'Weg'));
-  const liked=()=>db.videos.some(y=>y.url===x.url),sound=btn(sw.sound?'Ton aus':'Ton an',()=>{sw.sound=!sw.sound;if(v)v.muted=!sw.sound;sound.textContent=sw.sound?'Ton aus':'Ton an'}),like=btn('Merken',()=>swGo('right'));like.setAttribute('aria-pressed',String(liked()));
-  const v=cur.querySelector('video');nx?.querySelector('video')?.pause();
-  o.replaceChildren(...[nx,cur,el('div',{className:'top'},btn('Tags',swFilter),db.ui.title||sw.frame?null:sound),db.ui.title&&el('p',{className:'info'},fake(x).t+' · '+fake(x).g),el('div',{className:'acts'},btn('Zurück',()=>swGo('down')),btn('Weg',()=>swGo('left')),like)].filter(Boolean));
-  if(v){v.muted=!sw.sound;v.play().then(()=>{sw.bad=0}).catch(()=>{if(sw.sound&&v.isConnected){v.muted=true;v.play().catch(()=>{})}})}
-  drag(cur,v)}
+  const like=btn('Merken',()=>swGo('right'));like.setAttribute('aria-pressed',String(db.videos.some(y=>y.url===x.url)));
+  o.replaceChildren(...[cur,db.ui.title&&el('p',{className:'info'},fake(x).t+' · '+fake(x).g),el('div',{className:'acts'},btn('Zurück',()=>swGo('down')),btn('Weg',()=>swGo('left')),like,btn('Tags',swFilter))].filter(Boolean));
+  drag(cur)}
 function swGo(d){
   const x=sw.items[sw.i],c=$('#sw .cur');if(!x||!c||c.classList.contains('fly'))return;
   if(d==='down'&&sw.i===0){c.classList.add('back');c.style.transform='';return}
   if(!db.ui.title){
-    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{full,...keep}=x;db.videos.push(keep)}save()}
-    if(d==='left'){if(!db.hidden.includes(x.url))db.hidden.push(x.url);save()}}
+    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,...keep}=x;db.videos.push(keep)}}
+    if(d==='left'){if(!db.hidden.includes(x.url))db.hidden.push(x.url)}
+    if(d!=='down'){const c=db.clips.c.find(c=>c[0]===x.clip);if(c)c[2]++;save()}}
   c.classList.remove('back');c.classList.add('fly');c.style.transform=d==='right'?'translateX(120%) rotate(14deg)':d==='left'?'translateX(-120%) rotate(-14deg)':d==='up'?'translateY(-105%)':'translateY(105%)';
-  const n=sseq;setTimeout(()=>{if(n!==sseq&&!sw.items.includes(x))return;sw.i+=d==='down'?-1:1;if(view==='swipe')paintSw()},230)}
-function drag(c,v){
-  let s=null;const yes=c.querySelector('.yes'),no=c.querySelector('.no');
-  c.onpointerdown=e=>{if(c.classList.contains('fly'))return;s={x:e.clientX,y:e.clientY,t:Date.now()};c.setPointerCapture(e.pointerId);c.classList.remove('back')};
-  c.onpointermove=e=>{if(!s)return;const a=e.clientX-s.x,b=e.clientY-s.y;if(Math.abs(a)>Math.abs(b)){c.style.transform=`translateX(${a}px) rotate(${a/22}deg)`;yes.style.opacity=Math.max(0,Math.min(1,a/90));no.style.opacity=Math.max(0,Math.min(1,-a/90))}else{c.style.transform=`translateY(${b}px)`;yes.style.opacity=no.style.opacity=0}};
+  setTimeout(()=>{if(!sw.items.includes(x))return;sw.i+=d==='down'?-1:1;if(view==='swipe')paintSw()},230)}
+function drag(c){
+  const g=c.querySelector('.grab');let s=null;const yes=c.querySelector('.yes'),no=c.querySelector('.no');
+  g.onpointerdown=e=>{if(c.classList.contains('fly'))return;s={x:e.clientX,y:e.clientY,t:Date.now()};g.setPointerCapture(e.pointerId);c.classList.remove('back')};
+  g.onpointermove=e=>{if(!s)return;const a=e.clientX-s.x,b=e.clientY-s.y;if(Math.abs(a)>Math.abs(b)){c.style.transform=`translateX(${a}px) rotate(${a/22}deg)`;yes.style.opacity=Math.max(0,Math.min(1,a/90));no.style.opacity=Math.max(0,Math.min(1,-a/90))}else{c.style.transform=`translateY(${b}px)`;yes.style.opacity=no.style.opacity=0}};
   const end=e=>{if(!s)return;const a=e.clientX-s.x,b=e.clientY-s.y,fast=Date.now()-s.t<250?45:90;s=null;yes.style.opacity=no.style.opacity=0;
-    if(e.type==='pointerup'){if(Math.hypot(a,b)<8){c.style.transform='';if(v)v.paused?v.play().catch(()=>{}):v.pause();return}
+    if(e.type==='pointerup'){if(Math.hypot(a,b)<8){c.style.transform='';g.style.pointerEvents='none';setTimeout(()=>{g.style.pointerEvents=''},2500);return}
       if(Math.abs(a)>Math.abs(b)&&Math.abs(a)>fast)return swGo(a>0?'right':'left');if(Math.abs(b)>=Math.abs(a)&&Math.abs(b)>fast)return swGo(b<0?'up':'down')}
     c.classList.add('back');c.style.transform=''};
-  c.onpointerup=end;c.onpointercancel=end}
-function swFilter(){const before=[...sw.tags].join()+db.scope.v;
-  show(el('h1',{},'Was möchtest du sehen?'),scopeUI('v',()=>{on.state=''}),el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button','aria-pressed':String(sw.tags.has(t)),onclick(){sw.tags.has(t)?sw.tags.delete(t):sw.tags.add(t);this.setAttribute('aria-pressed',String(sw.tags.has(t)))}},...tagName(t)))),
-    el('div',{className:'bar'},btn('Fertig',()=>{if([...sw.tags].join()+db.scope.v!==before)swReset();dlg.close()},'main')))}
+  g.onpointerup=end;g.onpointercancel=end}
+function swFilter(){
+  if(db.ui.title){show(el('h1',{},'Was möchtest du sehen?'),el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button'},...tagName(t)))),el('div',{className:'bar'},btn('Fertig',()=>dlg.close(),'main')));return}
+  const before=[...sw.tags].join(),n={},all=clipList();for(const[x]of all)for(const t of x.tags)n[t]=(n[t]||0)+1;
+  show(el('h1',{},'Was möchtest du sehen?'),el('p',{},all.length+' Videos geladen'),el('div',{className:'chips'},db.cfg.tags.filter(t=>n[t]||sw.tags.has(t)).map(t=>el('button',{type:'button','aria-pressed':String(sw.tags.has(t)),onclick(){sw.tags.has(t)?sw.tags.delete(t):sw.tags.add(t);this.setAttribute('aria-pressed',String(sw.tags.has(t)))}},`${t} (${n[t]||0})`))),
+    el('div',{className:'bar'},btn('Fertig',()=>{if([...sw.tags].join()!==before)swReset();dlg.close()},'main')),...clipUI())}
 // Übernommene Favoriten: nur Nummern gespeichert, Details in kleinen Gruppen nachladen
 async function fetchFavs(more){
   const src=source(),auth=key(),n=++pseq;if(!more){pix.items=[];pix.pos=0;pix.log=''}
