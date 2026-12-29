@@ -162,15 +162,19 @@ function sortDialog(){const L=loose().sort((a,b)=>title(a).localeCompare(title(b
       saveDb();p.forEach((x,i)=>{Object.assign(x,plan[i],{sid:id,name:plan[i].name});keep(x)});dlg.close();go(id)}},
     el('div',{className:'checks'},L.map(x=>el('label',{className:'check'},el('input',{type:'checkbox',onchange(){this.checked?on.add(x):on.delete(x);err.textContent='';so.paint()}}),title(x)))),
     so.box,err,el('div',{className:'bar end'},el('button',{className:'main'},'Einordnen'),btn('Abbrechen',()=>dlg.close()))))}
+// Eigenes Titelbild für Serie oder Video. Die Auswahl gilt sofort, auch ohne „Sichern“
+function coverBar(id,err){const box=el('div',{className:'cover'}),paint=()=>box.replaceChildren(...[imgs[id]&&el('img',{src:imgs[id],alt:'Aktuelles Titelbild'}),
+    btn(imgs[id]?'Anderes Titelbild':'Titelbild wählen',()=>{picker=el('input',{type:'file',accept:'image/*',async onchange(){if(!this.files[0])return;try{const b=await createImageBitmap(this.files[0]);await setImg(id,shrink(b,b.width,b.height,1000));err.textContent='';paint()}catch{err.textContent='Dieses Bild kann der Browser nicht lesen.'}}});picker.click()}),
+    imgs[id]&&btn('Entfernen',()=>{setImg(id,'');paint()})].filter(Boolean));paint();return box}
 function editDialog(it){const n=el('input',{value:it.name,placeholder:title(it),autocomplete:'off'}),sel=el('select',{},el('option',{value:''},'Keine Serie'),db.series.map(s=>el('option',{value:s.id},s.name))),s=el('input',{type:'number',min:0,max:99,value:it.s}),e=el('input',{type:'number',min:0,max:999,value:it.e}),d=el('input',{type:'checkbox',checked:it.done}),err=el('p',{className:'err',role:'alert'}),pair=el('div',{className:'pair'},field('Staffel',s),field('Folge',e));
   sel.value=seriesOf(it.sid)?it.sid:'';const upd=()=>pair.hidden=!sel.value;sel.onchange=upd;upd();
   show('Bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();Object.assign(it,{name:n.value.trim(),sid:sel.value,s:num(s.value),e:num(e.value)});if(d.checked!==it.done){it.done=d.checked;it.pos=0}keep(it);dlg.close()}},
-    field('Name',n),field('Serie',sel),pair,el('label',{className:'check'},d,'Schon gesehen'),err,
+    field('Name',n),field('Serie',sel),pair,el('label',{className:'check'},d,'Schon gesehen'),coverBar(it.id,err),err,
     el('div',{className:'bar end'},el('button',{className:'main'},'Sichern'),btn('Abbrechen',()=>dlg.close()),btn('Löschen',async()=>{if(!confirm(`„${title(it)}“ aus der App löschen?${it.src?'':' Das Original bleibt erhalten.'}`))return;
       try{await drop([it]);dlg.close()}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
 function seriesDialog(s){const n=el('input',{value:s.name,required:true,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),c=eps(s.id).length;
   show('Serie bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();if(!n.value.trim())return;s.name=n.value.trim();saveDb();dlg.close()}},field('Name',n),
-    el('div',{className:'bar'},btn(imgs[s.id]?'Anderes Titelbild wählen':'Titelbild wählen',()=>{picker=el('input',{type:'file',accept:'image/*',async onchange(){try{const b=await createImageBitmap(this.files[0]);await setImg(s.id,shrink(b,b.width,b.height,1000));dlg.close()}catch{err.textContent='Dieses Bild kann der Browser nicht lesen.'}}});picker.click()}),imgs[s.id]&&btn('Titelbild entfernen',()=>{setImg(s.id,'');dlg.close()})),err,
+    coverBar(s.id,err),err,
     el('div',{className:'bar end'},el('button',{className:'main'},'Sichern'),btn('Abbrechen',()=>dlg.close()),btn('Serie löschen',async()=>{if(!confirm(`„${s.name}“ mit ${plural(c,'Folge','Folgen')} aus der App löschen? Originaldateien bleiben erhalten.`))return;
       try{await drop(eps(s.id));setImg(s.id,'');db.series=db.series.filter(x=>x!==s);saveDb();dlg.close();go('')}catch{err.textContent='Löschen hat nicht geklappt.'}}))))}
 
