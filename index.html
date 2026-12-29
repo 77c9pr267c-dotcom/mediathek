@@ -79,12 +79,12 @@ a{color:var(--hi)}
 .seg button{flex:1 1 auto;border:0;background:none;border-radius:8px;padding:6px 4px;min-height:40px;font-size:13px;color:var(--dim)}
 .seg button[aria-pressed=true]{background:#4a4a4e;color:#fff;font-weight:650}
 .tools{display:flex;gap:8px}#opt{padding:0;width:44px;display:grid;place-items:center}
-.s1 .pic img,.s1 .pics img{filter:blur(7px);transform:scale(1.12)}
-.s2 .pic img,.s2 .pics img{filter:blur(24px);transform:scale(1.4)}
-.b1 .player,.b1 .full{filter:blur(9px);clip-path:inset(0)}
-.b2 .player,.b2 .full{filter:blur(28px);clip-path:inset(0)}
-.show .player,.show .full{filter:none}
-.real,.show .fake,.peek .fake{display:none}.show .real,.peek .real{display:inline}
+.s1 .pic img:not(.fake),.s1 .pics img:not(.fake){filter:blur(7px);transform:scale(1.12)}
+.s2 .pic img:not(.fake),.s2 .pics img:not(.fake){filter:blur(24px);transform:scale(1.4)}
+.b1 .player,.b1 .full:not(.fake){filter:blur(9px);clip-path:inset(0)}
+.b2 .player,.b2 .full:not(.fake){filter:blur(28px);clip-path:inset(0)}
+.show .player,.show .full{filter:none!important}
+.real,.show .fake,.peek .fake{display:none!important}.show .real,.peek .real{display:inline!important}.show img.real,.peek img.real,.show video.real,.peek video.real{display:block!important}
 </style>
 </head>
 <body>
@@ -144,7 +144,7 @@ function parse(input){
 
 // Tarnung: erfundene Titel und Genres, pro Video immer gleich
 const FAKE={a:['Die letzte','Die verlorene','Die stille','Eine kurze','Die gläserne','Die vergessene','Die zweite','Die lange'],b:['Fähre','Insel','Grenze','Formel','Brücke','Expedition','Sternwarte','Botschaft','Küste','Zeugin'],
-  c:['Schatten über','Winter in','Zurück nach','Mord in','Nebel über','Neuanfang in','Das Haus in','Flucht aus'],d:['Halvorsund','Brennmoor','Kaltenfels','Port Avery','Lindqvist Bay','Ostermark','San Telo','Grauwerder','Nordhaven'],
+  c:['Schatten über','Winter in','Zurück nach','Sommer in','Nebel über','Neuanfang in','Das Haus in','Flucht aus'],d:['Halvorsund','Brennmoor','Kaltenfels','Port Avery','Lindqvist Bay','Ostermark','San Telo','Grauwerder','Nordhaven'],
   e:['Codename','Projekt','Station','Akte','Sektor'],f:['Polarstern','Kolibri','Meridian','Zwölf','Aurora','Sandglas','Echo Neun','Falke'],
   g:['Krimi','Drama','Thriller','Science-Fiction','Doku','Komödie','Abenteuer','Mystery'],h:['1 Staffel','2 Staffeln','3 Staffeln','4 Staffeln','Film','Miniserie'],
   i:['Spannende Krimis','Preisgekrönte Dramen','Neu hinzugefügt','Serien für heute Abend','Reisen und Abenteuer','Skandinavische Thriller','Dokus, die man gesehen haben muss','Komödien zum Abschalten','Beliebt in Deutschland','Science-Fiction und Mystery'],j:['Top 10 Serien heute','Top 10 Filme heute','Top 10 Dokus heute']};
@@ -157,11 +157,44 @@ const title=v=>duo(v.title,fake(v).t),sub=(v,real)=>duo(real,fake(v).g);
 const head=(real,i,top)=>duo(real,(l=>l[i%l.length])(FAKE[top?'j':'i']));
 const GENRES=['Krimi','Drama','Komödie','Thriller','Doku','Romantik','Science-Fiction','Fantasy','Abenteuer','Mystery','Western','Musik','Familie','Sport','Geschichte','Natur','Reisen','Kochen','Technik','Klassiker','Anime','Kurzfilme','Stand-up','Reality','Politik','Kunst','Design','Weltraum','Tiere','Quiz'];
 const tagName=t=>{const i=allTags().indexOf(t);return duo(t,GENRES[i%GENRES.length]+(i>=GENRES.length?' '+(Math.floor(i/GENRES.length)+1):''))};
-function picture(v){
+// Gezeichnete Filmcover passend zu Tarntitel und Genre, pro Video immer gleich
+const covers=new Map();
+function cover(v,W=320,H=180,text=true){
+  const id=[v.url,W,text].join('|');if(covers.has(id))return covers.get(id);
+  const f=fake(v),g=f.g.split(' · ')[0];let h=hash(v.url+'c');
+  const R=(a,b)=>{h=Math.imul(h^(h>>>15),2246822519)>>>0;h=(h^(h>>>13))>>>0;return a+(h%1000)/1000*(b-a)},n=x=>x.toFixed(1),c=(H,S,L)=>`hsl(${n((H+360)%360)} ${n(S)}% ${n(L)}%)`;
+  const rect=(x,y,w,q,k,e='')=>`<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(q)}" fill="${k}" ${e}/>`,circ=(x,y,q,k,e='')=>`<circle cx="${n(x)}" cy="${n(y)}" r="${n(q)}" fill="${k}" ${e}/>`,path=(d,k,e='')=>`<path d="${d}" fill="${k}" ${e}/>`;
+  const U=Math.min(W,H),sky=(a,b)=>`<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`+rect(0,0,W,H,'url(#s)');
+  const ridge=(y,a,k,m=6)=>{let d=`M0 ${H}L0 ${n(y)}`;for(let i=1;i<=m;i++)d+=`L${n(W*i/m)} ${n(y+(i%2?-1:1)*R(a*.3,a))}`;return path(d+`L${W} ${H}Z`,k)};
+  const waves=(y,a,k)=>path(`M0 ${n(y)}Q${n(W*.25)} ${n(y-a)} ${n(W*.5)} ${n(y)}T${W} ${n(y)}L${W} ${H}L0 ${H}Z`,k);
+  const man=(x,y,q,k)=>circ(x,y-q*.88,q*.12,k)+path(`M${n(x-q*.17)} ${n(y-q*.35)}Q${n(x-q*.2)} ${n(y-q*.74)} ${n(x)} ${n(y-q*.74)}Q${n(x+q*.2)} ${n(y-q*.74)} ${n(x+q*.17)} ${n(y-q*.35)}L${n(x+q*.11)} ${n(y)}L${n(x+q*.02)} ${n(y)}L${n(x)} ${n(y-q*.3)}L${n(x-q*.02)} ${n(y)}L${n(x-q*.11)} ${n(y)}Z`,k);
+  const tree=(x,y,q,k)=>path(`M${n(x)} ${n(y-q)}L${n(x+q*.2)} ${n(y-q*.5)}L${n(x+q*.1)} ${n(y-q*.5)}L${n(x+q*.28)} ${n(y)}L${n(x-q*.28)} ${n(y)}L${n(x-q*.1)} ${n(y-q*.5)}L${n(x-q*.2)} ${n(y-q*.5)}Z`,k);
+  const stars=m=>{let o='';for(let i=0;i<m;i++)o+=circ(R(0,W),R(0,H*.7),R(.4,1.3),'#fff',`opacity="${n(R(.3,1))}"`);return o};
+  const scene={
+   Krimi(){const b=R(205,250);let o=sky(c(b,45,9),c(b+20,40,30))+circ(R(W*.6,W*.85),H*.24,U*.1,'#f4e7c3');
+     for(let l=0;l<2;l++)for(let x=-5;x<W;){const w=R(W*.07,W*.14),q=R(H*.25,H*.55)*(l?.75:1);o+=rect(x,H-q,w,q,c(b,35,l?6:14));if(l)for(let y=H-q+6;y<H-6;y+=9)for(let a=x+4;a<x+w-5;a+=8)if(R(0,1)>.62)o+=rect(a,y,3.4,4.6,'#f6c65b');x+=w+R(0,4)}return o},
+   Drama(){const b=R(10,40),y=H*.62;return sky(c(b-40,50,28),c(b,85,64))+circ(W*R(.35,.65),y-U*.06,U*.17,'#fff0c9')+rect(0,y,W,H-y,c(b-50,45,22))+[0,1,2,3].map(i=>rect(W*R(.2,.5),y+6+i*H*.05,W*R(.15,.35),1.6,'#ffd9a0','opacity=".5"')).join('')+rect(0,H*.84,W*.52,H*.025,'#140d14')+[.1,.25,.4].map(x=>rect(W*x,H*.84,3,H*.16,'#140d14')).join('')+man(W*.4,H*.845,H*.27,'#140d14')},
+   Thriller(){const b=R(-12,14),m=W*R(.45,.55),y=H*.5;let o=sky(c(b,55,8),c(b,72,34));for(let i=0;i<9;i++){const l=i/8,x=l*m*.92;o+=tree(x,H*(.98-l*.42),H*(.75-l*.5),'#0b0506')+tree(W-x,H*(.98-l*.42),H*(.75-l*.5),'#0b0506')}
+     return o+path(`M${n(m-3)} ${n(y)}L${n(m+3)} ${n(y)}L${n(W*.82)} ${H}L${n(W*.18)} ${H}Z`,'#1a1012')+path(`M${n(m-.5)} ${n(y)}L${n(m+.5)} ${n(y)}L${n(m+4)} ${H}L${n(m-4)} ${H}Z`,'#d9b86a','opacity=".7"')+[-1,1].map(d=>circ(m+d*U*.045,y+H*.09,U*.055,'#fff3c0','opacity=".25"')+circ(m+d*U*.045,y+H*.09,U*.02,'#fff8dc')).join('')},
+   'Science-Fiction'(){const b=R(180,300),x=W*R(.55,.72),y=H*.4,q=U*.26;return sky(c(b,60,6),c(b+40,55,22))+stars(45)+circ(x,y,q,c(b+60,60,52))+circ(x-q*.25,y-q*.2,q*.72,c(b+60,65,64),'opacity=".45"')+`<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(q*1.75)}" ry="${n(q*.34)}" fill="none" stroke="${c(b+110,75,78)}" stroke-width="3.5" transform="rotate(-16 ${n(x)} ${n(y)})"/>`+circ(W*.2,H*.2,U*.05,c(b+150,50,70))+waves(H*.84,H*.06,c(b,40,9))+man(W*.24,H*.87,H*.2,c(b,40,4))},
+   Doku(){const b=R(160,215);return sky(c(b,55,70),c(b+20,60,90))+ridge(H*.5,H*.16,c(b,28,62))+ridge(H*.64,H*.15,c(b,32,44),5)+ridge(H*.8,H*.1,c(b-40,35,24),7)+[0,1,2,3,4].map(()=>{const x=R(W*.15,W*.8),y=R(H*.1,H*.32),q=R(4,8);return`<path d="M${n(x-q)} ${n(y-q*.4)}Q${n(x-q*.4)} ${n(y-q*.6)} ${n(x)} ${n(y)}Q${n(x+q*.4)} ${n(y-q*.6)} ${n(x+q)} ${n(y-q*.4)}" fill="none" stroke="#1c2a33" stroke-width="1.5"/>`}).join('')},
+   'Komödie'(){const b=R(0,360),x=W/2,y=H*.95;let o=rect(0,0,W,H,c(b,85,62));for(let i=0;i<14;i+=2){const a=Math.PI*(1+i/14),e=Math.PI*(1+(i+1)/14),q=W+H;o+=path(`M${n(x)} ${n(y)}L${n(x+Math.cos(a)*q)} ${n(y+Math.sin(a)*q)}L${n(x+Math.cos(e)*q)} ${n(y+Math.sin(e)*q)}Z`,c(b+18,90,72))}
+     for(let i=0;i<3;i++){const bx=W*(.28+i*.22),by=H*R(.22,.42),q=U*.11;o+=`<path d="M${n(bx)} ${n(by+q)}Q${n(bx+6)} ${n(by+q*2)} ${n(x)} ${n(H*.85)}" fill="none" stroke="#2a2030" stroke-width="1.2"/><ellipse cx="${n(bx)}" cy="${n(by)}" rx="${n(q*.85)}" ry="${n(q)}" fill="${c(b+130+i*70,75,50)}"/>`+circ(bx-q*.28,by-q*.35,q*.16,'#fff','opacity=".7"')}return o+man(x-U*.07,H*.99,H*.3,'#2a2030')+man(x+U*.12,H*.99,H*.26,'#2a2030')},
+   Abenteuer(){const b=R(18,42);return sky(c(b-15,80,48),c(b+12,90,76))+circ(W*R(.55,.75),H*.36,U*.15,'#fff6d8')+path(`M${n(W*.1)} ${n(H*.66)}L${n(W*.27)} ${n(H*.33)}L${n(W*.45)} ${n(H*.66)}Z`,c(b,48,42))+path(`M${n(W*.27)} ${n(H*.33)}L${n(W*.45)} ${n(H*.66)}L${n(W*.32)} ${n(H*.66)}Z`,c(b,48,30))+waves(H*.66,H*.1,c(b,62,50))+waves(H*.78,-H*.09,c(b-6,60,36))+waves(H*.92,H*.05,c(b-10,55,20))+[0,1,2].map(i=>man(W*(.56+i*.07),H*(.845-i*.008),H*.13,c(b-10,50,10))).join('')},
+   Mystery(){const b=R(165,275),x=W*R(.3,.6),y=H*.8,q=U*.2;let o=sky(c(b,40,10),c(b,30,42))+circ(W*.76,H*.25,U*.12,'#eef2e6')+ridge(H*.62,H*.1,c(b,25,30));for(let i=0;i<8;i++)o+=tree(W*(i+.3)/7.5,H*.86,H*R(.28,.5),c(b,30,14));
+     return o+rect(0,H*.6,W,H*.14,'#fff','opacity=".09"')+rect(x-q*.5,y-q*.8,q,q*.95,'#08090d')+path(`M${n(x-q*.68)} ${n(y-q*.78)}L${n(x)} ${n(y-q*1.45)}L${n(x+q*.68)} ${n(y-q*.78)}Z`,'#08090d')+rect(x-q*.14,y-q*.55,q*.28,q*.32,'#ffd36b')+waves(H*.88,H*.04,'#08090d')}};
+  let o=(scene[g]||scene.Drama)();
+  if(text){const w=f.t.split(' '),m=w.length>2?[w.slice(0,-1).join(' '),w.at(-1)]:w,big=Math.min(W*.13,W*.92/Math.max(...m.map((t,i)=>t.length*(i?1:.62)))*1.45),serif=/Drama|Mystery|Krimi/.test(g);
+    o+=`<defs><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-opacity="0"/><stop offset="1" stop-opacity=".8"/></linearGradient></defs>`+rect(0,0,W,H,'url(#t)')+`<g fill="#fff" text-anchor="middle" font-family="${serif?'Georgia,serif':'Helvetica,Arial,sans-serif'}" font-weight="800"><text x="${W/2}" y="${n(H*.93-big*1.02)}" font-size="${n(big*.62)}">${m[0].toUpperCase()}</text><text x="${W/2}" y="${n(H*.93)}" font-size="${n(big)}">${m[1].toUpperCase()}</text></g>`}
+  const u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W*2}" height="${H*2}" preserveAspectRatio="xMidYMid slice">${o}</svg>`);
+  if(covers.size>600)covers.clear();covers.set(id,u);return u}
+const art=(v,c='',...a)=>db.ui.title&&el('img',{className:('fake '+c).trim(),src:cover(v,...a),alt:''});
+function picture(v,big){
   let h=0;const shown=db.ui.title?fake(v).t:v.title;for(const c of shown)h=(h*31+c.charCodeAt(0))%360;
   const pic=el('div',{className:'pic'},shown.slice(0,1).toUpperCase());
   pic.style.background=`linear-gradient(135deg,hsl(${h} 38% 36%),hsl(${(h+50)%360} 42% 20%))`;
-  if(v.thumb)pic.append(el('img',{src:v.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
+  if(db.ui.title)pic.append(big?art(v,'',300,400,false):art(v));
+  if(v.thumb)pic.append(el('img',{className:db.ui.title?'real':'',loading:'lazy',src:v.thumb,alt:'',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
   if(v.mins)pic.append(el('small',{},v.mins+' Min.'));
   return pic}
 function card(v){
@@ -175,7 +208,7 @@ const ORDERS=[['most-popular','Beliebteste'],['top-weekly','Top der Woche'],['to
 const LENS=[['','Jede Länge'],['s','Unter 10 Min.'],['m','10 bis 30 Min.'],['l','Über 30 Min.']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=20;
+const VERSION=21;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -258,7 +291,7 @@ function hero(v){
   const mark=btn(isIn()?'Gemerkt':'Merken',function(){
     let o=db.videos.find(x=>x.url===v.url);if(!o){delete v.hit;o=v;db.videos.push(v)}
     later.ids=isIn()?later.ids.filter(i=>i!==o.id):[o.id,...later.ids];save();mark.textContent=isIn()?'Gemerkt':'Merken'});
-  return el('section',{className:'hero'},picture(v),el('h2',{},...title(v)),el('p',{},sub(v,[...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(' · '))),el('div',{className:'go'},btn('Abspielen',()=>play(db.videos.includes(v)?v.id:v)),mark))}
+  return el('section',{className:'hero'},picture(v,true),el('h2',{},...title(v)),el('p',{},sub(v,[...v.tags,v.mins?v.mins+' Min.':''].filter(Boolean).join(' · '))),el('div',{className:'go'},btn('Abspielen',()=>play(db.videos.includes(v)?v.id:v)),mark))}
 // Ähnliche Videos unter dem Player
 async function similar(v,box){
   if(!db.cfg.live)return;
@@ -325,7 +358,7 @@ const views={
   sel.value=len;paint();
   return[el('h1',{},'Suche'),field,chips,sel,out,...(db.cfg.sites.length?[el('h2',{},'Im Web suchen'),el('p',{},'Öffnet die Suche mit deinem Begriff und den gewählten Tags in einem neuen Tab.'),web]:[])]},
  optionen(){return[el('h1',{},'Einstellungen'),...level('Vorschaubilder zensieren','small'),...level('Große Bilder und Videos zensieren','big'),el('p',{},'Beim Ansehen kannst du mit „Aufdecken“ kurz alles zeigen. Im Vollbild des iPhones wirkt die Zensur nicht.'),
-  el('h2',{},'Tarnung'),el('label',{className:'check'},el('input',{type:'checkbox',checked:db.ui.title,onchange(){db.ui.title=this.checked;save();look()}}),'Als Streaming-App tarnen'),el('p',{},'Zeigt erfundene Titel, Genres und Namen. Tipp oben links auf „Mediathek“, um kurz die echten Namen zu sehen. Stell dazu die Vorschaubilder auf „Stark“.'),
+  el('h2',{},'Tarnung'),el('label',{className:'check'},el('input',{type:'checkbox',checked:db.ui.title,onchange(){db.ui.title=this.checked;save();look()}}),'Als Streaming-App tarnen'),el('p',{},'Zeigt erfundene Titel, Genres und Namen. Tipp oben links auf „Mediathek“, um kurz die echten Namen zu sehen. Statt der Vorschaubilder erscheinen gezeichnete Filmcover. Große Bilder zeigst du mit „Aufdecken“.'),
   el('h2',{},'Gesperrte Wörter'),blockUI(),el('p',{},`Version ${VERSION}`)]},
  listen(){return[el('h1',{},'Playlists'),btn('Neue Playlist',()=>{const n=prompt('Name der Playlist')?.trim();if(n){db.lists.push({id:uid(),name:n,ids:[]});save();render()}}),
   ...db.lists.flatMap(l=>[el('h2',{},`${l.name} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Noch leer. Öffne ein Video und setze hier einen Haken.'),l.id!=='later'&&el('div',{className:'bar'},btn('Playlist löschen',()=>{if(confirm(`Playlist „${l.name}“ löschen? Die Videos bleiben erhalten.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
@@ -468,7 +501,7 @@ const isVid=x=>/\.(mp4|webm)(\?|$)/i.test(x.full);
 function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:pix.items,bad=!pix.fav&&pix.state.startsWith('Fehler');
   const me=pix.acc&&!pix.fav&&pix.state!=='lädt',src=source();
   o.replaceChildren(...[me&&el('p',{id:'favinfo'},pix.log),me&&el('div',{className:'bar'},btn(duo(`Favoriten auf ${src.name} öffnen`,'Liste im Web öffnen'),()=>window.open(new URL(src.site[1]).origin+'/index.php?page=favorites&s=view&id='+key()?.u,'_blank','noopener')),btn(db.favIds.length?'Neu übernehmen':'Favoriten übernehmen',importUI,db.favIds.length?'':'main')),
-    list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{src:x.thumb,alt:'',loading:'lazy',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
+    list.length>0&&el('div',{className:'pics'},list.map((x,i)=>el('button',{type:'button','aria-label':'Bild '+(i+1),onclick:()=>pic(list,i)},art(x,'',240,320)||null,isVid(x)&&/\.(mp4|webm)/i.test(x.thumb)?null:el('img',{className:db.ui.title?'real':'',loading:'lazy',src:x.thumb,alt:'',referrerPolicy:'no-referrer'}),isVid(x)?el('small',{},'Video'):null))),
     pix.fav&&!list.length&&el('p',{},'Noch keine Bilder gemerkt.'),
     !pix.fav&&pix.state==='lädt'&&el('p',{role:'status'},'Bilder werden geladen …'),
     !pix.fav&&pix.state==='ok'&&!list.length&&el('p',{},pix.acc?db.favIds.length?'Keine passenden Favoriten. Wähle weniger Tags.':'Keine Favoriten gefunden. Übernimm sie einmal mit dem Knopf oben.':'Keine Treffer. Wähle weniger Tags.'),
@@ -476,7 +509,8 @@ function paintPics(){const o=$('#pics');if(!o)return;const list=pix.fav?db.pics:
     !pix.fav&&pix.state==='ok'&&!pix.end&&el('div',{className:'bar'},btn('Mehr laden',()=>fetchPics(true),'main'))].filter(Boolean))}
 function pic(list,i){const x=list[i];if(!x)return;const has=()=>db.pics.some(y=>y.url===x.url);
   const mark=btn(has()?'Gemerkt':'Merken',()=>{db.pics=has()?db.pics.filter(y=>y.url!==x.url):[x,...db.pics];save();mark.textContent=has()?'Gemerkt':'Merken'},'main');
-  show(isVid(x)?el('video',{className:'full',src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:'full',src:x.full,alt:'',referrerPolicy:'no-referrer'}),
+  const cl='full'+(db.ui.title?' real':'');
+  show(art(x,'full',240,320),isVid(x)?el('video',{className:cl,src:x.full,controls:true,loop:true,playsInline:true}):el('img',{className:cl,src:x.full,alt:'',referrerPolicy:'no-referrer'}),
     el('div',{className:'bar'},i>0&&btn('Zurück',()=>pic(list,i-1)),i<list.length-1&&btn('Weiter',()=>pic(list,i+1)),mark,reveal()),
     el('div',{className:'bar'},btn('Nicht mehr zeigen',()=>{db.hidden.push(x.url);db.pics=db.pics.filter(y=>y.url!==x.url);save();pix.items=pix.items.filter(y=>y.url!==x.url);dlg.close()}),btn(duo(`Bei ${source()?.name||'der Seite'} favorisieren`,'Im Web öffnen'),()=>window.open(x.url,'_blank','noopener')),btn('Schließen',()=>dlg.close())))}
 async function probe(b){
