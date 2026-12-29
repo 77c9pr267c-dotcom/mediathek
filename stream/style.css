@@ -60,3 +60,4 @@ dialog .skip{display:block;width:100%;margin-bottom:12px}.intro{margin-top:18px;
 .preview em{font-style:normal;color:var(--dim);min-height:46px;display:flex;align-items:center}
 .sources{margin-top:18px}.sources+button{margin-bottom:14px}
 dialog .src{gap:8px;margin-bottom:14px}dialog .src button{min-height:44px;border:0;font-weight:400}dialog .src [aria-pressed=true]{background:var(--cta);color:var(--ctafg);font-weight:650}
+.help{padding:16px;margin-bottom:14px;border-radius:14px;background:#1c1c1f}.help .bar{margin:0}
