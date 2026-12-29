@@ -53,7 +53,7 @@ main input[type=search]{width:100%;height:46px;padding:0 14px;font-size:16px;bor
 .soft{min-height:44px;padding:0 16px;border-radius:22px;background:var(--in)}.list>.soft{margin-top:14px}.none{padding:30px 0;color:var(--dim)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .cover{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0 16px}.cover img{width:62px;height:80px;object-fit:cover;border-radius:8px}
-.foot{display:block;margin:36px auto 0}
+.foot{display:flex;justify-content:center;gap:10px;margin-top:36px}.update{display:block;width:100%;min-height:50px;margin-bottom:14px;padding:0 16px;border-radius:14px;background:var(--cta);color:var(--ctafg);font-weight:650}dialog h3{margin:20px 0 8px;font-size:18px}dialog ul{margin:0;padding-left:20px}dialog li{margin-bottom:6px}.preview li{padding:0}.dim{color:var(--dim)}
 dialog .skip{display:block;width:100%;margin-bottom:12px}.intro{margin-top:18px;padding:16px;border-radius:14px;background:#1c1c1f}.intro .bar{margin-bottom:8px}
 .intro h3{margin:0 0 8px;font-size:18px}.intro h3:not(:first-child){margin-top:22px}
 .leaps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}dialog .leaps button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:16px;font-size:18px;touch-action:manipulation}

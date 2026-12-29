@@ -1,4 +1,6 @@
 'use strict';
+// Bei jedem Update erhöhen, zusammen mit version.json und den ?v= in index.html
+const VERSION=13,STAND='29.12.2026',NEWS=['Versionsnummer und Hinweis auf Updates','Bestätigung im Browser, wenn ein Server sie verlangt','Mehrere Quellen pro Video mit automatischem Wechsel','Knöpfe für 10 Sekunden zurück und 30 Sekunden vor'];
 const $=s=>document.querySelector(s),dlg=$('#dlg'),KEY='stream-app';
 function el(tag,props={},...kids){const n=document.createElement(tag);
   for(const[k,v]of Object.entries(props))k in n?n[k]=v:n.setAttribute(k,v);n.append(...kids.flat(9).filter(x=>x||x===0));return n}
@@ -259,7 +261,7 @@ function introUI(ser,onNext){
   const nextB=btn('Nächste Folge',()=>onNext?.(),'main skip');nextB.hidden=true;
   const outNote=el('p',{role:'status'}),outAuto=el('input',{type:'checkbox',onchange(){if(ser.outro){ser.outro.auto=this.checked;saveDb()}}}),outAutoL=el('label',{className:'check'},outAuto,'Danach automatisch die nächste Folge starten'),
     outClear=btn('Abspann löschen',()=>{delete ser.outro;saveDb();paint()}),outSet=btn('Abspann beginnt hier',()=>{const left=P.duration-P.currentTime;if(!(left>=3&&left<P.duration/2)){outNote.className='err';outNote.textContent='Spul dafür an den Anfang des Abspanns, kurz vor dem Ende der Folge.';return}
-    ser.outro={left,auto:ser.outro?.auto??true};saveDb();paint()});
+    ser.outro={left,auto:ser.outro?.auto??true};was=P.duration;saveDb();paint()});
   const clear=btn('Intro löschen',()=>{delete ser.intro;from=null;saveDb();paint()});
   const paint=()=>{const x=ser.intro;autoL.hidden=clear.hidden=!x;auto.checked=!!x?.auto;const o=ser.outro;outAutoL.hidden=outClear.hidden=!o;outAuto.checked=!!o?.auto;nextB.hidden=true;outNote.className='';outNote.textContent=o?`Der Abspann beginnt ${clock(o.left)} vor dem Ende. Gilt für alle Folgen von ${ser.name}.`:'Spul an den Anfang des Abspanns und tippe auf „Abspann beginnt hier“.';skip.hidden=true;note.className='';
     note.textContent=from!==null?`Beginnt bei ${clock(from)}. Spul jetzt ans Ende des Intros und tippe auf „Endet hier“.`:x?`Das Intro geht von ${clock(x.from)} bis ${clock(x.to)}. Gilt für alle Folgen von ${ser.name}.`:'Spul an den Anfang des Intros und tippe auf „Beginnt hier“.'};
@@ -299,6 +301,16 @@ async function play(it,pick,tried=new Set(),why=''){
   if(P&&P.isConnected&&P.parentNode===dlg){while(P.nextSibling)P.nextSibling.remove();while(P.previousSibling)P.previousSibling.remove();dlg.append(...info)}else dlg.replaceChildren(...[P,...info].filter(Boolean));
   if(!dlg.open)dlg.showModal()}
 
+/* ---------- Version ---------- */
+let newest=0;
+// Fragt immer direkt beim Server nach. null heißt: nicht erreichbar
+async function checkVersion(){try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)}),v=q.ok&&+(await q.json()).version;if(!v)return null;newest=v;const b=$('#update');if(b)b.hidden=newest<=VERSION;return v}catch{return null}}
+const reload=()=>location.reload();
+async function versionDialog(){const st=el('p',{role:'status'},'Suche nach Updates …'),b=btn('Update laden',reload,'main');b.hidden=true;
+  show(`Version ${VERSION}`,el('p',{className:'dim'},`Stand ${STAND}`),st,b,el('h3',{},'Zuletzt neu'),el('ul',{},NEWS.map(x=>el('li',{},x))),el('div',{className:'bar end'},btn('Schließen',()=>dlg.close())));
+  const v=await checkVersion();if(!st.isConnected)return;b.hidden=!(v>VERSION);st.textContent=v===null?'Gerade keine Verbindung. Ob es ein Update gibt, lässt sich nicht prüfen.':v>VERSION?`Version ${v} ist da, du nutzt noch Version ${VERSION}.`:'Du hast die neueste Version.'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+
 /* ---------- Seiten ---------- */
 const page=()=>{const id=location.hash.slice(1);return seriesOf(id)?id:''};
 const go=id=>{if(location.hash.slice(1)===id)render();else location.hash=id};
@@ -335,13 +347,17 @@ function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
           return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
         ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null)),more(x)))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
-    return[el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),btn('Sicherung',backupDialog,'soft foot')]}
+    const up=btn('Neue Version da. Tippe hier zum Laden.',reload,'update');up.id='update';up.hidden=newest<=VERSION;
+    return[up,el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),el('div',{className:'foot'},btn('Sicherung',backupDialog,'soft'),btn(`Version ${VERSION}`,versionDialog,'soft'))]}
 
 function render(){const id=page();document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').replaceChildren(...view(id).flat(9).filter(Boolean))}
 loadDb();
 async function start(){try{files=(await tx('readonly',a=>a.getAll())).map(x=>{if(x.thumb)imgs[x.id]=x.thumb;return{...norm({...x,name:x.fname?x.name:x.name.replace(/\.[^.]+$/,'')}),kind:x.kind,size:x.size,fname:x.fname||x.name}});
     const R=IDBKeyRange.bound('img:','img:\uffff'),k=await tx('readonly',(a,b)=>b.getAllKeys(R)),v=await tx('readonly',(a,b)=>b.getAll(R));k.forEach((x,i)=>imgs[x.slice(4)]=v[i])}
   catch{say('Dieser Browser kann hier keine Dateien speichern.',true)}
-  loaded=true;render();probe(all().filter(x=>!x.tried))}
+  loaded=true;render();checkVersion();
+  // Nach einem Update einmal Bescheid sagen
+  try{const o=+localStorage.getItem(KEY+'-version')||0;if(o!==VERSION){localStorage.setItem(KEY+'-version',VERSION);if(o||all().length)say(`Stream ist jetzt auf Version ${VERSION}.`)}}catch{}
+  probe(all().filter(x=>!x.tried))}
 start();
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
