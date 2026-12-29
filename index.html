@@ -113,6 +113,10 @@ a{color:var(--hi)}
 #sw .blatt{width:min(100%,320px);background:#fff3d6;color:#2a1d08;border-radius:20px;padding:28px 22px 20px;box-shadow:0 20px 60px #000;animation:karte .4s cubic-bezier(.2,1.4,.4,1)}#sw .blatt p{font-size:23px;line-height:1.3;font-weight:700;color:inherit;margin:0 0 26px;min-height:120px;text-wrap:balance;overflow-wrap:anywhere}
 #sw .blatt .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}#sw .blatt button:not(.main){background:#0000;color:inherit;border-color:#2a1d0855}
 @keyframes karte{from{transform:translateY(60px) rotateY(80deg);opacity:0}}
+.spiel{display:flex;gap:16px;align-items:center;margin:14px 0;padding:18px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.spiel h2{margin:0 0 4px}.spiel p{margin:0}.spiel .bar{margin:14px 0 0}.spiel>div{min-width:0}
+.spiel>i{flex:none;width:76px;height:76px;border-radius:50%}.s1>i{background:conic-gradient(#bd2349 60deg,#865329 0 120deg,#a4bd23 0 180deg,#23bd83 0 240deg,#2923bd 0 300deg,#6f2986 0);border:4px solid #fff;box-sizing:border-box}
+.s2>i{width:54px;height:74px;margin:0 11px;border-radius:9px;background:#fff3d6;transform:rotate(-8deg);box-shadow:9px 3px 0 -1px #d11a2a}.s3>i{height:74px;border-radius:9px;background:conic-gradient(#d11a2a 90deg,#6f2986 0 180deg,#2923bd 0 270deg,#23876a 0);-webkit-mask:linear-gradient(#000 0 0) 0 0/47% 47%,linear-gradient(#000 0 0) 100% 0/47% 47%,linear-gradient(#000 0 0) 0 100%/47% 47%,linear-gradient(#000 0 0) 100% 100%/47% 47%;-webkit-mask-repeat:no-repeat}
+@media(max-width:370px){nav button{font-size:10.5px}}
 .karten button{white-space:normal;text-align:left;height:auto}
 #sw .felder{position:absolute;inset:0 0 88px;display:grid;grid-template-columns:1fr 1fr;gap:3px}#sw .feld{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}#sw .feld iframe{border:0;width:100%;height:100%;display:block}
 #sw .tausch{position:absolute;top:8px;right:8px;width:40px;height:40px;background:#000a;border-color:#ffffff40;border-radius:99px;min-width:0}#sw .f2 .tausch,#sw .f4 .feld:nth-child(-n+2) .tausch{top:calc(8px + env(safe-area-inset-top))}#sw .tausch .ico{width:18px;height:18px}
@@ -397,7 +401,7 @@ const views={
   sel.value=on.order;
   const lens=el('select',{'aria-label':'Length',onchange(){on.len=this.value;fetchLive()}},LENS.map(([v,t])=>el('option',{value:v},t)));lens.value=on.len;
   const panel=el('div',{id:'panel',hidden:!on.open},el('form',{onsubmit(e){e.preventDefault();on.q=field.value;field.blur();fetchLive()}},field),el('div',{style:'display:flex;gap:10px;margin:10px 0'},sel,lens),db.ui.title?null:blockUI(),el('p',{id:'info'},db.ui.title?`Version ${VERSION}`:(db.cfg.live.must?'Blocked words and the built-in protection are always active.':'Old settings loaded. Please load the latest settings file.')+` (Version ${VERSION})`));
-  chips.prepend(el('button',{type:'button','aria-expanded':String(on.open),onclick(){on.open=!on.open;panel.hidden=!on.open;this.setAttribute('aria-expanded',String(on.open))}},'Search and filters'),...[btn('Random video',e=>lucky(e.currentTarget)),!db.ui.title&&btn('Wheel',wheel)].filter(Boolean));
+  chips.prepend(el('button',{type:'button','aria-expanded':String(on.open),onclick(){on.open=!on.open;panel.hidden=!on.open;this.setAttribute('aria-expanded',String(on.open))}},'Search and filters'),btn('Random video',e=>lucky(e.currentTarget)));
   if(on.state)queueMicrotask(paintLive);else queueMicrotask(()=>fetchLive());
   return[scopeUI('v',()=>fetchLive()),chips,panel,el('div',{id:'live'})]},
  start(){
@@ -406,13 +410,21 @@ const views={
   const all=long(newest());if(!all.length)return[el('h1',{},'Home'),el('p',{},'Your long videos appear here. Find saved shorts in “Shorts” under “Saved”.')];
   return[...row('Recently watched',long(pick(db.history.map(h=>h.id))).slice(0,20)),...db.lists.flatMap(l=>row(lname(l),long(pick(l.ids)))),...row('Recently added',all.slice(0,20)),...allTags().flatMap((t,i)=>row(head(label(t),i),all.filter(v=>v.tags.includes(t))))]},
  swipe(){
-  if(db.ui.title){if(sw.watch)watchEnd();sw.multi=null;sw.card=null}
-  if(sw.multi){queueMicrotask(paintMulti);return[el('div',{id:'sw',role:'region','aria-label':'Several shorts at once'})]}
+  if(db.ui.title&&sw.watch)watchEnd();
   if(sw.saved){const vs=newest().filter(isClip);setTimeout(()=>loadThumbs(vs));
-    return[el('h1',{},'Saved shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Watch all',()=>watch(vs[0]),'main'),!db.ui.title&&vs.length>1&&btn('2 at once',()=>multi(2)),!db.ui.title&&vs.length>3&&btn('4 at once',()=>multi(4)),btn('Keep swiping',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v);return c})):el('p',{},'Nothing saved yet. Swipe a video to the right or tap the heart.')]}
+    return[el('h1',{},'Saved shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Watch all',()=>watch(vs[0]),'main'),btn('Keep swiping',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v);return c})):el('p',{},'Nothing saved yet. Swipe a video to the right or tap the heart.')]}
   if(!db.ui.title&&!db.cfg.swipe)return[el('h1',{},'Shorts'),el('p',{},'To get vertical videos, load the new settings file once. Your collection stays as it is.'),btn('Load settings',restore,'main')];
   if(!db.ui.title&&!db.clips.c.length)return[el('h1',{},'Shorts'),el('p',{},`${db.cfg.swipe.name} only allows its search on its own site. That is why you collect the videos with a bookmark, just like your favorites.`),...clipUI()];
   if(!sw.watch&&sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos to swipe'})]},
+ // Eigener Bereich für die Spielereien. Karten und mehrere Shorts laufen hier, der Shorts-Bereich bleibt unverändert.
+ special(){
+  if(sw.multi){queueMicrotask(paintMulti);return[el('div',{id:'sw',role:'region','aria-label':'Several shorts at once'})]}
+  if(sw.cards&&db.clips.c.length){if(sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Shorts with task cards'})]}
+  const n=db.videos.filter(isClip).length,box=(c,name,text,...b)=>el('section',{className:'spiel '+c},el('i',{'aria-hidden':'true'}),el('div',{},el('h2',{},name),el('p',{},text),el('div',{className:'bar'},...b)));
+  return[el('h1',{},'Special'),
+   box('s1','Wheel of fortune','Spin the wheel. It stops on a random tag and plays a matching video.',btn('Open wheel',wheel,'main')),
+   box('s2','Task cards',db.clips.c.length?'Watch shorts and draw a random task whenever you like.':'Collect some shorts first, then you can draw tasks while watching.',db.clips.c.length?btn('Start',()=>{if(sw.watch)watchEnd();sw.saved=false;sw.cards=true;sw.card=null;render();queueMicrotask(draw)},'main'):btn('Go to Shorts',()=>go('swipe'),'main'),btn('My cards',cardUI)),
+   box('s3','Several at once',n>1?'Your saved shorts play side by side in random order.':'Save at least two shorts with the heart, then they can play side by side.',n>1?btn('2 at once',()=>multi(2),'main'):btn('Go to Shorts',()=>go('swipe'),'main'),n>3&&btn('4 at once',()=>multi(4)))]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[el('h1',{},'Pictures'),el('p',{},'Nothing here yet.')];
@@ -461,9 +473,9 @@ const views={
   ...(db.cfg.tests.length&&!db.ui.title?[el('h2',{},'Connection test'),el('p',{},'Checks which other sites can be built directly into the app.'),el('div',{className:'bar'},btn('Start test',e=>probe(e.currentTarget))),el('div',{id:'probe'})]:[]),
   ...(db.ui.title?[]:[el('h2',{},'Backup'),el('p',{},'Your collection is stored only in this browser. Use a backup to move it to another device.'),el('div',{className:'bar'},btn('Save backup',backup),btn('Load backup or settings',restore))])]}
 };
-const NAV=[['entdecken','Discover'],['swipe','Shorts'],['bilder','Pictures'],['start','Home'],['suche','Search'],['listen','Playlists'],['verlauf','History']];
-function render(){look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
-  $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())&&(k!=='swipe'||db.cfg.live)).map(([k,t])=>{const b=btn(t,()=>go(k));if(k===view)b.setAttribute('aria-current','page');return b}))}
+const NAV=[['entdecken','Discover'],['swipe','Shorts'],['special','Special'],['bilder','Pictures'],['start','Home'],['suche','Search'],['listen','Playlists'],['verlauf','History']];
+function render(){if(db.ui.title){sw.multi=null;sw.cards=false;sw.card=null;if(view==='special')view='entdecken'}look();document.querySelectorAll('main video').forEach(v=>v.pause());$('#main').replaceChildren(...views[view]().filter(Boolean));
+  $('#nav').replaceChildren(...NAV.filter(([k])=>(k!=='entdecken'||db.cfg.live)&&(k!=='bilder'||source())&&(k!=='swipe'||db.cfg.live)&&(k!=='special'||db.cfg.live&&db.cfg.swipe&&!db.ui.title)).map(([k,t])=>{const b=btn(t,()=>{sw.multi=null;sw.cards=false;sw.card=null;go(k)});if(k===view)b.setAttribute('aria-current','page');return b}))}
 function go(v){view=v;render();scrollTo(0,0)}
 // Zensur-Einstellungen als Klassen auf die Seite legen
 function look(){const u=db.ui;document.documentElement.className=[u.small&&'s'+u.small,u.big&&'b'+u.big,u.title&&'t1'].filter(Boolean).join(' ')}
@@ -540,7 +552,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,card:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -631,13 +643,13 @@ function paintMulti(){
   const tile=k=>{const x=m.all[m.at[k]],box=el('div',{className:'feld'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}));box.dataset.url=x.url;
     if(m.all.length>m.at.length)box.append(round('rechts','Swap short '+(k+1),()=>{if(multiNext(k))box.replaceWith(tile(k))},'tausch'));return box};
   const n=m.at.length,total=m.all.length;
-  o.replaceChildren(el('div',{className:'felder f'+n},m.at.map((_,k)=>tile(k))),el('div',{className:'acts'},btn('Overview',()=>{sw.multi=null;render()},'klein'),total>3&&btn(n===2?'Show 4':'Show 2',()=>multi(n===2?4:2),'klein'),total>n&&btn('Swap all',()=>{m.at.forEach((_,k)=>multiNext(k));paintMulti()},'klein')))}
+  o.replaceChildren(el('div',{className:'felder f'+n},m.at.map((_,k)=>tile(k))),el('div',{className:'acts'},btn('Exit',()=>{sw.multi=null;render()},'klein'),total>3&&btn(n===2?'Show 4':'Show 2',()=>multi(n===2?4:2),'klein'),total>n&&btn('Swap all',()=>{m.at.forEach((_,k)=>multiNext(k));paintMulti()},'klein')))}
 // Aufgaben-Karten beim Schauen: groß gezogen, danach als kleiner Zettel oben, bis sie erledigt sind
 const CARDS=['Watch the next short all the way to the end.','No skipping for the next 3 shorts.','Turn the sound on for the next short.','Hands off until the next short.','Swipe with your other hand for the next 5 shorts.','Take three deep breaths before you swipe on.','Go back one short and watch it again.','Slow down for the next 2 shorts.','The next short decides the pace.','Take a 30-second break. Just watch.','Watch the next short twice in a row.','Only hearts for the next 3 shorts. Choose your favorite afterwards.','Close your eyes and listen for 10 seconds.','Speed up for the next short, then pause.','Pick a new tag for the next 5 shorts.','Free choice: do whatever you like for the next short.'];
 const deck=()=>db.ownCards&&db.cards.length?db.cards:[...CARDS,...db.cards];
 function draw(){const d=deck(),x=d.filter(t=>t!==sw.card?.t);sw.card={t:any(x.length?x:d),big:true};paintCard();$('#sw .karte button')?.focus()}
 function paintCard(){
-  const o=$('#sw');if(!o||db.ui.title)return;o.querySelectorAll('.karte,.zettel,.ziehen').forEach(n=>n.remove());const c=sw.card;
+  const o=$('#sw');if(!o||!sw.cards)return;o.querySelectorAll('.karte,.zettel,.ziehen').forEach(n=>n.remove());const c=sw.card;
   if(c?.big){o.append(el('div',{className:'karte',role:'dialog','aria-label':'Task card'},el('div',{className:'blatt'},el('p',{},c.t),el('div',{className:'bar'},btn('Accept',()=>{c.big=false;paintCard()},'main'),btn('Another one',draw),btn('Put away',()=>{sw.card=null;paintCard()}),btn('My cards',()=>{sw.card=null;o.replaceChildren();cardUI()})))));return}
   o.append(btn('Card',draw,'ziehen'));
   if(c)o.append(btn([c.t,el('b',{},'Done ✓')],()=>{sw.card=null;paintCard()},'zettel'))}
@@ -664,7 +676,7 @@ function paintSw(from=''){
   const n=db.videos.filter(isClip).length,like=round('herz','Save',()=>sw.watch?toggle(x,like):swGo('right'),'ja');like.setAttribute('aria-pressed',String(db.videos.some(z=>z.url===x.url)));
   if(db.ui.title)o.append(el('p',{className:'info'},fake(x).t+' · '+fake(x).g));
   if(sw.watch)o.append(el('p',{className:'zahl'},`${sw.i+1} / ${sw.items.length}`),el('div',{className:'acts'},btn('Overview',backToSaved,'klein'),round('links','Previous',()=>swGo('down'),'mini'),like,round('rechts','Next',()=>swGo('up'),'mini'),btn('Details',()=>{const v=db.videos.find(v=>v.url===x.url);o.replaceChildren();play(v?v.id:x)},'klein')));
-  else o.append(el('div',{className:'acts'},btn(n?`Saved ${n}`:'Saved',()=>{sw.saved=true;render()},'klein'),round('weg','Don’t show again',()=>swGo('left'),'nein'),round('zurueck','Back',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
+  else o.append(el('div',{className:'acts'},sw.cards?btn('Exit',()=>{sw.cards=false;sw.card=null;render()},'klein'):btn(n?`Saved ${n}`:'Saved',()=>{sw.saved=true;render()},'klein'),round('weg','Don’t show again',()=>swGo('left'),'nein'),round('zurueck','Back',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
   paintCard();drag(cur)}
 function toggle(x,b){
   const on=db.videos.some(v=>v.url===x.url);if(on)db.videos=db.videos.filter(v=>v.url!==x.url);else db.videos.push(x);
@@ -680,7 +692,7 @@ function swGo(d){
   if(d!=='up'){const b=icon(d==='right'?'herz':'weg','burst '+(d==='right'?'yes':'no'));o.append(b);setTimeout(()=>b.remove(),650)}
   c.classList.remove('back','in');c.classList.add('fly');o.querySelector('.next')?.classList.add('up');
   c.style.transform=d==='right'?'translate(130%,6%) rotate(24deg)':d==='left'?'translate(-130%,6%) rotate(-24deg)':'translateY(-105%)';
-  setTimeout(()=>{if(sw.items!==L||!L.includes(x))return;sw.i++;if(view==='swipe'&&!sw.saved)paintSw()},300)}
+  setTimeout(()=>{if(sw.items!==L||!L.includes(x))return;sw.i++;if(view==='swipe'&&!sw.saved||view==='special'&&sw.cards)paintSw()},300)}
 function drag(c){
   const g=c.querySelector('.grab');let s=null;
   // von -1 (ganz links) bis 1 (ganz rechts), steuert Herz, X und Farbschimmer
