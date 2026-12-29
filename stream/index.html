@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stream</title>
+<meta name="apple-mobile-web-app-title" content="Stream">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6f5c'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f6f4;--panel:#fff;--line:#d3dad6;--text:#17211d;--dim:#56635d;--acc:#1f6f5c;--ink:#fff;--err:#a32a1c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101513;--panel:#1a211e;--line:#34403b;--text:#eef3f0;--dim:#a3b0aa;--acc:#7fd1b9;--ink:#0d1a16;--err:#ffb0a4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 48px}
+h1{font-size:26px;margin:0 0 16px}h2{font-size:18px;margin:0 0 4px;overflow-wrap:anywhere}
+p{color:var(--dim);margin:0 0 12px;max-width:62ch}
+button,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:9px 14px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+.main{background:var(--acc);border-color:var(--acc);color:var(--ink);font-weight:600}
+input{width:100%;font-size:16px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.tabs{display:flex;gap:4px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--dim)}
+.tabs [aria-selected=true]{border-color:var(--acc);color:var(--text);font-weight:600}
+.err{color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px 12px;margin:16px 0}
+.card{display:block;width:100%;padding:0;border:0;background:none;text-align:left;min-width:0}
+.pic{display:grid;place-items:center;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--line);color:var(--dim);font-size:14px}
+.pic img{width:100%;height:100%;object-fit:cover}
+.card strong,.card span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card strong{margin-top:7px;font-weight:600}.card span{color:var(--dim);font-size:14px}
+dialog{width:min(1000px,100%);max-width:100%;max-height:100dvh;border:0;border-radius:12px;background:var(--bg);color:var(--text);padding:16px}
+dialog::backdrop{background:#000c}
+.player{display:block;width:100%;aspect-ratio:16/9;max-height:75dvh;border:0;border-radius:8px;background:#000;margin-bottom:14px;object-fit:contain}
+audio.player{aspect-ratio:auto;height:54px;background:none}
+@media(max-width:700px){dialog{width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top))}}
+</style>
+</head>
+<body>
+<main>
+<h1>Stream</h1>
+<div class="tabs" role="tablist" aria-label="Bereich">
+<button role="tab" id="t-files" aria-controls="files">Dateien</button><button role="tab" id="t-links" aria-controls="links">Webseiten</button></div>
+<section id="files" role="tabpanel" aria-labelledby="t-files">
+<p>Spiele Videos, Musik und Bilder von diesem Gerät, einem USB-Stick oder einem angesteckten Handy. Nichts wird hochgeladen.</p>
+<div class="bar"><button class="main pick" id="keep">In die App laden</button><button class="pick" id="once">Nur abspielen</button><button class="pick" id="folder">Ordner öffnen</button></div>
+<p id="msg" role="status"></p><div class="grid" id="fgrid"></div>
+<p>Geladene Dateien liegen nur in diesem Browser. Behalte die Originale.</p></section>
+<section id="links" role="tabpanel" aria-labelledby="t-links" hidden>
+<p>Füge einen Link oder Einbettungscode ein. Direkte Links zu Videodateien (.mp4, .webm, .m3u8) laufen im eigenen Player, ohne die Webseite drumherum. YouTube, Vimeo und Einbettungscodes laufen im Player des Anbieters. Andere Seiten öffnen sich in einem neuen Tab.</p>
+<form id="add"><input id="link" aria-label="Link oder Einbettungscode" placeholder="https://…" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p class="err" id="lerr" role="alert"></p><div class="bar"><button class="main">Hinzufügen</button></div></form>
+<div class="grid" id="lgrid"></div>
+<p>Werbung im Player eines Anbieters oder auf einer fremden Seite kann diese App nicht entfernen. Dafür hilft ein Werbeblocker im Browser, zum Beispiel uBlock Origin Lite.</p></section>
+</main>
+<dialog id="dlg" aria-label="Player"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),dlg=$('#dlg'),KEY='stream-app';
+function el(tag,props={},...kids){const n=document.createElement(tag);
+  for(const[k,v]of Object.entries(props))k in n?n[k]=v:n.setAttribute(k,v);n.append(...kids.flat().filter(Boolean));return n}
+const btn=(t,f,c='')=>el('button',{type:'button',className:c,onclick:f},t);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const EXT={video:/\.(mp4|m4v|mov|webm|mkv|ogv|m3u8)$/i,audio:/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i,image:/\.(jpe?g|png|gif|webp|avif|heic)$/i};
+const KIND={video:'Video',audio:'Musik',image:'Bild'};
+const kindOf=(name,type='')=>Object.keys(EXT).find(k=>type.startsWith(k+'/'))||Object.keys(EXT).find(k=>EXT[k].test(name))||'';
+const size=n=>n<1e6?Math.ceil(n/1e3)+' KB':n<1e9?(n/1e6).toFixed(1).replace('.',',')+' MB':(n/1e9).toFixed(2).replace('.',',')+' GB';
+
+// Speicher: Angaben und Inhalt getrennt, damit die Liste schnell lädt
+let dbp,list=[],busy=false,picker,objUrl='';
+function openDb(){return dbp||=new Promise((ok,no)=>{const q=indexedDB.open(KEY,1);
+  q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('blob')};
+  q.onsuccess=()=>ok(q.result);q.onerror=()=>{dbp=null;no(q.error)}})}
+async function tx(mode,f){const d=await openDb();return new Promise((ok,no)=>{const t=d.transaction(['meta','blob'],mode),q=f(t.objectStore('meta'),t.objectStore('blob'));
+  t.oncomplete=()=>ok(q?.result);t.onabort=()=>no(t.error||Error('Speicherfehler'))})}
+
+// Vorschaubild erzeugen; ohne Ergebnis nach 6 Sekunden geht es ohne weiter
+function thumbOf(file,kind){return new Promise(done=>{
+  if(kind==='audio')return done('');
+  const img=kind==='image',u=URL.createObjectURL(file),n=img?new Image():el('video',{muted:true,playsInline:true,preload:'auto'});
+  const end=x=>{clearTimeout(timer);n.onerror=n.onload=n.onseeked=n.onloadeddata=null;if(!img){n.removeAttribute('src');n.load()}URL.revokeObjectURL(u);done(x)};
+  const timer=setTimeout(()=>end(''),6000);
+  const shot=()=>{let t='';try{const w=n.videoWidth||n.naturalWidth,h=n.videoHeight||n.naturalHeight,k=Math.min(1,400/w),c=el('canvas',{width:w*k,height:h*k});
+    c.getContext('2d').drawImage(n,0,0,c.width,c.height);t=c.toDataURL('image/jpeg',.7)}catch{}end(t)};
+  n.onerror=()=>end('');
+  if(img)n.onload=shot;else n.onloadeddata=()=>{n.onseeked=shot;n.currentTime=isFinite(n.duration)?Math.min(n.duration*.1,30):.1};
+  n.src=u;if(!img)n.load()})}
+
+function say(t,bad){$('#msg').textContent=t;$('#msg').className=bad?'err':''}
+function card(name,info,thumb,ph,f){return el('button',{type:'button',className:'card',onclick:f},el('div',{className:'pic'},thumb?el('img',{src:thumb,alt:''}):ph),el('strong',{},name),el('span',{},info))}
+function paint(){document.querySelectorAll('.pick').forEach(b=>b.disabled=busy);
+  $('#fgrid').replaceChildren(...list.map(m=>card(m.name.replace(/\.[^.]+$/,''),size(m.size)+(m.file?' · nicht gespeichert':''),m.thumb,KIND[m.kind],()=>playFile(m))))}
+async function addFiles(files,keep){
+  if(busy)return;busy=true;let ok=0,skip=0,err='';
+  if(keep)try{await navigator.storage?.persist?.()}catch{}
+  for(const[i,f]of files.entries()){
+    const same=x=>x.name===f.name&&x.size===f.size,kind=kindOf(f.name,f.type);
+    if(!kind||list.some(x=>same(x)&&(!keep||!x.file))){skip++;continue}
+    say(`Datei ${i+1} von ${files.length} wird geladen …`);paint();
+    const m={id:uid(),name:f.name,kind,size:f.size,added:Date.now(),pos:0,thumb:await thumbOf(f,kind)};
+    if(keep){try{await tx('readwrite',(a,b)=>{b.put(f,m.id);a.put(m)})}
+      catch(e){err=e?.name==='QuotaExceededError'?'Dafür ist nicht genug Speicher frei. Nimm stattdessen „Nur abspielen“.':'Speichern hat nicht geklappt: '+(e?.message||e);break}
+      list=list.filter(x=>!(x.file&&same(x)))}
+    list.unshift(keep?m:{...m,file:f});ok++}
+  busy=false;say(err||`${ok} hinzugefügt`+(skip?`, ${skip} übersprungen (schon da oder kein Medienformat)`:'')+'.',!!err);paint()}
+function choose(keep,folder){ // picker behalten, sonst räumt Safari das Feld vor der Auswahl weg
+  picker=el('input',{type:'file',multiple:true,onchange(){if(this.files.length)addFiles([...this.files],keep)}});
+  if(folder)picker.webkitdirectory=true;else picker.accept='video/*,audio/*,image/*,.mkv,.m4v,.flac';picker.click()}
+$('#keep').onclick=()=>choose(true);$('#once').onclick=()=>choose(false);$('#folder').onclick=()=>choose(false,true);
+$('#folder').hidden=!('webkitdirectory'in HTMLInputElement.prototype&&matchMedia('(pointer:fine)').matches);
+
+function show(...kids){dlg.replaceChildren(...kids.filter(Boolean));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+function free(){if(objUrl)URL.revokeObjectURL(objUrl);objUrl=''}
+dlg.onclose=()=>{dlg.replaceChildren();free()};
+const player=(kind,src,note)=>el(kind==='audio'?'audio':'video',{className:'player',controls:true,autoplay:true,playsInline:true,src,onerror(){note.className='err';
+  note.textContent='Das lässt sich hier nicht abspielen. Der Browser kennt das Format nicht oder der Link ist abgelaufen. MP4 mit H.264 läuft fast überall.'}});
+const savePos=(m,t)=>{m.pos=t;if(!m.file)tx('readwrite',a=>{if(list.includes(m))a.put(m)}).catch(()=>{})};
+async function playFile(m){
+  let f=m.file;if(!f)try{f=await tx('readonly',(a,b)=>b.get(m.id))}catch{}
+  if(!f){say('Diese Datei ist nicht mehr gespeichert. Bitte lade sie neu.',true);dlg.close();return}
+  free();const src=objUrl=URL.createObjectURL(f),note=el('p',{role:'status'}),i=list.indexOf(m),prev=list[i-1],next=list[i+1];
+  const p=m.kind==='image'?el('img',{className:'player',src,alt:m.name,onerror(){note.className='err';note.textContent='Dieses Bildformat kennt der Browser nicht.'}}):player(m.kind,src,note);
+  if(m.kind!=='image'){let last=m.pos;
+    p.onloadedmetadata=()=>{if(m.pos>5&&m.pos<p.duration-10)p.currentTime=m.pos};
+    p.ontimeupdate=()=>{if(Math.abs(p.currentTime-last)>5)savePos(m,last=p.currentTime)};
+    p.onended=()=>{savePos(m,0);if(next&&p.isConnected&&!document.fullscreenElement&&!p.webkitDisplayingFullscreen)playFile(next)}}
+  show(p,el('h2',{},m.name),note,el('div',{className:'bar'},prev&&btn('Vorherige',()=>playFile(prev)),next&&btn('Nächste',()=>playFile(next)),
+    btn(m.file?'Aus der Liste nehmen':'Aus der App löschen',async()=>{
+      if(!m.file){if(!confirm(`„${m.name}“ aus der App löschen? Das Original bleibt erhalten.`))return;
+        try{await tx('readwrite',(a,b)=>{a.delete(m.id);b.delete(m.id)})}catch{note.className='err';note.textContent='Löschen hat nicht geklappt.';return}}
+      list=list.filter(x=>x!==m);say('');dlg.close();paint()}),btn('Schließen',()=>dlg.close())))}
+
+// Webseiten
+function web(u){try{const x=new URL(u.trim());return /^https?:$/.test(x.protocol)?x:null}catch{return null}}
+function parse(t){
+  if(/<iframe/i.test(t)){let s=new DOMParser().parseFromString(t,'text/html').querySelector('iframe')?.getAttribute('src')||'';if(s.startsWith('//'))s='https:'+s;
+    const x=web(s);return x&&{url:x.href,how:'embed',embed:x.href}}
+  const x=web(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(t.trim())?'https://'+t.trim():t);if(!x)return null;
+  const kind=kindOf(x.pathname),h=x.host.replace(/^(www|m|music)\./,'');if(kind==='video'||kind==='audio')return{url:x.href,how:kind};
+  const y=h==='youtu.be'?x.pathname.slice(1):h==='youtube.com'?x.searchParams.get('v')||x.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/)?.[1]:'',v=h==='vimeo.com'&&x.pathname.match(/^\/(\d+)/)?.[1];
+  if(/^[\w-]{11}$/.test(y||''))return{url:x.href,how:'embed',embed:'https://www.youtube-nocookie.com/embed/'+y};
+  if(v)return{url:x.href,how:'embed',embed:'https://player.vimeo.com/video/'+v};
+  return{url:x.href,how:'tab'}}
+let links=[];try{const l=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(l))links=l.filter(x=>x&&typeof x.url==='string').map(x=>({name:String(x.name||x.url),src:String(x.src||x.url)})).filter(x=>parse(x.src))}catch{}
+const HOW={video:'Eigener Player',audio:'Eigener Player',embed:'Player des Anbieters',tab:'Neuer Tab'};
+function keepLinks(){try{localStorage.setItem(KEY,JSON.stringify(links.map(l=>({...l,url:parse(l.src).url}))));return true}catch{$('#lerr').textContent='Der Link kann hier nicht dauerhaft gespeichert werden.';return false}}
+function paintLinks(){$('#lgrid').replaceChildren(...links.map(l=>{const p=parse(l.src);return card(l.name,HOW[p.how],'',new URL(p.url).host.replace(/^www\./,''),()=>openLink(l))}))}
+function openLink(l){const p=parse(l.src),note=el('p',{role:'status'});
+  // Ohne allow-popups kann der fremde Player keine Werbefenster öffnen
+  const f=p.how==='embed'?el('iframe',{className:'player',src:p.embed,title:l.name,allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',sandbox:'allow-scripts allow-same-origin allow-presentation'}):p.how==='tab'?null:player(p.how,p.url,note);
+  show(f,el('h2',{},l.name),note,el('div',{className:'bar'},btn(p.how==='tab'?'Seite öffnen':'Im Browser öffnen',()=>open(p.url,'_blank','noopener'),f?'':'main'),
+    btn('Umbenennen',()=>{const n=prompt('Name',l.name)?.trim();if(n){l.name=n;keepLinks();paintLinks();dlg.querySelector('h2').textContent=n}}),
+    btn('Entfernen',()=>{links=links.filter(x=>x!==l);keepLinks();paintLinks();dlg.close()}),btn('Schließen',()=>dlg.close())))}
+$('#add').onsubmit=e=>{e.preventDefault();const src=$('#link').value.trim(),p=parse(src);$('#lerr').textContent='';
+  if(!p){$('#lerr').textContent='Das ist kein gültiger Link. Er muss mit https:// beginnen.';return}
+  let l=links.find(x=>parse(x.src).url===p.url);
+  if(!l){const x=new URL(p.url),n=x.pathname.split('/').filter(Boolean).at(-1)||'';let name=n;try{name=decodeURIComponent(n)}catch{}
+    l={name:p.how==='video'||p.how==='audio'?name.replace(/\.[^.]+$/,''):x.host.replace(/^www\./,''),src};links.unshift(l);keepLinks();paintLinks()}
+  $('#link').value='';if(p.how!=='tab')openLink(l)};
+
+function tab(n){for(const k of['files','links']){$('#'+k).hidden=k!==n;$('#t-'+k).setAttribute('aria-selected',String(k===n))}}
+$('#t-files').onclick=()=>tab('files');$('#t-links').onclick=()=>tab('links');
+tab('files');paintLinks();busy=true;paint();
+tx('readonly',a=>a.getAll()).then(l=>{list=l.sort((a,b)=>b.added-a.added)},()=>say('Dieser Browser kann hier nichts speichern. „Nur abspielen“ geht trotzdem.',true)).finally(()=>{busy=false;paint()});
+</script>
+</body>
+</html>
