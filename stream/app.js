@@ -104,18 +104,23 @@ function sorter(cand,sid=''){
   const autoL=el('label',{className:'check'},auto,'Staffel und Folge aus den Namen lesen'),nums=el('div',{className:'pair'},field('Staffel',s),field('Erste Folge',e)),nameL=field('Name der neuen Serie',name),list=el('ol',{className:'preview'}),err=el('p',{className:'err',role:'alert'});
   const next=()=>{const l=eps(sel.value).filter(x=>x.s===num(s.value));e.value=l.length?l.at(-1).e+1:1};
   if(sid){s.value=seasons(sid).at(-1)??1;next()}
-  const plan=()=>{const c=cand();if(!sel.value)return c.map(x=>({name:junk(tidy(x.name))?x.name:tidy(x.name),s:1,e:1}));
+  // Selbst eingetippte Namen, gemerkt pro Video, damit sie Änderungen an Staffel oder Links überstehen
+  const typed=new Map(),key=x=>x.src||x.path||x.name;
+  const plan=()=>auto_plan().map((p,i)=>{const k=key(cand()[i]);return typed.has(k)?{...p,name:typed.get(k).trim()||(sel.value?'':p.name)}:p});
+  const auto_plan=()=>{const c=cand();if(!sel.value)return c.map(x=>({name:x.own||(junk(tidy(x.name))?x.name:tidy(x.name)),s:1,e:1}));
     const f=c.map(x=>numbers(x.path)),use=auto.checked&&f.every(Boolean);
-    return c.map((x,i)=>{const t=f[i]?tidy(f[i].rest):tidy(x.name);return{name:junk(t)?'':t,s:use?f[i].s||num(s.value):num(s.value),e:use?f[i].e:num(e.value)+i}})};
+    return c.map((x,i)=>{const t=f[i]?tidy(f[i].rest):tidy(x.name);return{name:x.own||(junk(t)?'':t),s:use?f[i].s||num(s.value):num(s.value),e:use?f[i].e:num(e.value)+i}})};
   const paint=()=>{const c=cand(),can=!!sel.value&&c.length>0&&c.every(x=>numbers(x.path));nameL.hidden=sel.value!=='neu';autoL.hidden=!can;nums.hidden=!sel.value||can&&auto.checked;
-    const p=sel.value?plan():[];list.hidden=!p.length;list.replaceChildren(...p.slice(0,40).map(x=>el('li',{},`Staffel ${x.s}, Folge ${x.e}`,x.name&&` – ${x.name}`)),p.length>40&&el('li',{},`und ${p.length-40} weitere`)||'')};
+    const p=plan();list.hidden=!p.length;list.replaceChildren(...p.slice(0,200).map((x,i)=>{const k=key(c[i]),where=sel.value?`${x.s?'S'+x.s+' ':''}F${x.e}`:String(i+1);
+      return el('li',{},el('span',{},where),el('input',{value:typed.get(k)??x.name,placeholder:sel.value?`Folge ${x.e}`:x.name,'aria-label':`Name für ${sel.value?`Staffel ${x.s}, Folge ${x.e}`:'Video '+(i+1)}`,autocomplete:'off',enterKeyHint:'done',oninput(){typed.set(k,this.value)},onkeydown(ev){if(ev.key==='Enter'){ev.preventDefault();this.blur()}}}))}),
+      ...(p.length>200?[el('li',{},`und ${p.length-200} weitere`)]:[]))};
   let touched=!!sid;const change=()=>{if(seriesOf(sel.value)){s.value=seasons(sel.value).at(-1)??1;next()}else{s.value=1;e.value=1}err.textContent='';paint()};
   sel.onchange=()=>{touched=true;change();if(sel.value==='neu')name.focus()};name.addEventListener('input',()=>touched=true);
   // Heißen alle Videos gleich, die passende Serie vorschlagen, bis selbst gewählt wurde
   const suggest=()=>{if(touched)return paint();const c=cand(),n=c.map(x=>numbers(x.path)?showName(x.path):''),t=n[0]&&n.every(x=>same(x)===same(n[0]))?n[0]:'',old=t&&db.series.find(x=>same(x.name)===same(t)),v=old?old.id:t?'neu':'';
     if(v==='neu')name.value=t;if(sel.value!==v){sel.value=v;change()}else paint()};
   s.oninput=()=>{if(seriesOf(sel.value))next();paint()};e.oninput=auto.onchange=paint;paint();
-  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,list,err),paint,suggest,plan,sid:()=>sel.value,
+  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,el('p',{className:'hint'},'Namen kannst du direkt ändern:'),list,err),paint,suggest,plan,sid:()=>sel.value,
     target(){if(sel.value!=='neu')return sel.value;const n=name.value.trim();if(!n){err.textContent='Gib der Serie einen Namen.';name.focus();return null}
       const old=db.series.find(x=>x.name.toLowerCase()===n.toLowerCase());if(old)return old.id;const id=uid();db.series.push({id,name:n});return id}}}
 // Eingefügter Text -> einzelne Links, egal ob mit Zeilenumbruch oder Leerzeichen getrennt
@@ -174,7 +179,7 @@ function probe(its){probing=probing.then(async()=>{let hit=0;
   if(hit&&!dlg.open)render()})}
 // Schon vorhandene einzelne Videos nachträglich einordnen
 function sortDialog(){const L=loose().sort((a,b)=>title(a).localeCompare(title(b),'de',{numeric:true})),on=new Set(),raw=x=>x.fname||(x.src&&linkCand(x.src)?.path)||x.name;
-  const so=sorter(()=>L.filter(x=>on.has(x)).map(x=>({path:raw(x),name:x.name}))),err=el('p',{className:'err',role:'alert'});
+  const so=sorter(()=>L.filter(x=>on.has(x)).map(x=>{const n=x.fname?x.fname.replace(/\.[^.]+$/,''):x.src?linkCand(x.src)?.name||'':'';return{src:x.id,path:raw(x),name:x.name,own:x.name===n||x.name===tidy(n)?'':x.name}})),err=el('p',{className:'err',role:'alert'});
   show('In Serie einordnen',el('form',{onsubmit(ev){ev.preventDefault();const p=L.filter(x=>on.has(x));if(!p.length){err.textContent='Wähle mindestens ein Video aus.';return}
       const plan=so.plan(),id=so.target();if(id===null)return;if(!id){err.textContent='Wähle eine Serie aus oder lege eine neue an.';return}
       saveDb();p.forEach((x,i)=>{Object.assign(x,plan[i],{sid:id,name:plan[i].name});keep(x)});dlg.close();go(id)}},
@@ -278,7 +283,7 @@ let season={};
 // Klappt darüber eine lange Serie zu, rutscht die neue sonst aus dem Bild
 addEventListener('hashchange',()=>{render();const x=page()&&$('#s-'+page());if(x&&x.getBoundingClientRect().top<0)x.scrollIntoView()});
 const picked=id=>{const l=seasons(id),z=season[id];return l.includes(z)?z:upNext(id)?.s??l[0]};
-const ICON={kopie:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 2.8h6v3.4H9zM12 10v7M9 14l3 3 3-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const ICON={mehr:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/>',kopie:'<path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><path d="M9 2.8h6v3.4H9zM12 10v7M9 14l3 3 3-3"/>',plus:'<path d="M12 4v16M4 12h16"/>',play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
 const icon=n=>{const x=el('span',{className:'ico','aria-hidden':'true'});x.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;return x};
 const round=(n,label,f,c='')=>{const b=btn('',f,'round '+c);b.setAttribute('aria-label',label);b.append(icon(n));return b};
 const wide=(n,t,f,c='')=>{const b=btn('',f,c);b.append(icon(n),t);return b};
@@ -296,7 +301,8 @@ const ordered=()=>[...db.series].map(s=>({s,l:eps(s.id)})).sort((a,b)=>(lastSeen
 const verb=x=>x.pos>5&&!x.done?'Weiterschauen':'Abspielen';
 const tabs=(s,onpick)=>{const l=seasons(s.id),n=picked(s.id);return l.length<2?null:el('div',{className:'tabs',role:'group','aria-label':'Staffel'},l.map(k=>{const b=btn(k?`Staffel ${k}`:'Extras',()=>{season[s.id]=k;render()});b.setAttribute('aria-pressed',String(k===n));return b}))};
 const empty=()=>el('div',{className:'empty'},el('h2',{},'Hier landen deine Serien und Filme'),el('p',{},'Füge direkte Videolinks oder Dateien vom iPhone hinzu. Mehrere Folgen auf einmal werden zur Serie.'),wide('plus','Hinzufügen',()=>addDialog(),'cta'));
-const epRow=(x,nx)=>el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},el('span',{className:'n'},x.done?icon('ok'):x.e),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null));
+const more=x=>round('mehr',`${title(x)} bearbeiten`,()=>editDialog(x),'more');
+const epRow=(x,nx)=>el('div',{className:'eprow'},el('button',{type:'button',className:'ep'+(x.done?' seen':x===nx?' next':''),onclick:()=>play(x)},el('span',{className:'n'},x.done?icon('ok'):x.e),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null)),more(x));
 
 /* Liste: alles auf einer Seite, Serien klappen auf */
 let search='';
@@ -304,7 +310,7 @@ function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
     const paint=()=>{const q=search.trim().toLowerCase(),hit=t=>t.toLowerCase().includes(q),A=S.filter(({s,l})=>!q||hit(s.name)||l.some(x=>hit(title(x)))),B=L.filter(x=>!q||hit(title(x)));
       box.replaceChildren(...A.map(({s,l})=>{const nx=upNext(s.id),on=id===s.id,b=el('button',{type:'button',className:'open','aria-expanded':String(on),onclick:()=>go(on?'':s.id)},picture(s.id,l),el('span',{className:'t'},el('b',{},s.name),el('small',{},nx?place(nx):l.length?'Alles gesehen':'Noch leer'),nx&&nx.pos>5?bar(part(nx)):null));
           return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
-        ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null))))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
+        ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null)),more(x)))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
     return[el('header',{},el('h1',{},'Stream'),el('div',{className:'bar'},navigator.clipboard?.readText&&round('kopie','Kopierte Links einfügen',pasteLinks,'go'),round('plus','Hinzufügen',()=>addDialog(),'dark'))),all().length||S.length?[f,box]:empty(),btn('Sicherung',backupDialog,'soft foot')]}
 
