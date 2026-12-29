@@ -34,12 +34,14 @@ const tidy=t=>(/\s/.test(t)?t:t.replace(/-/g,' ')).replace(/[ ._-]*\b(2160p|1080
 const junk=t=>!t||/^(master|index|playlist|video|stream|output|file|movie)\d*$/i.test(t)||/^(?=.*\d)[\w-]{8,}$/.test(t)&&!/\s/.test(t);
 
 /* ---------- Speicher: Links und Serien im localStorage, Dateien in IndexedDB ---------- */
-let db={links:[],series:[]},files=[],busy=false,loaded=false;
+let db={links:[],series:[],wait:[]},files=[],busy=false,loaded=false;
 const imgs={}; // Bilder von Serien und Videos, Schlüssel ist deren id
 const norm=x=>({id:String(x.id||uid()),kind:x.kind||'tab',name:String(x.name||''),pos:+x.pos||0,dur:+x.dur||0,done:!!x.done,tried:!!x.tried,seen:+x.seen||0,added:+x.added||Date.now(),sid:String(x.sid||''),s:num(x.s),e:num(x.e)});
+// Angaben zu Dateien aus einer Sicherung, die auf diesem Gerät noch fehlen
+const waiting=x=>({...norm(x),fname:String(x.fname),size:+x.size||0});
 function loadDb(){
   try{const d=JSON.parse(localStorage.getItem(KEY+'-2')||'null');
-    if(d)db={series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
+    if(d)db={wait:Array.isArray(d.wait)?d.wait.filter(x=>x?.fname).map(waiting):[],series:(d.series||[]).filter(x=>x?.id&&x.name).map(x=>({id:String(x.id),name:String(x.name)})),links:(d.links||[]).filter(x=>x&&parse(String(x.src))).map(x=>({...norm(x),src:String(x.src),kind:parse(String(x.src)).kind}))};
     else{const old=JSON.parse(localStorage.getItem(KEY)||'[]'); // Links aus der ersten Version übernehmen
       if(Array.isArray(old))db.links=old.filter(x=>x&&parse(String(x.src||x.url))).map((x,i)=>{const src=String(x.src||x.url);return{...norm({name:x.name,added:Date.now()-i}),src,kind:parse(src).kind}})}}catch{}}
 function saveDb(){try{localStorage.setItem(KEY+'-2',JSON.stringify(db));return true}catch{say('Hier kann nichts dauerhaft gespeichert werden.',true);return false}}
@@ -81,8 +83,8 @@ function say(t,bad){const m=$('#msg');clearTimeout(msgT);m.textContent=t;m.hidde
 
 /* ---------- Hinzufügen und Einordnen ---------- */
 let picker;
-function choose(folder){ // picker behalten, sonst räumt Safari das Feld vor der Auswahl weg
-  picker=el('input',{type:'file',multiple:true,onchange(){const fs=[...this.files].filter(f=>kindOf(f.name,f.type));if(fs.length)addDialog(fs);else if(this.files.length)say('Darin war kein Video, keine Musik und kein Bild.',true)}});
+function choose(folder,sid){ // picker behalten, sonst räumt Safari das Feld vor der Auswahl weg
+  picker=el('input',{type:'file',multiple:true,onchange(){const fs=[...this.files].filter(f=>kindOf(f.name,f.type));if(fs.length)addDialog(fs,sid);else if(this.files.length)say('Darin war kein Video, keine Musik und kein Bild.',true)}});
   if(folder)picker.webkitdirectory=true;else picker.accept='video/*,audio/*,image/*,.mkv,.m4v,.flac';picker.click()}
 const canFolder='webkitdirectory'in HTMLInputElement.prototype&&matchMedia('(pointer:fine)').matches;
 const field=(t,i)=>el('label',{},el('span',{},t),i);
@@ -100,7 +102,7 @@ function sorter(cand,sid=''){
     const p=sel.value?plan():[];list.hidden=!p.length;list.replaceChildren(...p.slice(0,40).map(x=>el('li',{},`Staffel ${x.s}, Folge ${x.e}`,x.name&&` – ${x.name}`)),p.length>40&&el('li',{},`und ${p.length-40} weitere`)||'')};
   sel.onchange=()=>{if(seriesOf(sel.value)){s.value=seasons(sel.value).at(-1)??1;next()}else{s.value=1;e.value=1}err.textContent='';paint();if(sel.value==='neu')name.focus()};
   s.oninput=()=>{if(seriesOf(sel.value))next();paint()};e.oninput=auto.onchange=paint;paint();
-  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,list,err),paint,plan,
+  return{box:el('div',{},field('Wohin damit?',sel),nameL,autoL,nums,list,err),paint,plan,sid:()=>sel.value,
     target(){if(sel.value!=='neu')return sel.value;const n=name.value.trim();if(!n){err.textContent='Gib der Serie einen Namen.';name.focus();return null}
       const old=db.series.find(x=>x.name.toLowerCase()===n.toLowerCase());if(old)return old.id;const id=uid();db.series.push({id,name:n});return id}}}
 // Eingefügter Text -> einzelne Links, egal ob mit Zeilenumbruch oder Leerzeichen getrennt
@@ -120,7 +122,7 @@ function addDialog(fs,sid=page()){
       const plan=so.plan(),id=so.target();if(id===null)return;
       dlg.close();fs?await addFiles(c,plan,id,save.checked):addLinks(c,plan,id)}},
     fs?el('p',{},plural(fs.length,'Datei','Dateien')+' ausgewählt'):[field('Direkte Links zu Videos, einer pro Zeile',ta),err,
-      el('div',{className:'bar'},btn('Dateien wählen',()=>choose()),canFolder&&btn('Ordner wählen',()=>choose(true)))],
+      el('div',{className:'bar'},btn('Dateien wählen',()=>choose(false,so.sid())),canFolder&&btn('Ordner wählen',()=>choose(true,so.sid())))],
     so.box,fs&&el('label',{className:'check'},save,'In der App speichern (sonst nur bis zum Schließen)'),
     el('div',{className:'bar end'},el('button',{className:'main'},'Hinzufügen'),btn('Abbrechen',()=>dlg.close()))));
   if(!fs)ta.focus()}
@@ -135,10 +137,10 @@ async function addFiles(c,plan,id,store){
   for(const[i,x]of c.entries()){const f=x.f,same=y=>y.size===f.size&&y.fname===f.name;
     if(files.some(y=>same(y)&&(!store||!y.file))){skip++;continue}
     say(`Datei ${i+1} von ${c.length} wird geladen …`);
-    const m={...norm({...plan[i],sid:id,kind:kindOf(f.name,f.type),added:Date.now()-i}),size:f.size,fname:f.name};
+    const w=db.wait.find(same),m={...norm({...(w&&!id?w:plan[i]),...(w&&{pos:w.pos,dur:w.dur,done:w.done,seen:w.seen}),sid:id||w?.sid||'',kind:kindOf(f.name,f.type),added:Date.now()-i}),size:f.size,fname:f.name};
     if(store)try{await tx('readwrite',(a,b)=>{b.put(f,m.id);a.put(m)})}
       catch(e){err=e?.name==='QuotaExceededError'?'Dafür ist nicht genug Speicher frei.':'Speichern hat nicht geklappt: '+(e?.message||e);break}
-    files=files.filter(y=>!same(y));const it=store?m:{...m,file:f};files.push(it);neu.push(it);ok++}
+    files=files.filter(y=>!same(y));db.wait=db.wait.filter(y=>!same(y));const it=store?m:{...m,file:f};files.push(it);neu.push(it);ok++}
   if(id&&!eps(id).length)db.series=db.series.filter(s=>s.id!==id);saveDb();busy=false;done(ok,skip,id,err);probe(neu)}
 // Längen im Hintergrund auslesen, eine nach der anderen
 const blobOf=async it=>it.file||tx('readonly',(a,b)=>b.get(it.id));
@@ -166,6 +168,29 @@ function sortDialog(){const L=loose().sort((a,b)=>title(a).localeCompare(title(b
 function coverBar(id,err){const box=el('div',{className:'cover'}),paint=()=>box.replaceChildren(...[imgs[id]&&el('img',{src:imgs[id],alt:'Aktuelles Titelbild'}),
     btn(imgs[id]?'Anderes Titelbild':'Titelbild wählen',()=>{picker=el('input',{type:'file',accept:'image/*',async onchange(){if(!this.files[0])return;try{const b=await createImageBitmap(this.files[0]);await setImg(id,shrink(b,b.width,b.height,1000));err.textContent='';paint()}catch{err.textContent='Dieses Bild kann der Browser nicht lesen.'}}});picker.click()}),
     imgs[id]&&btn('Entfernen',()=>{setImg(id,'');paint()})].filter(Boolean));paint();return box}
+// Sicherung: Links, Serien, Cover und Fortschritt. Die Videodateien selbst wären dafür zu groß.
+const fileInfo=x=>({...norm(x),fname:x.fname,size:x.size});
+async function backup(note){
+  const ids=new Set([...db.series,...all()].map(x=>x.id)),d={app:'stream',v:1,date:new Date().toISOString(),links:db.links,series:db.series,files:[...files.filter(x=>x.fname).map(fileInfo),...db.wait],imgs:Object.fromEntries(Object.entries(imgs).filter(([k])=>ids.has(k)))};
+  const f=new File([JSON.stringify(d)],`Stream-Sicherung-${d.date.slice(0,10)}.json`,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const u=URL.createObjectURL(f);el('a',{href:u,download:f.name}).click();setTimeout(()=>URL.revokeObjectURL(u),60000);note.textContent='Die Sicherung wurde heruntergeladen.'}
+// Lädt dazu, ohne Vorhandenes zu löschen. Bei Doppeltem gewinnt, was zuletzt gesehen wurde.
+async function restore(d){
+  if(d?.app!=='stream'||!Array.isArray(d.links)||!Array.isArray(d.series))throw Error('falsch');
+  const sid={},id={},arr=x=>Array.isArray(x)?x:[];let n=0;
+  for(const x of d.series){if(!x?.id||!x.name)continue;const name=String(x.name),old=db.series.find(y=>y.id===x.id)||db.series.find(y=>y.name.toLowerCase()===name.toLowerCase());sid[x.id]=old?old.id:String(x.id);if(!old)db.series.push({id:sid[x.id],name})}
+  const merge=(old,x)=>{const seen=+x.seen||0;if(seen>old.seen)Object.assign(old,{pos:+x.pos||0,done:!!x.done,seen});if(!seriesOf(old.sid)&&sid[x.sid])Object.assign(old,{sid:sid[x.sid],s:num(x.s),e:num(x.e)})};
+  for(const x of d.links){const src=String(x?.src||''),p=parse(src);if(!p)continue;const old=db.links.find(y=>parse(y.src).url===p.url);if(old){merge(old,x);id[x.id]=old.id;continue}
+    const it={...norm({...x,sid:sid[x.sid]||''}),src,kind:p.kind};if(all().some(y=>y.id===it.id))it.id=uid();id[x.id]=it.id;db.links.push(it);n++}
+  for(const x of arr(d.files)){if(!x?.fname)continue;const same=y=>y.fname===x.fname&&y.size===x.size,old=files.find(same);if(old){merge(old,x);id[x.id]=old.id;keep(old)}else if(!db.wait.some(same))db.wait.push(waiting({...x,sid:sid[x.sid]||''}))}
+  for(const[k,v]of Object.entries(d.imgs||{})){const t=sid[k]||id[k];if(t&&!imgs[t]&&/^data:image\/(jpeg|png|webp);base64,/.test(v))await setImg(t,v)}
+  if(!saveDb())throw Error('voll');return n}
+function backupDialog(){const note=el('p',{role:'status'}),err=el('p',{className:'err',role:'alert'});
+  show('Sicherung',el('p',{},'Enthält deine Links, Serien, Cover und den Fortschritt. Die Videodateien sind nicht dabei. Fügst du sie später wieder hinzu, landen sie automatisch in ihrer Serie.'),
+    el('div',{className:'bar'},btn('Sicherung speichern',()=>backup(note),'main'),btn('Sicherung laden',()=>{picker=el('input',{type:'file',accept:'.json,application/json',async onchange(){const f=this.files[0];if(!f)return;note.textContent=err.textContent='';
+      try{const n=await restore(JSON.parse(await f.text())),w=db.wait.length;note.textContent=`Geladen. ${plural(n,'neuer Link','neue Links')}.`+(w?` ${plural(w,'Videodatei fehlt','Videodateien fehlen')} noch auf diesem Gerät.`:'')}
+      catch(e){err.textContent=e.message==='voll'?'Dafür ist nicht genug Speicher frei.':'Das ist keine Stream-Sicherung.'}}});picker.click()})),note,err,el('div',{className:'bar end'},btn('Schließen',()=>dlg.close())))}
 function editDialog(it){const n=el('input',{value:it.name,placeholder:title(it),autocomplete:'off'}),sel=el('select',{},el('option',{value:''},'Keine Serie'),db.series.map(s=>el('option',{value:s.id},s.name))),s=el('input',{type:'number',min:0,max:99,value:it.s}),e=el('input',{type:'number',min:0,max:999,value:it.e}),d=el('input',{type:'checkbox',checked:it.done}),err=el('p',{className:'err',role:'alert'}),pair=el('div',{className:'pair'},field('Staffel',s),field('Folge',e));
   sel.value=seriesOf(it.sid)?it.sid:'';const upd=()=>pair.hidden=!sel.value;sel.onchange=upd;upd();
   show('Bearbeiten',el('form',{onsubmit(ev){ev.preventDefault();Object.assign(it,{name:n.value.trim(),sid:sel.value,s:num(s.value),e:num(e.value)});if(d.checked!==it.done){it.done=d.checked;it.pos=0}keep(it);dlg.close()}},
@@ -247,7 +272,7 @@ function view(id){const S=ordered(),L=loose(),box=el('div',{className:'list'});
           return el('section',{className:on?'item on':'item',id:'s-'+s.id},el('div',{className:'line'},b,nx?round('play',`${s.name} ${verb(nx)}`,()=>play(nx),'go'):null),on?el('div',{className:'inner'},tabs(s),l.filter(x=>x.s===picked(s.id)).map(x=>epRow(x,nx)),el('div',{className:'bar'},btn('Folgen hinzufügen',()=>addDialog(),'soft'),btn('Serie bearbeiten',()=>seriesDialog(s),'soft'))):null)}),
         ...(B.length?[el('h2',{},'Einzelne Videos'),...B.map(x=>el('section',{className:'item'},el('div',{className:'line film'},el('button',{type:'button',className:'open',onclick:()=>play(x)},picture(x.id,[x]),el('span',{className:'t'},el('b',{},title(x)),el('small',{},state(x)),x.pos>5&&!x.done?bar(part(x)):null))))),btn('In Serie einordnen',sortDialog,'soft')]:[]),...(q&&!A.length&&!B.length?[el('p',{className:'none'},`Nichts gefunden für „${search}“.`)]:[]))};
     paint();const f=el('input',{type:'search',value:search,placeholder:'Suchen','aria-label':'Suchen',oninput(){search=this.value;paint()}});
-    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty()]}
+    return[el('header',{},el('h1',{},'Stream'),round('plus','Hinzufügen',()=>addDialog(),'dark')),all().length||S.length?[f,box]:empty(),btn('Sicherung',backupDialog,'soft foot')]}
 
 function render(){const id=page();document.title=id?seriesOf(id).name+' – Stream':'Stream';$('#main').replaceChildren(...view(id).flat(9).filter(Boolean))}
 loadDb();
@@ -256,3 +281,4 @@ async function start(){try{files=(await tx('readonly',a=>a.getAll())).map(x=>{if
   catch{say('Dieser Browser kann hier keine Dateien speichern.',true)}
   loaded=true;render();probe(all().filter(x=>!x.tried))}
 start();
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
