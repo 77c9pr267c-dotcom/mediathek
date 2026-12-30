@@ -118,6 +118,7 @@ a{color:var(--hi)}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.sammel{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.sammel.r1{--k:#3b8cff}.sammel.r2{--k:#b061ff}.sammel.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.sammel .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.sammel .pic small{display:none}
 .sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
 @media(prefers-reduced-motion:reduce){.sammel.dreht{animation:none}}
+.stapel input{display:block;width:100%;margin:10px 0}.stapel input[hidden]{display:none}
 .tabs{display:flex;gap:22px;margin:0 0 10px}.tabs button{border:0;background:none;padding:8px 0;font-size:16px;color:var(--dim);border-radius:0;border-bottom:2px solid #0000}.tabs button[aria-current=page]{color:var(--text);font-weight:700;border-bottom-color:var(--hi)}
 .hilfe{margin:10px 0;color:var(--dim)}.hilfe summary{cursor:pointer;padding:10px 0;color:var(--dim)}.hilfe[open]>summary{color:var(--text)}
 .spiel>i{flex:none;width:76px;height:76px;border-radius:50%}.s1>i{background:conic-gradient(#bd2349 60deg,#865329 0 120deg,#a4bd23 0 180deg,#23bd83 0 240deg,#2923bd 0 300deg,#6f2986 0);border:4px solid #fff;box-sizing:border-box}
@@ -196,11 +197,116 @@ function clean(d){
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Watch later',ids:[]});
   return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),doors:arr(d?.doors).filter(x=>/^\d{4}-\d\d-\d\d$/.test(str(x?.d))&&x.v&&web(x.v.url)).map(x=>({d:x.d,v:vid(x.v)})).slice(-62),hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
-function load(){let raw=null;try{raw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
+// lastRaw: was dieser Tab zuletzt gelesen oder geschrieben hat. Weicht der Speicher ab, war ein anderer Tab dran.
+let lastRaw=null;
+function load(){let raw=null;try{raw=lastRaw=localStorage.getItem(KEY);db=clean(JSON.parse(raw||'{}'))}
   catch{db=clean({});if(raw)try{localStorage.setItem(KEY+'-defekt',raw)}catch{}}}
 load();
 if(!/^https?:$/.test(location.protocol)){$('#warn').textContent='Opened as a file, the browser does not save reliably. That is fine for a quick try, but use the app from a web address for your collection.';$('#warn').hidden=false}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch{$('#warn').hidden=false}}
+function store(){try{const t=JSON.stringify(db);localStorage.setItem(KEY,t);lastRaw=t;return true}catch{$('#warn').hidden=false;return false}}
+function save(){store();syncSoon()}
+// ---- Abgleich zwischen Geräten: verschlüsselt über einen geheimen Gist im eigenen Konto ----
+// Die Sammlung wird in einzelne Einträge zerlegt. Jeder hat einen Zeitstempel, der neuere gewinnt, Gelöschtes bleibt als Vermerk.
+// Tarnung, Zensur, PIN und Schlüssel bleiben auf dem Gerät.
+const SYNC=KEY+'-abgleich',META=KEY+'-stand',GIST='library-sync-',sync={busy:false,again:false,timer:0,due:0,last:0,at:0,err:''};
+function mem(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return v}catch{return null}}
+function hash53(t){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)}
+const plainVid=v=>({title:v.title,embed:v.embed||'',thumb:v.thumb||'',people:v.people||'',mins:+v.mins||0,tags:v.tags||[],added:+v.added||0});
+function records(){
+  const R=new Map(),url=new Map();for(const v of db.videos){v.added||=Date.now();const u=web(v.url);url.set(v.id,u);if(!R.has('v:'+u))R.set('v:'+u,plainVid(v))}
+  for(const l of db.lists){R.set('l:'+l.id,l.name);for(const i of l.ids)if(url.has(i))R.set(`m:${l.id}\n${url.get(i)}`,1)}
+  for(const h of db.history){const k='h:'+url.get(h.id);if(url.has(h.id)&&!(R.get(k)>=h.at))R.set(k,h.at)}
+  for(const[id,t,n]of db.clips.c)R.set('c:'+id,[t.map(i=>db.clips.t[i]),n]);
+  for(const t of db.cards)R.set('k:'+t,1);for(const[u,a,n]of db.album.c)R.set('a:'+u,[a,n]);
+  for(const x of db.doors)R.set('d:'+x.d,[web(x.v.url),plainVid(x.v)]);for(const u of db.hidden)R.set('x:'+u,1);for(const w of db.block)R.set('b:'+w,1);
+  for(const i of db.favIds)R.set('f:'+i,1);for(const x of db.pics)R.set('p:'+x.url,[x.thumb,x.full,x.tags]);
+  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:packs',[db.album.d,db.album.n]);return R}
+const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:false;
+// Was hat sich hier seit dem letzten Abgleich geändert? meta: Eintrag -> [Zeit, Prüfsumme], Prüfsumme 0 = gelöscht.
+// Ohne Stand (neues Gerät) gelten Einträge als alt: Dann werden beide Sammlungen vereint, und bei Widerspruch gewinnt die Online-Kopie.
+function localState(R){
+  const old=mem(META),now=Date.now(),L=new Map();
+  for(const[k,v]of R){const m=old?.[k],h=hash53(JSON.stringify(v));if(!m&&blank(k,v))continue;
+    L.set(k,[m?m[1]===h?m[0]:Math.max(now,m[0]+1):old?now:k[0]==='v'?Math.min(v.added,now):1,v,h])}
+  if(old)for(const k in old)if(!R.has(k)&&!/^[sa]:/.test(k)){const[t,h]=old[k];if(h!==0)L.set(k,[Math.max(now,t+1)]);else if(now-t<3e10)L.set(k,[t])}
+  return L}
+// Zähler werden nie zurückgedreht, egal welches Gerät zuletzt dran war
+function combine(k,a,b){if(k[1]!==':'||a===undefined||b===undefined)return;
+  if(k[0]==='a')return[Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+  if(k==='s:packs')return a[0]===b[0]?[a[0],Math.max(a[1],b[1])]:a[0]>b[0]?a:b}
+function mergeStates(L,R){
+  const M=new Map();let pull=false,push=false;const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  for(const k of new Set([...L.keys(),...R.keys()])){const l=L.get(k),r=R.get(k);
+    if(!r){M.set(k,[l[0],l[1]]);push=true;continue}if(!l){M.set(k,r);if(r[1]!==undefined)pull=true;continue}
+    const c=combine(k,l[1],r[1]);if(c){M.set(k,[Math.max(l[0],r[0]),c]);if(!same(c,r[1]))push=true;if(!same(c,l[1]))pull=true;continue}
+    if(same(l[1],r[1]))M.set(k,r);else if(l[0]>r[0]){M.set(k,[l[0],l[1]]);push=true}else{M.set(k,r);pull=true}}
+  return{M,pull,push}}
+function applyState(M){
+  const live=new Map([...M].filter(([,x])=>x[1]!==undefined)),by=p=>[...live].filter(([k])=>k.startsWith(p)).map(([k,x])=>[k.slice(2),x[1],x[0]]),old=new Map(),
+    order=(have,all)=>[...have.filter(x=>all.has(x)),...[...all].filter(x=>!have.includes(x))];
+  for(const v of db.videos)if(!old.has(web(v.url)))old.set(web(v.url),v);
+  const vs=by('v:'),known=new Map(vs.map(x=>[x[0],x])),videos=order([...old.keys()],new Set(known.keys())).map(u=>({...known.get(u)[1],url:u,id:old.get(u)?.id||uid()})),id=new Map(videos.map(v=>[web(v.url),v.id])),url=new Map(videos.map(v=>[v.id,v.url]));
+  const names=new Map(by('l:').map(x=>[x[0],x[1]])),mem=new Map();for(const[k,,t]of by('m:')){const i=k.indexOf('\n'),l=k.slice(0,i),v=id.get(k.slice(i+1));if(v)mem.set(l,[...mem.get(l)||[],[v,t]])}
+  const lists=order(db.lists.map(l=>l.id),new Set(names.keys())).map(l=>{const have=db.lists.find(x=>x.id===l)?.ids||[],all=(mem.get(l)||[]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return{id:l,name:names.get(l),ids:[...all.filter(v=>!have.includes(v)),...have.filter(v=>all.includes(v))]}});
+  const words=[],place=new Map(),cs=new Map(by('c:').map(x=>[x[0],x[1]])),clips={t:words,c:order(db.clips.c.map(x=>x[0]),new Set(cs.keys())).map(c=>{const[t,n]=cs.get(c);return[c,arr(t).map(w=>{if(!place.has(w)){place.set(w,words.length);words.push(w)}return place.get(w)}),n]})};
+  const s=k=>live.get('s:'+k)?.[1],keep=(p,have)=>order(have,new Set(by(p).map(x=>x[0]))),pics=new Map(by('p:').map(x=>[x[0],x[1]])),packs=s('packs'),cfg=s('cfg');
+  const d=clean({...db,videos,lists,clips,cfg:cfg||db.cfg,ownCards:s('own')??db.ownCards,setsOff:s('off')||db.setsOff,cards:keep('k:',db.cards),hidden:keep('x:',db.hidden),block:keep('b:',db.block),favIds:keep('f:',db.favIds.map(String)),
+    history:by('h:').filter(x=>id.has(x[0])).map(x=>({id:id.get(x[0]),at:x[1]})).sort((a,b)=>b.at-a.at).slice(0,200),
+    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,c:by('a:').map(x=>[x[0],...arr(x[1])])},doors:by('d:').sort((a,b)=>a[0]<b[0]?-1:1).map(x=>({d:x[0],v:{...x[1]?.[1],url:x[1]?.[0]}})),
+    pics:[...[...pics.keys()].filter(u=>!db.pics.some(p=>p.url===u)),...db.pics.map(p=>p.url).filter(u=>pics.has(u))].map(u=>({url:u,thumb:pics.get(u)?.[0],full:pics.get(u)?.[1],tags:pics.get(u)?.[2]}))});
+  // Offene Fenster halten Verweise auf Videos und Playlists, deshalb dieselben Objekte weiterbenutzen
+  const vo=new Map(db.videos.map(v=>[v.id,v])),lo=new Map(db.lists.map(l=>[l.id,l]));
+  d.videos=d.videos.map(v=>vo.has(v.id)?Object.assign(vo.get(v.id),v):v);d.lists=d.lists.map(l=>lo.has(l.id)?Object.assign(lo.get(l.id),l):l);
+  const filter=x=>JSON.stringify([x.cfg,x.block]),changed=filter(d)!==filter(db),first=!db.cfg.live&&d.cfg.live;Object.assign(db,d);return{changed,first}}
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)},unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const pump=async(u,s)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+async function syncKey(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFKC')),'PBKDF2',false,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(salt),iterations:600000},k,256)))}
+const aes=k=>crypto.subtle.importKey('raw',unb64(k),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(M,c){let u=new TextEncoder().encode(JSON.stringify([...M]));const z=typeof CompressionStream==='function'?1:0,iv=crypto.getRandomValues(new Uint8Array(12));if(z)u=await pump(u,new CompressionStream('gzip'));
+  const t=b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(c.k),u))),n=Math.ceil(t.length/9e5);
+  return Object.fromEntries(Array.from({length:n},(_,i)=>[GIST+(i+1)+'.txt',{content:(i?'':`L1.${c.s}.${b64(iv)}.${z}.${n}\n`)+t.slice(i*9e5,(i+1)*9e5)}]))}
+function sealed(g){const f=i=>g.files?.[GIST+i+'.txt'],a=f(1)?.content||'',i=a.indexOf('\n'),h=a.slice(0,i).split('.');if(h[0]!=='L1')throw Error(/^L\d/.test(h[0])?'Please update this app first.':'The online copy is damaged.');
+  let t=a.slice(i+1);for(let k=1;k<=+h[4];k++){if(!f(k)||f(k).truncated)throw Error('The online copy is incomplete.');if(k>1)t+=f(k).content}return{s:h[1],iv:h[2],z:+h[3],t}}
+async function unseal(x,k){let u;try{u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(x.iv)},await aes(k),unb64(x.t)))}catch{throw Error('Wrong password.')}
+  if(x.z){if(typeof DecompressionStream!=='function')throw Error('This browser is too old for sync.');u=await pump(u,new DecompressionStream('gzip'))}
+  return new Map(arr(JSON.parse(new TextDecoder().decode(u))).filter(e=>/^[a-z]:/.test(str(e?.[0]))&&Number.isFinite(e[1]?.[0])).map(([k,x])=>[k,x[1]==null?[x[0]]:[x[0],x[1]]]))}
+async function hub(token,method,path,body){let a;try{a=await fetch('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body)})}catch{throw Error('No connection. It will try again.')}
+  if(a.status===401)throw Error('The key is wrong or has expired.');if(a.status===404&&/^\/gists\//.test(path)&&method!=='DELETE')throw Error('The online copy is gone. Turn sync off and set it up again.');
+  if(!a.ok&&!(method==='DELETE'&&a.status===404))throw Error(a.status===403||a.status===404?'The key is not allowed to do that. Tick “gist” when creating it.':a.status===429||a.status>=500?'GitHub is busy. It will try again.':'GitHub answered with error '+a.status+'.');
+  const sc=a.headers.get('x-oauth-scopes');if(sc&&!/\bgist\b/.test(sc)||sc==='')throw Error('The key is not allowed to do that. Tick “gist” when creating it.');return a.status===204||a.status===404?null:a.json()}
+function syncSoon(ms=4000){if(!mem(SYNC))return;const due=Math.max(Date.now()+ms,sync.last+30000);if(sync.timer&&sync.due<=due)return;clearTimeout(sync.timer);sync.due=due;sync.timer=setTimeout(syncNow,due-Date.now())}
+async function syncNow(){
+  const c=mem(SYNC);if(!c)return;if(sync.busy){sync.again=true;return}clearTimeout(sync.timer);sync.timer=0;sync.busy=true;sync.last=Date.now();paintSync();
+  try{const g=await hub(c.t,'GET','/gists/'+c.g),R=await unseal(sealed(g),c.k);if(mem(SYNC)?.g!==c.g)return;
+    // Ab hier bis zum Speichern ohne Unterbrechung, damit keine Änderung dazwischenkommt
+    let raw=null;try{raw=localStorage.getItem(KEY)}catch{}if(raw===null)mem(META,null);else if(raw!==lastRaw)load();
+    const L=localState(records()),{M,pull,push}=mergeStates(L,R);let res={};if(pull)res=applyState(M);if(!store())throw Error('This device has no storage left.');
+    const now=records(),meta={};for(const[k,x]of M)if(x[1]===undefined&&!now.has(k))meta[k]=[x[0],0];for(const[k,v]of now)if(M.has(k))meta[k]=[M.get(k)[0],hash53(JSON.stringify(v))];if(!mem(META,meta))throw Error('This device has no storage left.');
+    if(pull){if(res.first)view='entdecken';if(res.changed)on.state='';if(!dlg.open&&!$('#sw')&&!document.activeElement?.matches('input,textarea,select'))render()}
+    if(push){const files=await seal(M,c);for(const n in g.files)if(n.startsWith(GIST)&&!files[n])files[n]=null;if(mem(SYNC)?.g!==c.g)return;await hub(c.t,'PATCH','/gists/'+c.g,{files})}
+    sync.at=Date.now();sync.err=''}
+  catch(e){sync.err=e?.message||String(e);if(/try again/.test(sync.err))syncSoon(60000)}
+  finally{sync.busy=false;paintSync();if(sync.again){sync.again=false;syncSoon()}}}
+function paintSync(){const o=$('#sync');if(!o)return;const on=mem(SYNC),ago=Math.round((Date.now()-sync.at)/60000);
+  o.replaceChildren(...(on?[el('p',sync.err?{className:'err',role:'alert'}:{role:'status'},sync.busy?'Syncing …':sync.err||(sync.at?'Synced '+(ago<1?'just now':ago+' min ago'):'Sync is on.')),
+    el('div',{className:'bar'},btn('Sync now',syncNow),/key/.test(sync.err)&&btn('Enter new key',syncUI),btn('Turn off',()=>{if(confirm('Turn sync off on this device? Your collection stays here and online.')){syncOff();render()}}),
+      btn('Delete online copy',async()=>{const c=mem(SYNC);if(!confirm('Delete the online copy? Every device keeps its own collection, but sync stops.'))return;try{await hub(c.t,'DELETE','/gists/'+c.g);syncOff();render()}catch(e){sync.err=e.message;paintSync()}}))]
+    :[el('p',{},'Keep this device and your others the same, encrypted with your own password.'),el('div',{className:'bar'},btn('Set up sync',syncUI))]))}
+function syncOff(){clearTimeout(sync.timer);Object.assign(sync,{timer:0,at:0,err:'',last:0});mem(SYNC,null);mem(META,null)}
+function syncUI(){
+  const f=(name,more={})=>el('input',{type:'password',placeholder:name,'aria-label':name,autocomplete:'off',autocapitalize:'off',spellcheck:false,...more}),t=f('GitHub key'),a=f('Sync password'),b=f('Repeat password',{hidden:true}),err=el('p',{className:'err',role:'alert'}),ok=el('button',{type:'submit',className:'main'},'Connect');
+  show(el('h1',{},'Set up sync'),el('p',{},'1. Create a key on GitHub. Set “Expiration” as long as you like, leave “gist” ticked and tap “Generate token”. Copy it.'),el('div',{className:'bar'},btn('Create key on GitHub',()=>leave('https://github.com/settings/tokens/new?scopes=gist&description=Sync'))),
+    el('p',{},'2. Paste the key and choose a password with at least 10 characters. Use the same password on every device. If you forget it, the online copy cannot be opened.'),
+    el('form',{className:'stapel',async onsubmit(e){e.preventDefault();if(ok.disabled)return;const token=t.value.trim(),pw=a.value;err.textContent='';
+      if(!token||/[^\x21-\x7e]/.test(token)){err.textContent='Please paste the key.';return}if(pw.length<10){err.textContent='The password needs at least 10 characters.';return}
+      ok.disabled=true;ok.textContent='Connecting …';
+      try{let hit=null;for(let p=1;p<=10&&!hit;p++){const l=arr(await hub(token,'GET','/gists?per_page=100&page='+p));hit=l.filter(g=>g.files?.[GIST+'1.txt']).sort((x,y)=>x.created_at<y.created_at?-1:1)[0];if(l.length<100)break}
+        let c;if(hit){const x=sealed(await hub(token,'GET','/gists/'+hit.id));c={t:token,g:hit.id,s:x.s,k:await syncKey(pw,x.s)};await unseal(x,c.k)}
+        else{if(b.hidden){b.hidden=false;b.focus();err.textContent='This is your first device. Please repeat the password.';return}if(b.value!==pw){err.textContent='The two passwords do not match.';return}
+          const s=b64(crypto.getRandomValues(new Uint8Array(16)));c={t:token,s,k:await syncKey(pw,s)};c.g=(await hub(token,'POST','/gists',{public:false,description:'Sync',files:await seal(new Map(),c)})).id}
+        if(!dlg.open||!t.isConnected)return;if(mem(SYNC)?.g!==c.g)mem(META,null);if(!mem(SYNC,c))throw Error('This device has no storage left.');sync.err='';sync.last=0;dlg.close();await syncNow();if(!dlg.open)render()}
+      catch(x){err.textContent=x?.message||String(x)}finally{ok.disabled=false;ok.textContent='Connect'}}},t,a,b,err,el('div',{className:'bar'},ok,btn('Cancel',()=>dlg.close()))))}
+
 // Beim Start nur testen, ob Speichern geht. Die Sammlung selbst hier nie schreiben, sonst könnte ein alter Stand neue Daten ersetzen.
 try{localStorage.setItem(KEY+'-test','1')}catch{$('#warn').hidden=false}
 addEventListener('storage',e=>{if(e.key===KEY){load();if(!dlg.open)render()}});
@@ -296,7 +402,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=39;
+const VERSION=40;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -578,6 +684,7 @@ const views={
   el('div',{className:'bar'},btn(pin()?'Change PIN':'Set PIN',()=>pin()?askPin('Change PIN',()=>setTimeout(setPin)):setPin()),pin()&&btn('Remove PIN',()=>askPin('Remove PIN',()=>{pin(null);render()}))),
   el('h2',{},'Blocked words'),blockUI(),db.hidden.length>0&&el('div',{className:'bar'},btn(`Bring back hidden ones (${db.hidden.length})`,()=>{db.hidden=[];on.state='';save();render()})),
   el('h2',{},'Backup'),el('div',{className:'bar'},btn('Save backup',backup),btn('Load backup or settings',restore)),help('Why back up?',el('p',{},'Your collection is stored only in this browser. A backup keeps it safe and moves it to another device.')),
+  el('h2',{},'Sync'),(queueMicrotask(paintSync),el('div',{id:'sync'})),
   key()&&source()&&el('div',{className:'bar'},btn(`Remove ${source().name} key`,()=>{if(confirm('Remove the key from this device?')){key(null);pix.state='';pix.items=[];render()}})),el('p',{},`Version ${VERSION}`)]},
  listen(){return[myTabs(),btn('New playlist',()=>{const n=prompt('Playlist name')?.trim();if(n){db.lists.push({id:uid(),name:n,ids:[]});save();render()}}),
   ...db.lists.flatMap(l=>[el('h2',{},`${lname(l)} (${l.ids.length})`),l.ids.length?grid(pick(l.ids)):el('p',{},'Still empty.'),l.id!=='later'&&el('div',{className:'bar'},btn('Delete playlist',()=>{if(confirm(`Delete playlist “${lname(l)}”? The videos are kept.`)){db.lists=db.lists.filter(x=>x!==l);save();render()}}))])]},
@@ -958,7 +1065,9 @@ async function backup(){
 function restore(){el('input',{type:'file',accept:'.json,application/json',async onchange(){
   let d;try{d=JSON.parse(await this.files[0].text());if(!Array.isArray(d?.videos)&&!d?.cfg)throw 0}catch{alert('That is not a valid backup.');return}
   if(!d.videos){db.cfg=cleanCfg(d.cfg);save();if(db.cfg.live)view='entdecken';render();alert('Settings loaded.');return}
-  if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(`Load ${d.videos.length} videos? Your current collection will be replaced.`)){db=d;save();render()}}}).click()}
+  if(!d.cfg)d.cfg=db.cfg;d=clean(d);if(confirm(mem(SYNC)?`Load ${d.videos.length} videos? Sync is on, so they are added to your collection.`:`Load ${d.videos.length} videos? Your current collection will be replaced.`)){db=d;
+    // Ohne Vermerk über Gelöschtes: Ein altes Backup soll auf anderen Geräten nichts entfernen
+    if(mem(SYNC))mem(META,{});save();render()}}}).click()}
 $('#add').onclick=()=>edit();$('#opt').onclick=()=>go('optionen');$('#find').onclick=()=>{go('suche');$('#main input')?.focus()};$('#logo').onclick=()=>go(db.cfg.live?'entdecken':'start');
 // Beim Verlassen sofort ausblenden, tarnen erst nach einer Minute Abwesenheit. Der Zeitpunkt ist gespeichert, damit es auch nach einem Neustart gilt.
 const PAUSE=60000;let awayTimer;
@@ -970,6 +1079,8 @@ document.addEventListener('visibilitychange',()=>{clearTimeout(awayTimer);
   const t=away();away(0);if(t&&Date.now()-t>=PAUSE&&autoHide())render();delete document.documentElement.dataset.weg});
 {const t=away();away(0);if(t&&Date.now()-t>=PAUSE)autoHide()}
 if(db.cfg.live)view='entdecken';render();
+if(mem(SYNC))syncSoon(500);setInterval(()=>{if(!document.hidden&&mem(SYNC))syncSoon(0)},120000);
+document.addEventListener('visibilitychange',()=>{if(!mem(SYNC))return;if(!document.hidden){sync.last=0;syncSoon(300)}else if(sync.timer)syncNow()});addEventListener('online',()=>syncSoon(500));
 // Neue Version holen, statt auf den Zwischenspeicher zu warten. ?v= verhindert eine Endlosschleife.
 async function update(){
   if(!/^https?:$/.test(location.protocol)||dlg.open)return;
