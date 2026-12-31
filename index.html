@@ -139,6 +139,7 @@ html:not(.t1) #sw .deckel,html:not(.t1) #sw .grab{--u:166px;clip-path:polygon(0 
 .s4>i{width:66px;height:66px;margin:0 5px;border-radius:14px;transform:rotate(9deg);background:radial-gradient(circle,#1b1b1d 6px,#0000 7px) 50% 50%/26px 26px,#fff;background-position:7px 7px}.s5>i{border-radius:14px;background:radial-gradient(circle at 50% 38%,#ff6b72 13px,#0000 14px),conic-gradient(from 160deg at 50% 38%,#ff6b72 40deg,#0a0a0b 0);border:1px solid var(--line);box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){.rollt i{animation:none}}
 #sw .felder{position:absolute;inset:0 0 88px;display:grid;grid-template-columns:1fr 1fr;gap:3px}#sw .feld{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}#sw .feld iframe{border:0;width:100%;height:100%;display:block}
+#sw .f1{grid-template-columns:1fr}.chips .nicht{background:#4a1016;border-color:#ff3b47;color:#ffb3b8;text-decoration:line-through}
 #sw .tausch{position:absolute;top:8px;right:8px;width:40px;height:40px;background:#000a;border-color:#ffffff40;border-radius:99px;min-width:0}#sw .f2 .tausch,#sw .f4 .feld:nth-child(-n+2) .tausch{top:calc(8px + env(safe-area-inset-top))}#sw .tausch .ico{width:18px;height:18px}
 .wurf{text-align:center;min-height:36px}
 @media(prefers-reduced-motion:reduce){#sw .blatt{animation:none}}
@@ -401,7 +402,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=46;
+const VERSION=47;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -697,7 +698,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need&&el('small',{},need)));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),tile('s4','Dice',dice),
-   tile('s9','Cards',album,saved(1)),tile('s6','Tower',tower,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
+   tile('s9','Cards',album,saved(1)),tile('s6','Tower',tower,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>{sw.pick=new Map();multi(2)},saved(2)))]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[seeTabs(),el('p',{},'Nothing here yet.')];
@@ -833,7 +834,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,pick:new Map(),cards:false,card:null,key:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -949,14 +950,27 @@ function paintKey(){
 // Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
 function nextSaved(k){if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}return k.list[0]}
 // Zwei oder vier gemerkte Shorts zugleich. Jedes Feld lässt sich einzeln weiterschalten.
-function multi(n){const all=newest().filter(isClip).sort(()=>Math.random()-.5);sw.multi={all,at:all.slice(0,n).map((_,i)=>i),next:n%all.length};render()}
+// Tag-Auswahl in sw.pick: true = nur diese Tags, false = ausgeblendet. Bei mehreren „nur“-Tags genügt einer davon.
+function multi(n,show=true){const all=multiPool().filter(x=>picks(x.t,sw.pick)).map(x=>x.v).sort(()=>Math.random()-.5),k=all.length>3?n:Math.min(2,all.length);sw.multi={n,all,at:all.slice(0,k).map((_,i)=>i),next:all.length?k%all.length:0};if(show)render()}
+// Vor neuen Tags gemerkte Shorts kennen diese noch nicht, deshalb zählen auch die Stichwörter aus dem gesammelten Stapel
+function multiPool(){const old=new Map(db.clips.c.map(c=>[c[0],c])),[a,z]=db.cfg.swipe.page.split('{id}');
+  return newest().filter(isClip).map(v=>{const c=old.get(v.url.slice(a.length,v.url.length-z.length));return{v,t:new Set([...v.tags,...(c&&clipItem(c)?.tags||[])])}})}
+const picks=(t,m)=>{const only=[...m].filter(x=>x[1]).map(x=>x[0]);return(!only.length||only.some(x=>t.has(x)))&&![...m].some(([x,yes])=>!yes&&t.has(x))};
+function multiTags(){
+  const all=multiPool(),m=new Map(sw.pick),n={};for(const x of all)for(const t of x.t)n[t]=(n[t]||0)+1;
+  const count=el('p',{role:'status'}),box=el('div',{className:'chips'}),done=btn('Done',()=>{if(JSON.stringify([...m])!==JSON.stringify([...sw.pick])){sw.pick=m;multi(sw.multi?.n||2,false)}dlg.close()},'main'),reset=btn('Reset',()=>{m.clear();paint()});
+  const chips=allTags().filter(t=>n[t]||m.has(t)).map(t=>{const b=el('button',{type:'button',onclick(){m.has(t)?m.get(t)?m.set(t,false):m.delete(t):m.set(t,true);paint()}});return[t,b]});box.append(...chips.map(x=>x[1]));
+  const paint=()=>{for(const[t,b]of chips){const y=m.get(t);b.textContent=`${y?'✓ ':y===false?'✕ ':''}${label(t)} (${n[t]||0})`;b.className=y===false?'nicht':'';b.setAttribute('aria-pressed',String(y===true));b.setAttribute('aria-label',`${label(t)}, ${y?'only these':y===false?'hidden':'not used'}`)}
+    const k=all.filter(x=>picks(x.t,m)).length;count.textContent=k?`${k} of ${all.length} saved shorts`:'No saved short fits. Pick fewer tags.';done.disabled=!k;reset.disabled=!m.size};
+  show(el('h1',{},'Tags'),el('p',{},'Tap once to see only this tag, twice to hide it, a third time to clear it.'),count,box,el('div',{className:'bar'},done,reset,btn('Cancel',()=>dlg.close())));paint()}
 function multiNext(k){const m=sw.multi;if(m.all.length<=m.at.length)return false;while(m.at.includes(m.next))m.next=(m.next+1)%m.all.length;m.at[k]=m.next;m.next=(m.next+1)%m.all.length;return true}
 function paintMulti(){
   const o=$('#sw'),m=sw.multi;if(!o||!m)return;
   const tile=k=>{const x=m.all[m.at[k]],box=el('div',{className:'feld'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}));box.dataset.url=x.url;
     if(m.all.length>m.at.length)box.append(round('rechts','Swap short '+(k+1),()=>{if(multiNext(k))box.replaceWith(tile(k))},'tausch'));return box};
-  const n=m.at.length,total=m.all.length;
-  o.replaceChildren(el('div',{className:'felder f'+n},m.at.map((_,k)=>tile(k))),el('div',{className:'acts'},btn('Exit',()=>{sw.multi=null;render()},'klein'),total>3&&btn(n===2?'Show 4':'Show 2',()=>multi(n===2?4:2),'klein'),total>n&&btn('Swap all',()=>{m.at.forEach((_,k)=>multiNext(k));paintMulti()},'klein')))}
+  const n=m.at.length,total=m.all.length,used=sw.pick.size;
+  if(!n){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},'No saved short fits these tags.'),btn('Tags',multiTags,'main'),btn('Exit',()=>{sw.multi=null;render()})));return}
+  o.replaceChildren(el('div',{className:'felder f'+n},m.at.map((_,k)=>tile(k))),el('div',{className:'acts'},btn('Exit',()=>{sw.multi=null;render()},'klein'),btn(used?`Tags ${used}`:'Tags',multiTags,'klein'),total>3&&btn(n===2?'Show 4':'Show 2',()=>multi(n===2?4:2),'klein'),total>n&&btn('Swap all',()=>{m.at.forEach((_,k)=>multiNext(k));paintMulti()},'klein')))}
 // Aufgaben-Karten beim Schauen: groß gezogen, danach als kleiner Zettel oben, bis sie erledigt sind
 const CARDS=["Edge for me. Right there… now hands off and let it throb.", "Hands behind your back. You don't get to touch until something earns your heart.", "Get so close it hurts, then stop. Count down from 20 while you squirm.", "You're not allowed to finish for 5 shorts. Beg all you want.", "On your knees. That's where you look best for the next 2 shorts.", "One finger. That's all you get until the next short.", "Tell them out loud what you want them to do to you. Every filthy detail.", "Rub yourself through your clothes until you're desperate. No cheating for 2 shorts.", "Take something off, slowly, like they're watching. It stays off.", "Your body belongs to the next short. Move exactly how they move.", "Every short you skip costs you a smack on the ass. Make it sting.", "Plug or toy? Pick one and keep it inside you for 3 shorts.", "Feeling empty? Fill yourself up, or suffer hands off for 2 shorts.", "Edge twice before you're allowed to swipe. Yes, twice.", "Play with your nipples until you whimper. Nothing below the waist.", "Moan for them. Loud, needy, for one whole short.", "Whisper “please, let me” every single time you want to touch yourself.", "On your back, legs up and spread. Stay open until this short ends.", "Face down, ass up. Watch the next short just like that.", "Slow, torturing strokes for 3 shorts. Speed up and you start all over.", "Fast for 10 seconds, frozen for 20. Three times, and don't you dare spill.", "Nothing in front for 5 shorts. You know where you want it instead.", "Who gets to use you tonight: this one, or the next one?", "Lick your fingers nice and wet. Then put them where you need them most.", "The next one you heart owns you for 5 shorts. Do as you're shown.", "Ruin it. Get to the edge, let go, and watch it go to waste.", "Get in front of the mirror and watch how needy you look.", "Strip. Everything. Now keep watching.", "Look into their eyes and tell them what a good toy you are.", "You may finish if the next short gets your heart. If not, 3 more, still aching.", "Now or never. Finish during this short, or go to bed frustrated.", "Greedy, aren't you? Draw two more cards and do both."];
 // Zusätzliche Karten, die sich unter „My cards“ einzeln schalten lassen. Outfit ist aus, bis man es einschaltet ('+Outfit').
