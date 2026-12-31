@@ -142,6 +142,7 @@ html:not(.t1) #sw .deckel,html:not(.t1) #sw .grab{--u:166px;clip-path:polygon(0 
 #klang .note{position:fixed;z-index:8;left:12px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;min-width:0;min-height:0;padding:0;border-radius:99px;background:#000a;border-color:#ffffff40;color:#fff;font-size:19px}
 .klang{position:fixed;z-index:9;width:200px;border-radius:12px;overflow:hidden;background:#1b1b1d;box-shadow:0 6px 24px #000c;border:1px solid #ffffff30}.klang iframe{display:block;border:0;width:200px;height:113px;background:#000}.klang.yt iframe{height:200px}.klang.zieht iframe{pointer-events:none}
 .griff{display:flex;align-items:center;height:36px;padding-left:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.griff span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#ddd}.griff button{flex:none;width:36px;height:36px;min-width:0;min-height:0;padding:0;border:0;background:none;color:#fff;font-size:16px}
+form textarea[aria-label=Link]{display:block;box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;font-size:16px;line-height:1.4;resize:vertical}
 .klang p{margin:0;padding:8px 10px;font-size:12px;line-height:1.35;color:#ffb3b8}
 .klangzeile{display:flex;gap:8px;margin:8px 0}.klangzeile button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sw .f1{grid-template-columns:1fr}.chips .nicht{background:#4a1016;border-color:#ff3b47;color:#ffb3b8;text-decoration:line-through}
@@ -408,7 +409,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=49;
+const VERSION=50;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -959,7 +960,15 @@ function nextSaved(k){if(!k.list?.length){const vs=newest().filter(isClip);k.lis
 // Klang im Hintergrund: ein kleiner Player außerhalb von #main, damit er beim Wischen und Wechseln der Seite weiterläuft.
 // Er bleibt immer sichtbar, bei YouTube mindestens 200 × 200, so verlangt es deren Regel für eingebettete Videos.
 const ownPlayer=e=>/^https:\/\/www\.youtube-nocookie\.com\//.test(e);
+// Eigene Liste aus mehreren Videos, gemerkt als YouTube-Adresse mit allen Nummern. So geht es auch, wenn YouTube eine Playlist nicht herausgibt.
+const songIds=t=>[...new Set([...String(t).matchAll(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})(?![\w-])/g)].map(x=>x[1]))].slice(0,200);
+const songsUrl=ids=>'https://www.youtube.com/watch_videos?video_ids='+ids.join(',');
+const songsIn=url=>{try{const x=new URL(url);return x.host==='www.youtube.com'&&x.pathname==='/watch_videos'?(x.searchParams.get('video_ids')||'').split(',').filter(t=>/^[\w-]{11}$/.test(t)).slice(0,200):[]}catch{return[]}};
+// Kopierte Playlist-Seite: nur die Einträge der Liste selbst, nicht die Vorschläge daneben
+function songsFromPage(html){const a=[...new DOMParser().parseFromString(html,'text/html').querySelectorAll('a[href]')].map(x=>x.getAttribute('href')),own=a.filter(h=>/[?&]list=/.test(h)&&/[?&]index=\d/.test(h));return songIds((own.length?own:a).join('\n'))}
 function soundOf(raw){
+  const many=songsIn(raw),ids=many.length?many:songIds(raw);
+  if(ids.length>1||many.length)return{url:songsUrl(ids),id:ids[0],embed:`https://www.youtube-nocookie.com/embed/${ids[0]}?${new URLSearchParams({autoplay:1,playsinline:1,rel:0,loop:1,enablejsapi:1,origin:location.origin,playlist:ids.join(',')})}`,kind:'Playlist'};
   const url=web(raw);if(url){const x=new URL(url),host=x.host.replace(/^(www|m|music)\./,'');
     if(host==='youtu.be'||host==='youtube.com'||host==='youtube-nocookie.com'){
       const id=[x.searchParams.get('v'),host==='youtu.be'?x.pathname.slice(1):'',x.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]].find(t=>/^[\w-]{11}$/.test(t||'')&&t!=='videoseries'),l=x.searchParams.get('list')||'',list=/^[\w-]{12,80}$/.test(l)?l:'';
@@ -980,7 +989,7 @@ function talk(f,id,say){
     if(d.event==='onError'){
       if(ids&&ids.length>1&&tries<Math.min(30,ids.length-1)){tries++;play((at+1)%ids.length)}
       else if(!ids&&id&&/[?&]list=/.test(f.src)){heard=false;say('YouTube does not share this playlist, so only the one video plays.');f.src=soundOf('https://youtu.be/'+id).embed}
-      else say(ids&&ids.length>1?'These videos are blocked outside YouTube. Try another playlist.':/[?&]list=/.test(f.src)?'YouTube does not share this playlist. Set it to Public or Unlisted, then try again.':'This video is blocked outside YouTube. Try another one.')}}}}
+      else say(ids&&ids.length>1?'These videos are blocked outside YouTube. Try another playlist.':/[?&]list=/.test(f.src)?'YouTube does not share this playlist. Make your own playlist here instead: tap ⇄ and look at the help.':'This video is blocked outside YouTube. Try another one.')}}}}
 function stopSound(){ytTalk=null;$('#klang').replaceChildren()}
 function startSound(name,embed,id){
   ytTalk=null;const yt=ownPlayer(embed),bar=el('div',{className:'griff'},el('span',{},'♪ '+name)),box=el('section',{className:'klang'+(yt?' yt':''),'aria-label':'Background sound'},bar,
@@ -996,13 +1005,16 @@ function soundButton(){
   const k=$('#klang');if(db.ui.title){stopSound();return}k.querySelector('.note')?.remove();
   if(!$('#sw')||k.querySelector('.klang'))return;const b=btn('♪',soundUI,'note');b.setAttribute('aria-label','Background sound');k.append(b)}
 function soundUI(){
-  const begin=(n,e,id)=>{startSound(n,e,id);dlg.close()},f=el('input',{placeholder:'YouTube playlist or video link','aria-label':'Link',autocomplete:'off',autocapitalize:'none',inputMode:'url'}),n=el('input',{placeholder:'Name (optional)','aria-label':'Name',maxLength:60,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),list=el('div');
+  const begin=(n,e,id)=>{startSound(n,e,id);dlg.close()},found=el('p',{role:'status',hidden:true}),f=el('textarea',{rows:3,placeholder:'YouTube link, or several song links to make your own playlist','aria-label':'Link',autocomplete:'off',autocapitalize:'none',spellcheck:false}),n=el('input',{placeholder:'Name (optional)','aria-label':'Name',maxLength:60,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),list=el('div');
   const vs=long(newest()).filter(v=>/^https:/.test(v.embed)),pick=v=>{db.seen=[[v.url,Date.now()],...db.seen.filter(x=>x[0]!==v.url)].slice(0,2000);save();begin(v.title,v.embed)};
-  const paint=()=>list.replaceChildren(...(db.sounds.length?[el('h2',{},'Your sounds'),...db.sounds.map(x=>{const del=btn('✕',()=>{db.sounds=db.sounds.filter(y=>y[0]!==x[0]);save();paint()});del.setAttribute('aria-label','Remove '+x[1]);return el('div',{className:'klangzeile'},btn('♪ '+x[1],()=>{const y=soundOf(x[0]);begin(x[1],y?.embed||x[2],y?.id)}),del)})]:[]));paint();
+  let edit='';const count=()=>{const k=songIds(f.value).length;found.hidden=k<2;found.textContent=k<2?'':k+' songs'+(k===200?' (the most that fit)':'')};
+  f.oninput=count;f.onpaste=e=>{const html=e.clipboardData?.getData('text/html'),ids=html?songsFromPage(html):[];if(ids.length<2)return;e.preventDefault();f.value=[...new Set([...songIds(f.value),...ids])].slice(0,200).map(x=>'https://youtu.be/'+x).join('\n');count()};
+  const paint=()=>list.replaceChildren(...(db.sounds.length?[el('h2',{},'Your sounds'),...db.sounds.map(x=>{const del=btn('✕',()=>{db.sounds=db.sounds.filter(y=>y[0]!==x[0]);save();paint()});del.setAttribute('aria-label','Remove '+x[1]);return el('div',{className:'klangzeile'},btn('♪ '+x[1],()=>{const y=soundOf(x[0]);begin(x[1],y?.embed||x[2],y?.id)}),songsIn(x[0]).length&&(()=>{const b=btn('✎',()=>{edit=x[0];f.value=songsIn(x[0]).map(i=>'https://youtu.be/'+i).join('\n');n.value=x[1];count();f.focus();f.scrollIntoView({block:'center'})});b.setAttribute('aria-label','Edit '+x[1]);return b})(),del)})]:[]));paint();
   show(el('h1',{},'Background sound'),el('p',{},'Plays in a small window while you swipe or play. Shorts stay silent unless you turn their sound on.'),
     el('form',{className:'stapel',onsubmit(e){e.preventDefault();err.textContent='';const x=soundOf(f.value);if(!x||NEVER.test(f.value+' '+n.value)){err.textContent='This link cannot be played here. Use a public YouTube playlist or video, or a video link from a site this app knows.';return}
-      const name=n.value.trim()||`${x.kind} ${db.sounds.length+1}`;db.sounds=[[x.url,name,x.embed],...db.sounds.filter(y=>y[0]!==x.url)].slice(0,60);save();begin(name,x.embed,x.id)}},f,n,err,el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Save and play'),$('#klang .klang')&&btn('Stop sound',()=>{stopSound();dlg.close()}),btn('Close',()=>dlg.close()))),list,
+      const name=n.value.trim()||`${x.kind} ${db.sounds.length+1}`;db.sounds=[[x.url,name,x.embed],...db.sounds.filter(y=>y[0]!==x.url&&y[0]!==edit)].slice(0,60);save();begin(name,x.embed,x.id)}},f,found,n,err,el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Save and play'),$('#klang .klang')&&btn('Stop sound',()=>{stopSound();dlg.close()}),btn('Close',()=>dlg.close()))),list,
     ...(vs.length?[el('h2',{},'From your collection'),el('div',{className:'bar'},btn('Random video',()=>pick(any(vs)))),grid(vs.slice(0,40),v=>{const c=card(v);c.onclick=()=>pick(v);return c})]:[]),
+    help('Make your own playlist',el('p',{},'Works even when YouTube does not share a playlist. On a computer: open the playlist page on YouTube, scroll to the end, select all (Ctrl+A), copy (Ctrl+C) and paste it into the field above (Ctrl+V). Or paste song links one after another. Tap ✎ later to add or remove songs.')),
     help('No sound?',el('p',{},'On the iPhone you may have to tap play in the small window once, and unmute it if the site starts silent. Drag the window by its top edge. Blocked videos in a playlist are skipped. Playlists must be Public or Unlisted.')))}
 // Zwei oder vier gemerkte Shorts zugleich. Jedes Feld lässt sich einzeln weiterschalten.
 // Tag-Auswahl in sw.pick: true = nur diese Tags, false = ausgeblendet. Bei mehreren „nur“-Tags genügt einer davon.
