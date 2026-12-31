@@ -117,21 +117,22 @@ a{color:var(--hi)}
 .spiele{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spiel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:16px 4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:center;white-space:normal}.spiel strong,.spiel small{display:block}.spiel strong{font-size:14px}.spiel small{color:var(--dim);font-size:12px;margin-top:2px}.spiel.fehlt>i{opacity:.35}.spiel>i{zoom:.8}.spiel.s2{grid-column:span 2}
 .spiel.s9>i{width:52px;height:72px;margin:1px 12px;border-radius:9px;background:linear-gradient(135deg,#f5c451,#b8761a);border:3px solid #fff3d0;box-sizing:border-box;box-shadow:9px 4px 0 -1px #6b3fa0;transform:rotate(-6deg);display:grid;place-items:center}.s9>i::before{content:'★';font:26px system-ui;color:#fff}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.sammel{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.sammel.r1{--k:#3b8cff}.sammel.r2{--k:#b061ff}.sammel.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.sammel .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.sammel .pic small{display:none}
-.sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
-@media(prefers-reduced-motion:reduce){.sammel.dreht{animation:none}}
+.sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.r4{--k:#ff5fa8;border-color:#0000;background:linear-gradient(#1b1b1d,#1b1b1d) padding-box,conic-gradient(#ff5fa8,#f5c451,#5be3c0,#5f9bff,#b061ff,#ff5fa8) border-box;box-shadow:0 0 20px #ff5fa899}.sammel.bereit>b{background:var(--acc);color:#fff!important}.album.eins{grid-template-columns:min(60%,220px);justify-content:center}.balken{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px}.punkte{margin:6px 0 0;font-size:13px;color:var(--dim)}
+.pop{position:fixed;z-index:20;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:99px;background:#f5c451;color:#1b1b1d;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
+@media(prefers-reduced-motion:reduce){.sammel.dreht,#sw .deckel::after{animation:none!important}}
 .stapel input{display:block;width:100%;margin:10px 0}.stapel input[hidden]{display:none}
 .tabs{display:flex;gap:22px;margin:0 0 10px}.tabs button{border:0;background:none;padding:8px 0;font-size:16px;color:var(--dim);border-radius:0;border-bottom:2px solid #0000}.tabs button[aria-current=page]{color:var(--text);font-weight:700;border-bottom-color:var(--hi)}
 .hilfe{margin:10px 0;color:var(--dim)}.hilfe summary{cursor:pointer;padding:10px 0;color:var(--dim)}.hilfe[open]>summary{color:var(--text)}
 .spiel>i{flex:none;width:76px;height:76px;border-radius:50%}
 .s2>i{width:54px;height:74px;margin:0 11px;border-radius:9px;background:#fff3d6;transform:rotate(-8deg);box-shadow:9px 3px 0 -1px #d11a2a}.s3>i{height:74px;border-radius:9px;background:conic-gradient(#d11a2a 90deg,#6f2986 0 180deg,#2923bd 0 270deg,#23876a 0);-webkit-mask:linear-gradient(#000 0 0) 0 0/47% 47%,linear-gradient(#000 0 0) 100% 0/47% 47%,linear-gradient(#000 0 0) 0 100%/47% 47%,linear-gradient(#000 0 0) 100% 100%/47% 47%;-webkit-mask-repeat:no-repeat}
 .karten button{white-space:normal;text-align:left;height:auto}
-#sw .deckel{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}#sw .deckel i{position:absolute;border-radius:50%;box-shadow:0 0 0 2000px #0a0a0b,inset 0 0 22px 6px #0a0a0b;pointer-events:none}#sw .deckel p{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;font-size:14px;color:#bbb;pointer-events:none;transition:opacity .3s}#sw .benutzt p{opacity:0}#sw .offen .deckel{display:none}
+#sw .deckel{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}#sw .deckel i{position:absolute;border-radius:50%;box-shadow:0 0 0 2000px #0a0a0b,inset 0 0 22px 6px #0a0a0b;pointer-events:none}#sw .deckel{-webkit-touch-callout:none;transition:background .3s}#sw .deckel:not(.guckt) i{background:#0a0a0b;box-shadow:0 0 0 2000px #0a0a0b,inset 0 0 0 2px #3a3a3f}#sw .deckel p{position:absolute;left:24px;right:24px;top:calc(62px + env(safe-area-inset-top));margin:0;text-align:center;font-size:17px;font-weight:600;line-height:1.35;color:#ddd;pointer-events:none}#sw .deckel.kommt::after,#sw .deckel.da::after,#sw .deckel.strafe::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 12px #f5a524;animation:naht .35s ease-in-out infinite alternate}#sw .deckel.da::after,#sw .deckel.strafe::after{box-shadow:inset 0 0 90px 26px #d11a2a;animation:none}@keyframes naht{from{opacity:.35}}#sw .strafe p{top:34%;font-size:22px;color:#fff}#sw .fort{position:absolute;z-index:3;left:0;right:0;bottom:85px;height:3px;background:#ffffff22}#sw .fort i,.balken i{display:block;height:100%;background:#f5c451}#sw .offen .deckel{display:none}
 /* Der Ton-Knopf des Players rechts unten bleibt frei, damit ein Tipp genügt */
 html:not(.t1) #sw .deckel,html:not(.t1) #sw .grab{--u:166px;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--u) - 48px),calc(100% - 56px) calc(100% - var(--u) - 48px),calc(100% - 56px) calc(100% - var(--u)),100% calc(100% - var(--u)),100% 100%,0 100%)}html:not(.t1) #sw .grab{--u:96px}
 .wuerfelreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.wuerfel{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:190px;padding:12px 6px;border-radius:18px;text-align:center}.wuerfel small,.wuerfel em{font-style:normal;font-size:12px;color:var(--dim);min-height:15px}.wuerfel b{font-size:15px;line-height:1.2;overflow-wrap:anywhere;min-height:36px;display:grid;place-items:center}.wuerfel:disabled{opacity:1}.wuerfel[aria-pressed=true]{border-color:#f5c451;box-shadow:0 0 0 2px #f5c451}.wuerfel[aria-pressed=true] em{color:#f5c451}
 .wuerfel i{width:58px;height:58px;box-sizing:border-box;padding:9px;border-radius:13px;background:#fff;display:grid;grid-template-columns:repeat(2,11px);place-content:space-evenly;gap:3px 6px;justify-items:center}.wuerfel i span{width:11px;height:11px;border-radius:50%;background:#1b1b1d}.wuerfel i[data-n="0"] span,.wuerfel i[data-n="1"] span,.wuerfel i[data-n="3"] span:last-child,.wuerfel i[data-n="5"] span:last-child{grid-column:1/-1}.wuerfel i[data-n="0"] span{opacity:.15}
 .rollt i{animation:rollt .3s linear infinite}@keyframes rollt{25%{transform:rotate(14deg) translateY(-7px)}75%{transform:rotate(-14deg) translateY(4px)}}
-.auftrag{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0;padding:12px 14px;border-radius:12px;background:#fff3d6;color:#2a1d08}.auftrag span{flex:1 1 130px;font-weight:600}.auftrag b{font-size:20px;font-variant-numeric:tabular-nums}.auftrag button{background:#2a1d08;color:#fff3d6;border-color:#2a1d08}.auftrag.um{background:var(--acc);color:#fff}
+.auftrag{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0;padding:12px 14px;border-radius:12px;background:#fff3d6;color:#2a1d08}.auftrag span{flex:1 1 130px;font-weight:600}.auftrag b{font-size:20px;font-variant-numeric:tabular-nums}.auftrag button{background:#2a1d08;color:#fff3d6;border-color:#2a1d08}.auftrag .knoepfe{display:flex;flex-wrap:wrap;gap:8px}.auftrag button:disabled{opacity:.4}.auftrag.um{background:var(--acc);color:#fff}.auftrag.sieg{background:#1f7a4d;color:#fff}.liste{margin:8px 0 12px;padding-left:20px;color:var(--dim);line-height:1.6}
 .s4>i{width:66px;height:66px;margin:0 5px;border-radius:14px;transform:rotate(9deg);background:radial-gradient(circle,#1b1b1d 6px,#0000 7px) 50% 50%/26px 26px,#fff;background-position:7px 7px}.s5>i{border-radius:14px;background:radial-gradient(circle at 50% 38%,#ff6b72 13px,#0000 14px),conic-gradient(from 160deg at 50% 38%,#ff6b72 40deg,#0a0a0b 0);border:1px solid var(--line);box-sizing:border-box}
 @media(prefers-reduced-motion:reduce){.rollt i{animation:none}}
 #sw .felder{position:absolute;inset:0 0 88px;display:grid;grid-template-columns:1fr 1fr;gap:3px}#sw .feld{position:relative;min-width:0;min-height:0;overflow:hidden;background:#000}#sw .feld iframe{border:0;width:100%;height:100%;display:block}
@@ -175,8 +176,9 @@ function cleanCfg(c){return{tags:arr(c?.tags).filter(t=>str(t)),
 // Gesammelte Hochkant-Videos: t = Stichwörter, c = [Nummer, Stichwort-Plätze, wie oft gesehen]
 function cleanClips(d){const t=arr(d?.t).map(str);return{t,c:arr(d?.c).filter(x=>/^[\w-]{1,80}$/.test(str(x?.[0]))).map(x=>[x[0],arr(x[1]).filter(n=>Number.isInteger(n)&&t[n]),Math.max(0,+x[2]||0)])}}
 const vid=v=>({id:str(v.id)||uid(),title:str(v.title)||'Untitled',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:arr(v.tags).filter(t=>str(t)),added:+v.added||Date.now()});
-// Sammelkarten: je Short die beste Seltenheit und wie oft gezogen; d/n zählen die Päckchen des Tages
-const cleanAlbum=a=>({d:/^\d{4}-\d\d-\d\d$/.test(str(a?.d))?a.d:'',n:Math.max(0,Math.floor(+a?.n)||0),c:arr(a?.c).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),Math.min(3,Math.max(0,Math.floor(+x[1])||0)),Math.max(1,Math.floor(+x[2])||1)]).slice(0,5000)});
+// Sammelkarten: je Short die Stufe, wie oft gezogen und wie viele davon beim Zusammenlegen verbraucht. d/n zählen die freien Päckchen des Tages,
+// p die verdienten Punkte und b die damit geholten Päckchen. Alle Zähler wachsen nur, so bleibt der Abgleich eindeutig.
+const cleanAlbum=a=>({d:/^\d{4}-\d\d-\d\d$/.test(str(a?.d))?a.d:'',n:Math.max(0,Math.floor(+a?.n)||0),p:Math.max(0,Math.floor(+a?.p)||0),b:Math.max(0,Math.floor(+a?.b)||0),c:arr(a?.c).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>{const n=Math.max(1,Math.floor(+x[2])||1);return[web(x[0]),Math.min(4,Math.max(0,Math.floor(+x[1])||0)),n,Math.min(n-1,Math.max(0,Math.floor(+x[3])||0))]}).slice(0,5000)});
 // Gesehene lange Videos: [Adresse, Zeit]. Beim ersten Mal aus dem alten Verlauf übernommen.
 const oldSeen=(d,vs)=>arr(d?.history).flatMap(h=>{const v=vs.find(v=>v.id===h?.id);return v?[[v.url,h.at]]:[]});
 function clean(d){
@@ -184,7 +186,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.id==='later'?'Watch later':l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Watch later',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),dice:arr(d?.dice).filter(x=>Array.isArray(x)&&+x[0]>0).map(x=>[+x[0],x[1]?1:0,str(x[2]).slice(0,120)]).slice(0,500),peek:Math.max(0,Math.floor(+d?.peek)||0),seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 // lastRaw: was dieser Tab zuletzt gelesen oder geschrieben hat. Weicht der Speicher ab, war ein anderer Tab dran.
 let lastRaw=null;
@@ -206,11 +208,11 @@ function records(){
   for(const l of db.lists){R.set('l:'+l.id,l.name);for(const i of l.ids)if(url.has(i))R.set(`m:${l.id}\n${url.get(i)}`,1)}
   for(const h of db.history){const k='h:'+url.get(h.id);if(url.has(h.id)&&!(R.get(k)>=h.at))R.set(k,h.at)}
   for(const[id,t,n]of db.clips.c)R.set('c:'+id,[t.map(i=>db.clips.t[i]),n]);
-  for(const t of db.cards)R.set('k:'+t,1);for(const[u,a,n]of db.album.c)R.set('a:'+u,[a,n]);
+  for(const t of db.cards)R.set('k:'+t,1);for(const[u,a,n,m]of db.album.c)R.set('a:'+u,[a,n,m]);for(const[t,w,x]of db.dice)R.set('g:'+t,[w,x]);
   for(const[u,t]of db.seen)R.set('w:'+u,t);for(const u of db.hidden)R.set('x:'+u,1);for(const w of db.block)R.set('b:'+w,1);
   for(const i of db.favIds)R.set('f:'+i,1);for(const x of db.pics)R.set('p:'+x.url,[x.thumb,x.full,x.tags]);
-  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);return R}
-const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:false;
+  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);R.set('s:points',[db.album.p,db.album.b]);R.set('s:peek',db.peek);return R}
+const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:k==='s:points'?!v[0]:k==='s:peek'?!v:false;
 // Was hat sich hier seit dem letzten Abgleich geändert? meta: Eintrag -> [Zeit, Prüfsumme], Prüfsumme 0 = gelöscht.
 // Ohne Stand (neues Gerät) gelten Einträge als alt: Dann werden beide Sammlungen vereint, und bei Widerspruch gewinnt die Online-Kopie.
 function localState(R){
@@ -221,13 +223,13 @@ function localState(R){
   return L}
 // Zähler werden nie zurückgedreht, egal welches Gerät zuletzt dran war
 function combine(k,a,b){if(k[1]!==':'||a===undefined||b===undefined)return;
-  if(k[0]==='a')return[Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+  const top=i=>Math.max(+a[i]||0,+b[i]||0);if(k[0]==='a')return[top(0),top(1),top(2)];if(k==='s:points')return[top(0),top(1)];if(k==='s:peek')return Math.max(a,b);
   if(k==='s:packs')return a[0]===b[0]?[a[0],Math.max(a[1],b[1])]:a[0]>b[0]?a:b}
 function mergeStates(L,R){
   const M=new Map();let pull=false,push=false;const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   for(const k of new Set([...L.keys(),...R.keys()])){const l=L.get(k),r=R.get(k);
     if(!r){M.set(k,[l[0],l[1]]);push=true;continue}if(!l){M.set(k,r);if(r[1]!==undefined)pull=true;continue}
-    const c=combine(k,l[1],r[1]);if(c){M.set(k,[Math.max(l[0],r[0]),c]);if(!same(c,r[1]))push=true;if(!same(c,l[1]))pull=true;continue}
+    const c=combine(k,l[1],r[1]);if(c!==undefined){M.set(k,[Math.max(l[0],r[0]),c]);if(!same(c,r[1]))push=true;if(!same(c,l[1]))pull=true;continue}
     if(same(l[1],r[1]))M.set(k,r);else if(l[0]>r[0]){M.set(k,[l[0],l[1]]);push=true}else{M.set(k,r);pull=true}}
   return{M,pull,push}}
 function applyState(M){
@@ -241,7 +243,7 @@ function applyState(M){
   const s=k=>live.get('s:'+k)?.[1],keep=(p,have)=>order(have,new Set(by(p).map(x=>x[0]))),pics=new Map(by('p:').map(x=>[x[0],x[1]])),packs=s('packs'),cfg=s('cfg');
   const d=clean({...db,videos,lists,clips,cfg:cfg||db.cfg,ownCards:s('own')??db.ownCards,setsOff:s('off')||db.setsOff,cards:keep('k:',db.cards),hidden:keep('x:',db.hidden),block:keep('b:',db.block),favIds:keep('f:',db.favIds.map(String)),
     history:by('h:').filter(x=>id.has(x[0])).map(x=>({id:id.get(x[0]),at:x[1]})).sort((a,b)=>b.at-a.at).slice(0,200),
-    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,
+    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,p:s('points')?.[0]??db.album.p,b:s('points')?.[1]??db.album.b,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,dice:by('g:').map(x=>[+x[0],...arr(x[1])]).sort((a,b)=>b[0]-a[0]).slice(0,500),peek:s('peek')??db.peek,
     pics:[...[...pics.keys()].filter(u=>!db.pics.some(p=>p.url===u)),...db.pics.map(p=>p.url).filter(u=>pics.has(u))].map(u=>({url:u,thumb:pics.get(u)?.[0],full:pics.get(u)?.[1],tags:pics.get(u)?.[2]}))});
   // Offene Fenster halten Verweise auf Videos und Playlists, deshalb dieselben Objekte weiterbenutzen
   const vo=new Map(db.videos.map(v=>[v.id,v])),lo=new Map(db.lists.map(l=>[l.id,l]));
@@ -396,7 +398,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=43;
+const VERSION=44;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -513,36 +515,82 @@ async function lucky(b){
   b.disabled=false;b.textContent='Random video';
   if(dlg.open||view!=='entdecken')return;
   found.length?play(any(found)):alert('No video found right now. Please try again.')}
-// Zusatz in der Videoansicht, solange dasselbe Video offen ist (Rad und Würfel)
+// Zusatz in der Videoansicht, solange dasselbe Video offen ist (Würfel und Sammelkarten)
 let bonus=null;
 const tagPool=n=>db.cfg.tags.filter(t=>!db.cfg.live.groups.includes(t)&&!blocked(t)&&!blocked(label(t))).sort(()=>Math.random()-.5).slice(0,n);
-async function findFor(t){const tags=[db.scope.v==='alles'?null:any(db.cfg.live.groups),t].filter(Boolean);
-  for(const p of[1+Math.floor(Math.random()*3),1])try{const x=(await search('',new Set(tags),any(ORDERS)[0],p,'')).items;if(x.length)return any(x)}catch{}return null}
+// Bis zu drei verschiedene Videos zu einem Tag, noch nicht gesehene zuerst
+async function findFew(t,n=3){
+  const tags=[db.scope.v==='alles'?null:any(db.cfg.live.groups),t].filter(Boolean),got=new Map();
+  for(const p of[1+Math.floor(Math.random()*3),1])try{for(const v of(await search('',new Set(tags),any(ORDERS)[0],p,'')).items)got.set(v.url,v);if(fresh([...got.values()]).length>=n)break}catch{}
+  const all=[...got.values()].sort(()=>Math.random()-.5);return(fresh(all).length?fresh(all):all).sort((a,b)=>isSeen(a)-isSeen(b)).slice(0,n)}
 const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-// Sammelkarten aus den gemerkten Shorts: drei Päckchen am Tag, jede Karte wird mit einer Seltenheit gezogen.
-const RARE=['Common','Rare','Epic','Legendary'],PACKS=3;
+// Sammelkarten aus den gemerkten Shorts: drei freie Päckchen am Tag, weitere für Punkte. Vier gleiche lassen sich zu einer besseren zusammenlegen.
+const RARE=['Common','Rare','Epic','Legendary','Mythic'],PACKS=3,PRICE=10,MERGE=4,LOOK=20,MELT=30,REST=600;
 const rarity=min=>{const x=Math.random();return Math.max(min,x<.03?3:x<.13?2:x<.4?1:0)};
-const packsLeft=()=>db.album.d===day()?Math.max(0,PACKS-db.album.n):PACKS;
-function cardFace(v,r,note){const b=el('button',{type:'button',className:'sammel r'+r},picture(v),el('b',{},RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`);
-  b.onclick=()=>{bonus={url:v.url,f(){dlg.querySelector('.bar')?.prepend(btn('Back to album',album))}};play(v.id)};return b}
+const freePacks=()=>db.album.d===day()?Math.max(0,PACKS-db.album.n):PACKS;
+const points=()=>Math.max(0,db.album.p-PRICE*db.album.b),packsLeft=()=>freePacks()+Math.floor(points()/PRICE);
+const copies=x=>x[2]-x[3],canMerge=x=>x[1]<4&&copies(x)>=MERGE,cardOf=u=>db.album.c.find(x=>x[0]===u);
+// Punkte fürs Anschauen: Der Player verrät nicht, ob er läuft, deshalb zählt, wie lange ein gemerkter Short offen und sichtbar ist.
+const grind={url:'',sec:0,at:performance.now(),paid:new Map(),melt:new Map()};
+function watching(){
+  if(db.ui.title||document.hidden)return'';
+  if(dlg.open)return dlg.querySelector('iframe.hoch')?grind.open:'';
+  if(!$('#sw'))return'';if(sw.key)return sw.key.look||'';return sw.watch&&!sw.multi?sw.items[sw.i]?.url||'':''}
+function grindTick(){
+  const now=performance.now(),dt=Math.min(2,(now-grind.at)/1000);grind.at=now;const u=watching();if(!u||!db.videos.some(v=>v.url===u))return;
+  if(u!==grind.url){grind.url=u;grind.sec=0}grind.sec+=dt;const x=cardOf(u);if(x&&canMerge(x))grind.melt.set(u,(grind.melt.get(u)||0)+dt);
+  if(grind.sec<LOOK||now/1000-(grind.paid.get(u)??-REST)<REST)return;
+  grind.paid.set(u,now/1000);grind.sec=0;const n=1+(x?x[1]:0),old=Math.floor(points()/PRICE);db.album.p+=n;save();
+  pop(Math.floor(points()/PRICE)>old?`+${n} · New pack earned!`:`+${n} · ${points()%PRICE}/${PRICE} to the next pack`)}
+setInterval(grindTick,1000);
+function pop(t){document.querySelectorAll('.pop').forEach(n=>n.remove());const n=el('p',{className:'pop',role:'status'},t);(dlg.open?dlg:document.body).append(n);setTimeout(()=>n.remove(),2800)}
+function cardFace(v,r,note,ready){const b=el('button',{type:'button',className:'sammel r'+r+(ready?' bereit':'')},picture(v),el('b',{},ready?'Merge':RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`+(ready?', ready to merge':''));
+  b.onclick=()=>{bonus={url:v.url,f(){const bar=dlg.querySelector('.bar');bar?.prepend(btn('Back to album',album));const x=cardOf(v.url);if(x&&canMerge(x))bar?.before(meltBox(v,x[1]))}};play(v.id)};return b}
+// Vor dem Zusammenlegen muss der Short eine Weile offen sein
+function meltBox(v,r){
+  const t=el('span',{}),go=btn('Merge',()=>merge(v)),box=el('div',{className:'auftrag'},t,go);
+  const tick=()=>{const n=Math.ceil(MELT-(grind.melt.get(v.url)||0));go.disabled=n>0;t.textContent=n>0?`${MERGE} × ${RARE[r]}. Watch ${n} more seconds to merge them.`:`Ready! ${MERGE} × ${RARE[r]} become ${RARE[r+1]}.`;if(n>0)setTimeout(()=>box.isConnected&&tick(),300)};tick();return box}
+function merge(v){
+  const x=cardOf(v.url);if(!x||!canMerge(x)||(grind.melt.get(v.url)||0)<MELT)return album();
+  x[1]++;x[3]+=MERGE-1;grind.melt.delete(v.url);save();const f=cardFace(v,x[1],'×'+copies(x),canMerge(x));f.classList.add('dreht');
+  show(el('h1',{},RARE[x[1]]+'!'),el('p',{role:'status'},x[1]===4?'The best a card can be. You cannot find this one in a pack.':'Your card just got better.'),el('div',{className:'album eins'},f),el('div',{className:'bar'},btn('Back to album',album,'main'),btn('Close',()=>dlg.close())));loadThumbs([v])}
 function album(){
-  const vs=newest().filter(isClip),got=new Map(db.album.c.map(x=>[x[0],x])),have=vs.filter(v=>got.has(v.url)).sort((a,b)=>got.get(b.url)[1]-got.get(a.url)[1]),left=packsLeft(),best=have.filter(v=>got.get(v.url)[1]===3).length;
-  show(el('h1',{},'Cards'),el('p',{role:'status'},`${have.length} of ${vs.length} collected`+(best?` · ${best} legendary`:'')),
-    el('div',{className:'bar'},left?btn(`Open a pack (${left} left)`,openPack,'main'):el('p',{},'No packs left today. New ones arrive tomorrow.'),btn('Close',()=>dlg.close())),
-    el('div',{className:'album'},have.map(v=>{const[,r,n]=got.get(v.url);return cardFace(v,r,'×'+n)}),Array.from({length:vs.length-have.length},()=>el('div',{className:'sammel leer','aria-hidden':'true'},'?'))));
+  const vs=newest().filter(isClip),got=new Map(db.album.c.map(x=>[x[0],x])),val=v=>{const x=got.get(v.url);return x[1]+(canMerge(x)?10:0)},have=vs.filter(v=>got.has(v.url)).sort((a,b)=>val(b)-val(a)),left=packsLeft(),n=r=>have.filter(v=>got.get(v.url)[1]===r).length,p=points()%PRICE;
+  show(el('h1',{},'Cards'),el('p',{role:'status'},[`${have.length} of ${vs.length} collected`,n(4)&&n(4)+' mythic',n(3)&&n(3)+' legendary'].filter(Boolean).join(' · ')),
+    el('div',{className:'balken',role:'img','aria-label':`${p} of ${PRICE} points`},el('i',{style:`width:${p/PRICE*100}%`})),el('p',{className:'punkte'},`${p} / ${PRICE} points to the next pack`),
+    el('div',{className:'bar'},left?btn(`Open a pack (${left} left)`,openPack,'main'):el('p',{},'No packs left. Watch your shorts to earn one, or come back tomorrow for 3 free ones.'),vs.length>0&&btn('Watch shorts',()=>{if(sw.watch)watchEnd();dlg.addEventListener('close',()=>{view='swipe';watch(any(vs))},{once:true});dlg.close()},left?'':'main'),btn('Close',()=>dlg.close())),
+    help('How it works',el('p',{},`Watch a saved short for ${LOOK} seconds to earn points: 1 for a common card or none, up to 5 for a mythic one. The same short pays again after ${REST/60} minutes. ${PRICE} points are a pack.`),el('p',{},`${MERGE} copies of a card merge into one better card, after you watch that short for ${MELT} seconds. Mythic only comes from merging, and further copies of it give you a point each.`)),
+    el('div',{className:'album'},have.map(v=>{const x=got.get(v.url);return cardFace(v,x[1],'×'+copies(x),canMerge(x))}),Array.from({length:vs.length-have.length},()=>el('div',{className:'sammel leer','aria-hidden':'true'},'?'))));
   loadThumbs(have)}
 function openPack(){
   const vs=newest().filter(isClip);if(!vs.length||!packsLeft())return album();
+  const t=day();if(freePacks()){db.album.n=db.album.d===t?db.album.n+1:1;db.album.d=t}else db.album.b++;
   const pile=[];while(pile.length<5){const m=[...vs];while(m.length&&pile.length<5)pile.push(m.splice(Math.floor(Math.random()*m.length),1)[0])}
   // Schon beim Öffnen speichern, damit beim Schließen nichts verloren geht. Die letzte Karte ist mindestens „Rare“.
-  const cards=pile.map((v,i)=>{const r=rarity(i===4?1:0),old=db.album.c.find(x=>x[0]===v.url);let note='New';if(old){note=r>old[1]?'Upgrade':'×'+(old[2]+1);old[1]=Math.max(old[1],r);old[2]++}else db.album.c.push([v.url,r,1]);return[v,r,note]});
-  const t=day();db.album.n=db.album.d===t?db.album.n+1:1;db.album.d=t;save();
+  const cards=pile.map((v,i)=>{const r=rarity(i===4?1:0),x=cardOf(v.url);if(!x){db.album.c.push([v.url,r,1,0]);return[v,r,'New']}
+    if(x[1]===4){db.album.p++;return[v,r,'+1 point']}const up=r>x[1];x[1]=Math.max(x[1],r);x[2]++;return[v,r,up?'Upgrade':'×'+copies(x)]});save();
+  const TEXT={New:'A new card.',Upgrade:'Better than the one you had.','+1 point':'Yours is already mythic, so you get a point.'};
   let open=0;const msg=el('p',{role:'status'},'Tap the cards to turn them over.'),bar=el('div',{className:'bar'}),end=()=>bar.replaceChildren(...[packsLeft()>0&&btn(`Next pack (${packsLeft()} left)`,openPack,'main'),btn('Back to album',album),btn('Close',()=>dlg.close())].filter(Boolean));
-  const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'sammel zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);msg.textContent=`${RARE[r]}! ${note==='New'?'A new card.':note==='Upgrade'?'Better than the one you had.':'You already have this one.'}`;if(++open===5)end()};return b});
+  const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'sammel zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);const x=cardOf(v.url);msg.textContent=`${RARE[r]}! `+(TEXT[note]||(x&&canMerge(x)?'You can merge this one now.':'One more copy for merging.'));if(++open===5)end()};return b});
   bar.append(btn('Turn all',()=>row.forEach(b=>b.isConnected&&b.click()),'main'));show(el('h1',{},'Your pack'),msg,el('div',{className:'album'},row),bar)}
 // Drei Würfel: was, wie lange, welches Tempo. Antippen hält einen Würfel fest.
+// Danach drei Videos zur Wahl. Geschafft oder aufgegeben wird gemerkt; eine angefangene Aufgabe bleibt offen, bis sie beantwortet ist.
+let chal=null;
+const score=()=>{const w=db.dice.filter(x=>x[1]).length;return`${w} ${w===1?'win':'wins'} · ${db.dice.length-w} ${db.dice.length-w===1?'loss':'losses'}`};
+function chalBox(c){
+  const clock=el('b',{}),what=el('span',{},c.what),acts=el('div',{className:'knoepfe'}),box=el('div',{className:'auftrag'},what,clock,acts);let h;
+  const done=w=>{if(c.res!=null)return;c.res=w;if(chal===c)chal=null;let t=Date.now();while(db.dice.some(x=>x[0]===t))t++;db.dice=[[t,w,`${c.what} · ${c.time}`],...db.dice].slice(0,500);save();paint()};
+  const yes=btn('I did it',()=>done(1)),paint=()=>{acts.replaceChildren(...(c.res!=null?[btn('Roll again',dice)]:c.on?[yes,btn('I gave up',()=>done(0))]:[btn(c.sec?'Start timer':'Start',()=>{c.on=true;c.end=Date.now()+c.sec*1000;chal=c;paint()})]));tick()};
+  const tick=()=>{clearTimeout(h);const n=c.on&&c.res==null?Math.ceil((c.end-Date.now())/1000):0;yes.disabled=n>0;box.classList.toggle('um',c.on&&c.sec>0&&n<=0&&c.res==null);box.classList.toggle('sieg',c.res===1);
+    clock.textContent=c.res!=null?(c.res?'Win! ':'Loss. ')+score():!c.on?c.time:n>0?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):c.sec?'Time is up! Did you make it?':'Did you make it?';if(n>0)h=setTimeout(()=>box.isConnected&&tick(),250)};
+  paint();return box}
+function chalPlay(c,v,back){c.v=v;bonus={url:v.url,f(){const bar=dlg.querySelector('.bar');bar?.before(chalBox(c));if(back&&!c.on)bar?.prepend(btn('Back to the choice',back))}};play(db.videos.includes(v)?v.id:v)}
+function choose(what,time,sec,vs){
+  const again=()=>choose(what,time,sec,vs);
+  show(el('h1',{},'Pick one'),el('p',{},`${what} · ${time}`),grid(vs,v=>{const c=newCard(v);c.onclick=()=>chalPlay({what,time,sec,on:false,res:null},v,again);return c}),el('div',{className:'bar'},btn('Roll again',dice),btn('Close',()=>dlg.close())))}
 const LONG=[['30 seconds',30],['1 minute',60],['2 minutes',120],['3 minutes',180],['5 minutes',300],['Until the end',0]],PACE=['Slow','Medium','Fast','Slow, then faster','Stop and go','Your choice'];
 function dice(){
+  if(chal){const c=chal;show(el('h1',{},'Dice'),el('p',{},'You still have a challenge open.'),chalBox(c),el('div',{className:'bar'},btn('Back to the video',()=>chalPlay(c,c.v)),btn('Close',()=>dlg.close())));return}
   const pool=tagPool(6);if(!pool.length)return;
   const D=[['What',pool.map(label)],['How long',LONG.map(x=>x[0])],['Pace',PACE]].map(([name,faces])=>({name,faces,i:-1,held:false})),msg=el('p',{role:'status',className:'wurf'},'Roll the dice.');let busy=false;
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -552,14 +600,10 @@ function dice(){
   const roll=btn('Roll',async()=>{busy=true;const f=D.filter(d=>!d.held);msg.textContent='Rolling …';f.forEach(d=>d.b.classList.add('rollt'));
     for(let k=0;k<(calm?1:9);k++){f.forEach(d=>d.i=Math.floor(Math.random()*d.faces.length));paint();await new Promise(x=>setTimeout(x,60+k*18));if(!roll.isConnected)return}
     busy=false;f.forEach(d=>d.b.classList.remove('rollt'));paint();msg.textContent=D.map(d=>d.faces[d.i]).join(' · ')},'main');
-  const go=btn('Play',async()=>{busy=true;paint();msg.textContent='Looking for a video …';const t=pool[D[0].i],[time,sec]=LONG[D[1].i],pace=PACE[D[2].i],v=await findFor(t);if(!dlg.open||!go.isConnected)return;busy=false;paint();
-    if(!v){msg.textContent='No video found for '+label(t)+'. Roll again.';return}
-    let end=0;bonus={url:v.url,f(){
-      const clock=el('b',{},time),start=sec?btn(end?'Restart timer':'Start timer',()=>{end=Date.now()+sec*1000;start.textContent='Restart timer';tick()}):null,box=el('div',{className:'auftrag'},el('span',{},label(t)+' · '+pace),clock,start);let h;
-      const tick=()=>{clearTimeout(h);if(!box.isConnected||!end)return;const n=Math.ceil((end-Date.now())/1000);box.classList.toggle('um',n<=0);clock.textContent=n>0?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):'Time is up!';if(n>0)h=setTimeout(tick,250)};
-      const bar=dlg.querySelector('.bar');bar?.before(box);bar?.prepend(btn('Roll again',dice));tick()}};
-    play(db.videos.includes(v)?v.id:v)});
-  paint();show(el('h1',{},'Dice'),el('div',{className:'wuerfelreihe'},D.map(d=>d.b)),msg,el('div',{className:'bar'},roll,go,btn('Close',()=>dlg.close())))}
+  const go=btn('Find 3 videos',async()=>{busy=true;paint();msg.textContent='Looking for videos …';const t=pool[D[0].i],[time,sec]=LONG[D[1].i],vs=await findFew(t);if(!dlg.open||!go.isConnected)return;busy=false;paint();
+    if(!vs.length){msg.textContent='No video found for '+label(t)+'. Roll again.';return}choose(label(t)+' · '+PACE[D[2].i],time,sec,vs)});
+  const log=db.dice.length>0&&el('details',{className:'hilfe'},el('summary',{},score()),el('ul',{className:'liste'},db.dice.slice(0,10).map(x=>el('li',{},(x[1]?'Win: ':'Loss: ')+x[2]))),btn('Clear results',()=>{if(confirm('Clear all wins and losses?')){db.dice=[];save();dice()}}));
+  paint();show(el('h1',{},'Dice'),el('div',{className:'wuerfelreihe'},D.map(d=>d.b)),msg,el('div',{className:'bar'},roll,go,btn('Close',()=>dlg.close())),log)}
 function paintLive(){const o=$('#live');if(!o)return;
   const bad=on.state.startsWith('Error'),items=fresh(on.items),rows=(on.rows||[]).map(w=>({...w,items:fresh(w.items)})).filter(w=>w.items.length),none=!items.length&&!rows.length;
   if(on.hero&&db.hideSeen&&isSeen(on.hero))on.hero=rows.flatMap(w=>w.items)[0]||null;
@@ -590,7 +634,7 @@ const views={
   if(sw.saved){const vs=newest().filter(isClip);setTimeout(()=>loadThumbs(vs));
     return[el('h1',{},'Saved shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Watch all',()=>watch(vs[0]),'main'),btn('Keep swiping',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v);return c})):el('p',{},'Nothing saved yet. Swipe a video to the right or tap the heart.')]}
   if(!db.ui.title&&!db.cfg.swipe)return[el('p',{},'To get vertical videos, load the new settings file once. Your collection stays as it is.'),btn('Load settings',restore,'main')];
-  if(!db.ui.title&&!db.clips.c.length)return[el('p',{},`${db.cfg.swipe.name} only allows its search on its own site, so you collect the videos with a bookmark.`),...clipUI()];
+  if(!db.ui.title&&!sw.watch&&!db.clips.c.length)return[el('p',{},`${db.cfg.swipe.name} only allows its search on its own site, so you collect the videos with a bookmark.`),...clipUI()];
   if(!sw.watch&&sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos to swipe'})]},
  // Eigener Bereich für die Spielereien. Karten und mehrere Shorts laufen hier, der Shorts-Bereich bleibt unverändert.
  special(){
@@ -603,7 +647,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need&&el('small',{},need)));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),tile('s4','Dice',dice),
-   tile('s9','Cards',album,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key={r:1};render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
+   tile('s9','Cards',album,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[seeTabs(),el('p',{},'Nothing here yet.')];
@@ -701,7 +745,7 @@ function play(id){let v=typeof id==='string'?find(id):id;v=db.videos.find(x=>x.u
    !frame&&el('p',{},'There is no embedded player for this link.'),
    el('div',{className:'bar'},btn('Open on site',()=>leave(v.url,'_blank','noopener'),frame?'':'main'),reveal(),own&&btn('Remove from collection',()=>{const n=db.lists.filter(l=>l.ids.includes(id)).length;if(n&&!confirm('Remove this video? It also leaves your playlists.'))return;drop(v);play(v)}),own?btn('Edit',()=>edit(v)):btn('Save to collection',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),!own&&btn('Don’t show again',()=>hide(v)),btn('Close',()=>dlg.close())),
    own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)),more);
-  if(bonus?.url===v.url)bonus.f();if(!isClip(v))similar(v,more)}
+  grind.open=v.url;if(bonus?.url===v.url)bonus.f();if(!isClip(v))similar(v,more)}
 
 function edit(v){
   const inp=(name,value,ph,more={})=>el('input',{name,value,placeholder:ph,autocomplete:'off',...more});
@@ -739,7 +783,7 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null,bj:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,cards:false,card:null,key:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
@@ -822,20 +866,36 @@ function watch(v){
   db.history=[{id:v.id,at:Date.now()},...db.history.filter(h=>h.id!==v.id)].slice(0,200);save();render()}
 function watchEnd(){Object.assign(sw,sw.watch,{watch:null,saved:true})}
 function backToSaved(){const u=sw.items[sw.i]?.url;watchEnd();render();[...document.querySelectorAll('.shorts .card')].find(c=>c.dataset.url===u)?.scrollIntoView({block:'center'})}
-// Schlüsselloch: Der Short ist abgedeckt, der Finger verschiebt eine kleine Öffnung
-const HOLES=[['S',44],['M',70],['L',110]];
+// Schlüsselloch als Spiel: Gedrückt halten heißt gucken. Bei Schritten loslassen, sonst wird man erwischt und die Tür bleibt eine Weile zu.
+// Wer lange genug guckt, ohne erwischt zu werden, bekommt ein größeres Loch und am Ende die offene Tür.
+const HOLES=[[0,44],[8,70],[18,110]],OPEN=30,LOCKED=15;
+const FINES=["Caught, you little peeper. Hands off until this door opens again.","On your knees and say sorry. Out loud.","Naughty. Five smacks on your ass, and count them.","Hands behind your back. You looked long enough.","Look at you, all flustered. Edge once, then stop.","Say “I was peeking” and mean it.","Face down, ass up. Wait there like that.","Pinch your nipples and hold it until the door opens.","Legs apart, hands off. Let them look at you for a change.","Beg for another look. Nicely.","Squeeze tight and hold it as long as you can.","Freeze. No moving, no touching, no whining."];
+const newKey=()=>({phase:'ruhe',left:4+Math.random()*4,peek:0,score:0,look:'',fine:'',open:false});
 function paintKey(){
   const o=$('#sw'),k=sw.key;if(!o||!k)return;
-  const x=nextSaved(k);if(!x){sw.key=null;render();return}
-  const hole=el('i'),lid=el('div',{className:'deckel'},hole,el('p',{},'Move the opening with your finger')),clip=el('div',{className:'clip'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lid);clip.dataset.url=x.url;
-  let pos=[.5,.45],s=null;const place=()=>{const R=HOLES[k.r][1];hole.style.cssText=`width:${2*R}px;height:${2*R}px;margin:-${R}px;left:${pos[0]*100}%;top:${pos[1]*100}%`};place();
+  const x=nextSaved(k);if(!x){sw.key=null;render();return}k.look='';
+  const hole=el('i'),say=el('p',{role:'status'}),lid=el('div',{className:'deckel'},hole,say),clip=el('div',{className:'clip'},el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),lid),stand=el('p',{className:'zahl'}),bar=el('div',{className:'fort'},el('i'));clip.dataset.url=x.url;
+  let pos=[.5,.45],s=null,last=performance.now(),note='',noteEnd=0;
+  const set=(n,t)=>{if(n.textContent!==t)n.textContent=t},hint=t=>{note=t;noteEnd=performance.now()+1500};
+  const paint=()=>{const R=HOLES.filter(h=>k.peek>=h[0]).at(-1)[1];hole.style.cssText=`width:${2*R}px;height:${2*R}px;margin:-${R}px;left:${pos[0]*100}%;top:${pos[1]*100}%`;
+    lid.className='deckel '+k.phase+(s?' guckt':'');clip.classList.toggle('offen',k.open);bar.firstChild.style.width=Math.min(100,k.peek/OPEN*100)+'%';set(stand,`${Math.floor(k.score)} · Best ${Math.max(db.peek,Math.floor(k.score))}`);
+    set(say,k.phase==='strafe'?`${k.fine} ${Math.ceil(k.left)}`:!s&&performance.now()<noteEnd?note:k.phase==='kommt'?'👣 Footsteps … let go!':k.phase==='da'?'👀 Someone is at the door. Wait.':s?'':'Hold to peek. Let go when you see footsteps.')};
+  const best=()=>{const n=Math.floor(k.score);if(n>db.peek){db.peek=n;save()}},rest=()=>{k.phase='ruhe';k.left=3+Math.random()*7};
+  const release=()=>{if(!s)return;s=null;k.look='';if(k.phase==='kommt'&&k.left<.5){k.score+=25;hint('Close call! +25')}best();paint()};
+  const step=()=>{const now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;if(document.hidden){release();return}if(k.open)return;
+    k.left-=dt;if(s){k.peek+=dt;k.score+=dt*10;k.look=x.url}
+    if(k.phase==='da'&&s){best();s=null;Object.assign(k,{phase:'strafe',left:LOCKED,peek:0,score:0,look:'',fine:any(FINES.filter(t=>t!==k.fine))})}
+    else if(k.peek>=OPEN){k.score+=100;k.open=true;s=null;k.look=x.url;rest();best();pop('The door is open. Enjoy! +100')}
+    else if(k.left<=0){if(k.phase==='ruhe'){k.phase='kommt';k.left=Math.max(1,2.2-k.score/400)}else if(k.phase==='kommt'&&Math.random()>.25){k.phase='da';k.left=1.5+Math.random()*2}else{if(k.phase==='kommt')hint('They walked past. Lucky you.');rest()}}
+    paint()};
+  const timer=setInterval(()=>{if(!lid.isConnected||sw.key!==k){clearInterval(timer);return}step()},100);
   // Die Öffnung folgt der Bewegung statt unter dem Finger zu liegen, so verdeckt er nichts
-  lid.onpointerdown=e=>{s={x:e.clientX,y:e.clientY,p:[...pos]};lid.setPointerCapture(e.pointerId);lid.classList.add('benutzt')};
-  lid.onpointermove=e=>{if(!s)return;const b=lid.getBoundingClientRect(),in01=n=>Math.max(0,Math.min(1,n));pos=[in01(s.p[0]+(e.clientX-s.x)*1.25/b.width),in01(s.p[1]+(e.clientY-s.y)*1.25/b.height)];place()};
-  lid.onpointerup=lid.onpointercancel=()=>{s=null};
-  const size=btn('Size '+HOLES[k.r][0],()=>{k.r=(k.r+1)%HOLES.length;size.textContent='Size '+HOLES[k.r][0];place()},'klein'),open=btn('Reveal',()=>{open.textContent=clip.classList.toggle('offen')?'Cover':'Reveal'},'klein');
+  lid.onpointerdown=e=>{if(k.phase==='strafe'||k.open)return;s={x:e.clientX,y:e.clientY,p:[...pos]};k.look=x.url;lid.setPointerCapture(e.pointerId);paint()};
+  lid.onpointermove=e=>{if(!s)return;const b=lid.getBoundingClientRect(),in01=n=>Math.max(0,Math.min(1,n));pos=[in01(s.p[0]+(e.clientX-s.x)*1.25/b.width),in01(s.p[1]+(e.clientY-s.y)*1.25/b.height)];paint()};
+  lid.onpointerup=lid.onpointercancel=release;lid.oncontextmenu=e=>e.preventDefault();
   const like=round('herz','Save',()=>toggle(x,like),'ja');like.setAttribute('aria-pressed',String(db.videos.some(v=>v.url===x.url)));
-  o.replaceChildren(clip,el('div',{className:'acts'},btn('Exit',()=>{sw.key=null;render()},'klein'),size,like,round('rechts','Next',()=>{k.last=x.url;k.list.shift();paintKey()},'mini'),open))}
+  const next=()=>{best();k.last=x.url;k.list.shift();k.open=false;k.peek=0;paintKey()};
+  o.replaceChildren(clip,stand,bar,el('div',{className:'acts'},btn('Exit',()=>{best();sw.key=null;render()},'klein'),like,round('rechts','Next',next,'mini')));paint()}
 // Nur gemerkte Shorts, zufällig gemischt. Sind alle durch, wird neu gemischt, ohne denselben zweimal hintereinander zu zeigen.
 function nextSaved(k){if(!k.list?.length){const vs=newest().filter(isClip);k.list=vs.sort(()=>Math.random()-.5);if(vs.length>1&&k.list[0].url===k.last)k.list.push(k.list.shift())}return k.list[0]}
 // Zwei oder vier gemerkte Shorts zugleich. Jedes Feld lässt sich einzeln weiterschalten.
