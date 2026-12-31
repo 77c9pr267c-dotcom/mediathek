@@ -409,7 +409,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=50;
+const VERSION=51;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -689,8 +689,8 @@ const views={
   return[myTabs(),...row('Recently watched',long(pick(db.history.map(h=>h.id))).slice(0,20)),...db.lists.flatMap(l=>row(lname(l),long(pick(l.ids)))),...row('Recently added',all.slice(0,20)),...allTags().flatMap((t,i)=>row(head(label(t),i),all.filter(v=>v.tags.includes(t))))]},
  swipe(){
   if(db.ui.title&&sw.watch)watchEnd();
-  if(sw.saved){const vs=newest().filter(isClip);setTimeout(()=>loadThumbs(vs));
-    return[el('h1',{},'Saved shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Watch all',()=>watch(vs[0]),'main'),btn('Keep swiping',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v);return c})):el('p',{},'Nothing saved yet. Swipe a video to the right or tap the heart.')]}
+  if(sw.saved){const total=newest().filter(isClip).length,on=!db.ui.title&&sw.only.size,vs=on?multiPool().filter(x=>picks(x.t,sw.only)).map(x=>x.v):newest().filter(isClip),pick=()=>tagPicker(sw.only,m=>{sw.only=m;render()});setTimeout(()=>loadThumbs(vs));
+    return[el('h1',{},'Saved shorts'),el('div',{className:'bar'},vs.length&&!db.ui.title&&btn('Watch all',()=>watch(vs[0],vs),'main'),total>0&&!db.ui.title&&btn(on?`Filter ${on}`:'Filter',pick),on&&btn('Clear',()=>{sw.only=new Map();render()}),btn('Keep swiping',()=>{sw.saved=false;render()},vs.length&&!db.ui.title?'':'main')),on&&el('p',{role:'status'},`${vs.length} of ${total} saved shorts`),vs.length?el('div',{className:'grid shorts'},vs.map(v=>{const c=card(v);if(!db.ui.title)c.onclick=()=>watch(v,vs);return c})):on?el('p',{},'No saved short fits this filter anymore.'):el('p',{},'Nothing saved yet. Swipe a video to the right or tap the heart.')]}
   if(!db.ui.title&&!db.cfg.swipe)return[el('p',{},'To get vertical videos, load the new settings file once. Your collection stays as it is.'),btn('Load settings',restore,'main')];
   if(!db.ui.title&&!sw.watch&&!db.clips.c.length)return[el('p',{},`${db.cfg.swipe.name} only allows its search on its own site, so you collect the videos with a bookmark.`),...clipUI()];
   if(!sw.watch&&sw.tarn!==db.ui.title)swReset();queueMicrotask(paintSw);return[el('div',{id:'sw',role:'region','aria-label':'Videos to swipe'})]},
@@ -842,14 +842,17 @@ async function askPosts(src,auth,tags,page,limit){
       if(typeof d==='string')throw Error(/auth|key/i.test(d)?'The key was not accepted.':d.slice(0,120));return arr(d)}
 // Swipe-Bereich: Hochkant-Videos. Rechts merken, links ausblenden, hoch weiter, runter zurück
 // Die Seite erlaubt ihre Suche nur auf der eigenen Adresse. Ein Lesezeichen sammelt dort Nummern und Stichwörter, abgespielt wird im offiziellen Player.
-const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,pick:new Map(),cards:false,card:null,key:null};
+const sw={items:[],i:0,tags:new Set(),tarn:null,saved:false,watch:null,multi:null,pick:new Map(),only:new Map(),cards:false,card:null,key:null};
 function swReset(){Object.assign(sw,{items:[],i:0,tarn:db.ui.title})}
 const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // Schutzfilter, Kategorie und Sperrwörter; null, wenn etwas nicht passt
+// „Women“ steht nicht in den eigenen Tags, die Seite verrät es aber über ihre Schlagwörter. Nur eindeutige Wörter, damit „girl“ nicht alles trifft.
+const WOMEN='Women',womanTag=t=>/^(cis )?(wom[ae]n|females?|wife|girlfriend|mistress|lad(y|ies)|goddess)$/i.test(t.trim());
+const whoTags=()=>[WOMEN,...db.cfg.tags.slice(0,2)];
 function clipItem([id,ix]){
   const c=db.cfg.swipe,tags=ix.map(n=>db.clips.t[n]).filter(Boolean),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
   if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(plain)||/\bteen/i.test(plain)||blocked(plain)||must&&!new RegExp(must,'i').test(plain))return null;
-  return{clip:id,id:uid(),url:c.page.replace('{id}',id),embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}),added:Date.now()}}
+  return{clip:id,id:uid(),url:c.page.replace('{id}',id),embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
 const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
 // Ungesehene zuerst, sonst zufällig
 function feed(){
@@ -920,8 +923,8 @@ async function nextThumb(){
     }catch{thumbTried.delete(u)}}
   for(const u of thumbQ)thumbTried.delete(u);thumbQ=[];thumbRun--}
 // Gemerkte Shorts hintereinander ansehen. Der Stapel zum Entdecken wartet so lange in sw.watch.
-function watch(v){
-  sw.watch={items:sw.items,i:sw.i};sw.items=newest().filter(isClip);sw.i=Math.max(0,sw.items.findIndex(x=>x.url===v.url));sw.saved=false;
+function watch(v,list=newest().filter(isClip)){
+  sw.watch={items:sw.items,i:sw.i};sw.items=[...list];sw.i=Math.max(0,sw.items.findIndex(x=>x.url===v.url));sw.saved=false;
   db.history=[{id:v.id,at:Date.now()},...db.history.filter(h=>h.id!==v.id)].slice(0,200);save();render()}
 function watchEnd(){Object.assign(sw,sw.watch,{watch:null,saved:true})}
 function backToSaved(){const u=sw.items[sw.i]?.url;watchEnd();render();[...document.querySelectorAll('.shorts .card')].find(c=>c.dataset.url===u)?.scrollIntoView({block:'center'})}
@@ -1022,14 +1025,16 @@ function multi(n,show=true){const all=multiPool().filter(x=>picks(x.t,sw.pick)).
 // Vor neuen Tags gemerkte Shorts kennen diese noch nicht, deshalb zählen auch die Stichwörter aus dem gesammelten Stapel
 function multiPool(){const old=new Map(db.clips.c.map(c=>[c[0],c])),[a,z]=db.cfg.swipe.page.split('{id}');
   return newest().filter(isClip).map(v=>{const c=old.get(v.url.slice(a.length,v.url.length-z.length));return{v,t:new Set([...v.tags,...(c&&clipItem(c)?.tags||[])])}})}
-const picks=(t,m)=>{const only=[...m].filter(x=>x[1]).map(x=>x[0]);return(!only.length||only.some(x=>t.has(x)))&&![...m].some(([x,yes])=>!yes&&t.has(x))};
-function multiTags(){
-  const all=multiPool(),m=new Map(sw.pick),n={};for(const x of all)for(const t of x.t)n[t]=(n[t]||0)+1;
-  const count=el('p',{role:'status'}),box=el('div',{className:'chips'}),done=btn('Done',()=>{if(JSON.stringify([...m])!==JSON.stringify([...sw.pick])){sw.pick=m;multi(sw.multi?.n||2,false)}dlg.close()},'main'),reset=btn('Reset',()=>{m.clear();paint()});
-  const chips=allTags().filter(t=>n[t]||m.has(t)).map(t=>{const b=el('button',{type:'button',onclick(){m.has(t)?m.get(t)?m.set(t,false):m.delete(t):m.set(t,true);paint()}});return[t,b]});box.append(...chips.map(x=>x[1]));
+// Wer und Tags sind zwei Gruppen: In jeder genügt ein Treffer, es müssen aber beide passen.
+const picks=(t,m)=>{const who=whoTags(),only=[...m].filter(x=>x[1]).map(x=>x[0]);return[only.filter(x=>who.includes(x)),only.filter(x=>!who.includes(x))].every(g=>!g.length||g.some(x=>t.has(x)))&&![...m].some(([x,yes])=>!yes&&t.has(x))};
+const multiTags=()=>tagPicker(sw.pick,m=>{sw.pick=m;multi(sw.multi?.n||2,false)});
+function tagPicker(start,use){
+  const all=multiPool(),m=new Map(start),n={};for(const x of all)for(const t of x.t)n[t]=(n[t]||0)+1;
+  const count=el('p',{role:'status'}),done=btn('Done',()=>{if(JSON.stringify([...m])!==JSON.stringify([...start]))use(m);dlg.close()},'main'),reset=btn('Reset',()=>{m.clear();paint()}),chips=[],who=whoTags();
+  const row=ts=>el('div',{className:'chips'},ts.filter(t=>n[t]||m.has(t)).map(t=>{const b=el('button',{type:'button',onclick(){m.has(t)?m.get(t)?m.set(t,false):m.delete(t):m.set(t,true);paint()}});chips.push([t,b]);return b}));
   const paint=()=>{for(const[t,b]of chips){const y=m.get(t);b.textContent=`${y?'✓ ':y===false?'✕ ':''}${label(t)} (${n[t]||0})`;b.className=y===false?'nicht':'';b.setAttribute('aria-pressed',String(y===true));b.setAttribute('aria-label',`${label(t)}, ${y?'only these':y===false?'hidden':'not used'}`)}
-    const k=all.filter(x=>picks(x.t,m)).length;count.textContent=k?`${k} of ${all.length} saved shorts`:'No saved short fits. Pick fewer tags.';done.disabled=!k;reset.disabled=!m.size};
-  show(el('h1',{},'Tags'),el('p',{},'Tap once to see only this tag, twice to hide it, a third time to clear it.'),count,box,el('div',{className:'bar'},done,reset,btn('Cancel',()=>dlg.close())));paint()}
+    const k=all.filter(x=>picks(x.t,m)).length;count.textContent=k?`${k} of ${all.length} saved shorts`:'No saved short fits. Pick fewer tags.';done.disabled=!k&&m.size>0;reset.disabled=!m.size};
+  show(el('h1',{},'Filter'),el('p',{},'Tap once to see only this, twice to hide it, a third time to clear it.'),count,el('h2',{},'Who'),row(who),el('h2',{},'Tags'),row(allTags().filter(t=>!who.includes(t))),el('div',{className:'bar'},done,reset,btn('Cancel',()=>dlg.close())));paint()}
 function multiNext(k){const m=sw.multi;if(m.all.length<=m.at.length)return false;while(m.at.includes(m.next))m.next=(m.next+1)%m.all.length;m.at[k]=m.next;m.next=(m.next+1)%m.all.length;return true}
 function paintMulti(){
   const o=$('#sw'),m=sw.multi;if(!o||!m)return;
@@ -1104,7 +1109,7 @@ function drag(c){
 function swFilter(){
   if(db.ui.title){show(el('h1',{},'What do you want to see?'),el('div',{className:'chips'},allTags().map(t=>el('button',{type:'button'},...tagName(t)))),el('div',{className:'bar'},btn('Done',()=>dlg.close(),'main')));return}
   const before=[...sw.tags].join(),n={},all=clipList();for(const[x]of all)for(const t of x.tags)n[t]=(n[t]||0)+1;
-  show(el('h1',{},'What do you want to see?'),el('p',{},all.length+' videos loaded'),el('div',{className:'chips'},db.cfg.tags.filter(t=>n[t]||sw.tags.has(t)).map(t=>el('button',{type:'button','aria-pressed':String(sw.tags.has(t)),onclick(){sw.tags.has(t)?sw.tags.delete(t):sw.tags.add(t);this.setAttribute('aria-pressed',String(sw.tags.has(t)))}},`${label(t)} (${n[t]||0})`))),
+  show(el('h1',{},'What do you want to see?'),el('p',{},all.length+' videos loaded'),el('div',{className:'chips'},[WOMEN,...db.cfg.tags].filter(t=>n[t]||sw.tags.has(t)).map(t=>el('button',{type:'button','aria-pressed':String(sw.tags.has(t)),onclick(){sw.tags.has(t)?sw.tags.delete(t):sw.tags.add(t);this.setAttribute('aria-pressed',String(sw.tags.has(t)))}},`${label(t)} (${n[t]||0})`))),
     el('div',{className:'bar'},btn('Done',()=>{if([...sw.tags].join()!==before)swReset();dlg.close()},'main')),...clipUI())}
 // Übernommene Favoriten: nur Nummern gespeichert, Details in kleinen Gruppen nachladen
 async function fetchFavs(more){
