@@ -142,6 +142,7 @@ html:not(.t1) #sw .deckel,html:not(.t1) #sw .grab{--u:166px;clip-path:polygon(0 
 #klang .note{position:fixed;z-index:8;left:12px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;min-width:0;min-height:0;padding:0;border-radius:99px;background:#000a;border-color:#ffffff40;color:#fff;font-size:19px}
 .klang{position:fixed;z-index:9;width:200px;border-radius:12px;overflow:hidden;background:#1b1b1d;box-shadow:0 6px 24px #000c;border:1px solid #ffffff30}.klang iframe{display:block;border:0;width:200px;height:113px;background:#000}.klang.yt iframe{height:200px}.klang.zieht iframe{pointer-events:none}
 .griff{display:flex;align-items:center;height:36px;padding-left:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.griff span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#ddd}.griff button{flex:none;width:36px;height:36px;min-width:0;min-height:0;padding:0;border:0;background:none;color:#fff;font-size:16px}
+.klang p{margin:0;padding:8px 10px;font-size:12px;line-height:1.35;color:#ffb3b8}
 .klangzeile{display:flex;gap:8px;margin:8px 0}.klangzeile button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sw .f1{grid-template-columns:1fr}.chips .nicht{background:#4a1016;border-color:#ff3b47;color:#ffb3b8;text-decoration:line-through}
 #sw .tausch{position:absolute;top:8px;right:8px;width:40px;height:40px;background:#000a;border-color:#ffffff40;border-radius:99px;min-width:0}#sw .f2 .tausch,#sw .f4 .feld:nth-child(-n+2) .tausch{top:calc(8px + env(safe-area-inset-top))}#sw .tausch .ico{width:18px;height:18px}
@@ -407,7 +408,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=48;
+const VERSION=49;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -961,14 +962,29 @@ const ownPlayer=e=>/^https:\/\/www\.youtube-nocookie\.com\//.test(e);
 function soundOf(raw){
   const url=web(raw);if(url){const x=new URL(url),host=x.host.replace(/^(www|m|music)\./,'');
     if(host==='youtu.be'||host==='youtube.com'||host==='youtube-nocookie.com'){
-      const id=[x.searchParams.get('v'),host==='youtu.be'?x.pathname.slice(1):'',x.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]].find(t=>/^[\w-]{11}$/.test(t||'')&&t!=='videoseries'),l=x.searchParams.get('list')||'',list=/^[\w-]{12,80}$/.test(l)&&!/^RD/.test(l)?l:'';
-      if(!id&&!list)return null;const q=new URLSearchParams({autoplay:1,playsinline:1,rel:0,loop:1,...(list?{list}:{playlist:id})});
-      return{url,embed:`https://www.youtube-nocookie.com/embed/${id||'videoseries'}?${q}`,kind:list?'Playlist':'Video'}}}
+      const id=[x.searchParams.get('v'),host==='youtu.be'?x.pathname.slice(1):'',x.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]].find(t=>/^[\w-]{11}$/.test(t||'')&&t!=='videoseries'),l=x.searchParams.get('list')||'',list=/^[\w-]{12,80}$/.test(l)?l:'';
+      if(!id&&!list)return null;const q=new URLSearchParams({autoplay:1,playsinline:1,rel:0,loop:1,enablejsapi:1,origin:location.origin,...(list?{list}:{playlist:id})});
+      return{url,id,embed:`https://www.youtube-nocookie.com/embed/${id||'videoseries'}?${q}`,kind:list?'Playlist':'Video'}}}
   const p=parse(raw);return p.embed&&/^https:/.test(p.embed)?{...p,kind:'Video'}:null}
-function stopSound(){$('#klang').replaceChildren()}
-function startSound(name,embed){
-  const yt=ownPlayer(embed),bar=el('div',{className:'griff'},el('span',{},'♪ '+name)),box=el('section',{className:'klang'+(yt?' yt':''),'aria-label':'Background sound'},bar,
-    el('iframe',{src:embed,title:name,allow:'autoplay; encrypted-media',referrerPolicy:yt?'strict-origin-when-cross-origin':'',...(yt?{}:{sandbox:'allow-scripts allow-same-origin allow-presentation'})}));
+// YouTube-Listen beginnen immer beim ersten Eintrag und bleiben an gesperrten Videos hängen. Deshalb: zum verlinkten Video springen,
+// Gesperrtes überspringen, und wenn YouTube die Liste gar nicht herausgibt, wenigstens das verlinkte Video spielen.
+let ytTalk=null;
+addEventListener('message',e=>{if(ytTalk&&ownPlayer(e.origin+'/')&&e.source===ytTalk.f.contentWindow)try{ytTalk.hear(JSON.parse(e.data))}catch{}});
+function talk(f,id,say){
+  let ids=null,at=0,tries=0,first=true,heard=false,timer=0;const send=x=>f.contentWindow?.postMessage(JSON.stringify({id:1,channel:'widget',...x}),'https://www.youtube-nocookie.com'),
+    play=i=>{at=i;send({event:'command',func:'playVideoAt',args:[i]})};
+  f.onload=()=>{let n=0;clearInterval(timer);timer=setInterval(()=>{if(heard||n++>20||!f.isConnected)clearInterval(timer);else send({event:'listening'})},300)};
+  ytTalk={f,hear(d){
+    heard=true;const i=d.info;if(Array.isArray(i?.playlist)&&i.playlist.length)ids=i.playlist;if(i?.playlistIndex>=0)at=i.playlistIndex;if(i?.playerState===1)tries=0;
+    if(d.event==='onReady'&&first&&ids){first=false;const k=ids.indexOf(id);if(k>0&&k!==at)play(k)}
+    if(d.event==='onError'){
+      if(ids&&ids.length>1&&tries<Math.min(30,ids.length-1)){tries++;play((at+1)%ids.length)}
+      else if(!ids&&id&&/[?&]list=/.test(f.src)){heard=false;say('YouTube does not share this playlist, so only the one video plays.');f.src=soundOf('https://youtu.be/'+id).embed}
+      else say(ids&&ids.length>1?'These videos are blocked outside YouTube. Try another playlist.':/[?&]list=/.test(f.src)?'YouTube does not share this playlist. Set it to Public or Unlisted, then try again.':'This video is blocked outside YouTube. Try another one.')}}}}
+function stopSound(){ytTalk=null;$('#klang').replaceChildren()}
+function startSound(name,embed,id){
+  ytTalk=null;const yt=ownPlayer(embed),bar=el('div',{className:'griff'},el('span',{},'♪ '+name)),box=el('section',{className:'klang'+(yt?' yt':''),'aria-label':'Background sound'},bar,
+    el('iframe',{src:embed,title:name,allow:'autoplay; encrypted-media',referrerPolicy:yt?'strict-origin-when-cross-origin':'',...(yt?{}:{sandbox:'allow-scripts allow-same-origin allow-presentation'})})),note=el('p',{role:'status',hidden:true});box.append(note);if(yt)talk(box.querySelector('iframe'),id,t=>{note.textContent=t;note.hidden=false;place()});
   const change=btn('⇄',soundUI),stop=btn('✕',()=>{stopSound();soundButton()});change.setAttribute('aria-label','Change sound');stop.setAttribute('aria-label','Stop sound');bar.append(change,stop);
   let pos=[10,54],s=null;const place=()=>{pos=[Math.max(0,Math.min(innerWidth-box.offsetWidth,pos[0])),Math.max(0,Math.min(innerHeight-box.offsetHeight-60,pos[1]))];box.style.left=pos[0]+'px';box.style.top=pos[1]+'px'};
   bar.onpointerdown=e=>{if(e.target.closest('button'))return;s=[e.clientX-pos[0],e.clientY-pos[1]];bar.setPointerCapture(e.pointerId);box.classList.add('zieht')};
@@ -980,14 +996,14 @@ function soundButton(){
   const k=$('#klang');if(db.ui.title){stopSound();return}k.querySelector('.note')?.remove();
   if(!$('#sw')||k.querySelector('.klang'))return;const b=btn('♪',soundUI,'note');b.setAttribute('aria-label','Background sound');k.append(b)}
 function soundUI(){
-  const begin=(n,e)=>{startSound(n,e);dlg.close()},f=el('input',{placeholder:'YouTube playlist or video link','aria-label':'Link',autocomplete:'off',autocapitalize:'none',inputMode:'url'}),n=el('input',{placeholder:'Name (optional)','aria-label':'Name',maxLength:60,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),list=el('div');
+  const begin=(n,e,id)=>{startSound(n,e,id);dlg.close()},f=el('input',{placeholder:'YouTube playlist or video link','aria-label':'Link',autocomplete:'off',autocapitalize:'none',inputMode:'url'}),n=el('input',{placeholder:'Name (optional)','aria-label':'Name',maxLength:60,autocomplete:'off'}),err=el('p',{className:'err',role:'alert'}),list=el('div');
   const vs=long(newest()).filter(v=>/^https:/.test(v.embed)),pick=v=>{db.seen=[[v.url,Date.now()],...db.seen.filter(x=>x[0]!==v.url)].slice(0,2000);save();begin(v.title,v.embed)};
-  const paint=()=>list.replaceChildren(...(db.sounds.length?[el('h2',{},'Your sounds'),...db.sounds.map(x=>{const del=btn('✕',()=>{db.sounds=db.sounds.filter(y=>y[0]!==x[0]);save();paint()});del.setAttribute('aria-label','Remove '+x[1]);return el('div',{className:'klangzeile'},btn('♪ '+x[1],()=>begin(x[1],x[2])),del)})]:[]));paint();
+  const paint=()=>list.replaceChildren(...(db.sounds.length?[el('h2',{},'Your sounds'),...db.sounds.map(x=>{const del=btn('✕',()=>{db.sounds=db.sounds.filter(y=>y[0]!==x[0]);save();paint()});del.setAttribute('aria-label','Remove '+x[1]);return el('div',{className:'klangzeile'},btn('♪ '+x[1],()=>{const y=soundOf(x[0]);begin(x[1],y?.embed||x[2],y?.id)}),del)})]:[]));paint();
   show(el('h1',{},'Background sound'),el('p',{},'Plays in a small window while you swipe or play. Shorts stay silent unless you turn their sound on.'),
     el('form',{className:'stapel',onsubmit(e){e.preventDefault();err.textContent='';const x=soundOf(f.value);if(!x||NEVER.test(f.value+' '+n.value)){err.textContent='This link cannot be played here. Use a public YouTube playlist or video, or a video link from a site this app knows.';return}
-      const name=n.value.trim()||`${x.kind} ${db.sounds.length+1}`;db.sounds=[[x.url,name,x.embed],...db.sounds.filter(y=>y[0]!==x.url)].slice(0,60);save();begin(name,x.embed)}},f,n,err,el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Save and play'),$('#klang .klang')&&btn('Stop sound',()=>{stopSound();dlg.close()}),btn('Close',()=>dlg.close()))),list,
+      const name=n.value.trim()||`${x.kind} ${db.sounds.length+1}`;db.sounds=[[x.url,name,x.embed],...db.sounds.filter(y=>y[0]!==x.url)].slice(0,60);save();begin(name,x.embed,x.id)}},f,n,err,el('div',{className:'bar'},el('button',{type:'submit',className:'main'},'Save and play'),$('#klang .klang')&&btn('Stop sound',()=>{stopSound();dlg.close()}),btn('Close',()=>dlg.close()))),list,
     ...(vs.length?[el('h2',{},'From your collection'),el('div',{className:'bar'},btn('Random video',()=>pick(any(vs)))),grid(vs.slice(0,40),v=>{const c=card(v);c.onclick=()=>pick(v);return c})]:[]),
-    help('No sound?',el('p',{},'On the iPhone you may have to tap play in the small window once, and unmute it if the site starts silent. Drag the window by its top edge. Private playlists and automatic YouTube mixes do not work here.')))}
+    help('No sound?',el('p',{},'On the iPhone you may have to tap play in the small window once, and unmute it if the site starts silent. Drag the window by its top edge. Blocked videos in a playlist are skipped. Playlists must be Public or Unlisted.')))}
 // Zwei oder vier gemerkte Shorts zugleich. Jedes Feld lässt sich einzeln weiterschalten.
 // Tag-Auswahl in sw.pick: true = nur diese Tags, false = ausgeblendet. Bei mehreren „nur“-Tags genügt einer davon.
 function multi(n,show=true){const all=multiPool().filter(x=>picks(x.t,sw.pick)).map(x=>x.v).sort(()=>Math.random()-.5),k=all.length>3?n:Math.min(2,all.length);sw.multi={n,all,at:all.slice(0,k).map((_,i)=>i),next:all.length?k%all.length:0};if(show)render()}
