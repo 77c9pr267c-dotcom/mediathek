@@ -114,12 +114,15 @@ a{color:var(--hi)}
 #sw .blatt{width:min(100%,320px);background:#fff3d6;color:#2a1d08;border-radius:20px;padding:28px 22px 20px;box-shadow:0 20px 60px #000;animation:karte .4s cubic-bezier(.2,1.4,.4,1)}#sw .blatt p{font-size:23px;line-height:1.3;font-weight:700;color:inherit;margin:0 0 26px;min-height:120px;text-wrap:balance;overflow-wrap:anywhere}
 #sw .blatt .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}#sw .blatt button:not(.main){background:#0000;color:inherit;border-color:#2a1d0855}
 @keyframes karte{from{transform:translateY(60px) rotateY(80deg);opacity:0}}
-.spiele{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spiel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:16px 4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:center;white-space:normal}.spiel strong,.spiel small{display:block}.spiel strong{font-size:14px}.spiel small{color:var(--dim);font-size:12px;margin-top:2px}.spiel.fehlt>i{opacity:.35}.spiel>i{zoom:.8}.spiel.s2{grid-column:span 2}
+.spiele{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.spiel{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;min-width:0;padding:16px 4px 12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:center;white-space:normal}.spiel strong,.spiel small{display:block}.spiel strong{font-size:14px}.spiel small{color:var(--dim);font-size:12px;margin-top:2px}.spiel.fehlt>i{opacity:.35}.spiel>i{zoom:.8}
 .spiel.s9>i{width:52px;height:72px;margin:1px 12px;border-radius:9px;background:linear-gradient(135deg,#f5c451,#b8761a);border:3px solid #fff3d0;box-sizing:border-box;box-shadow:9px 4px 0 -1px #6b3fa0;transform:rotate(-6deg);display:grid;place-items:center}.s9>i::before{content:'★';font:26px system-ui;color:#fff}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.sammel{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.sammel.r1{--k:#3b8cff}.sammel.r2{--k:#b061ff}.sammel.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.sammel .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.sammel .pic small{display:none}
 .sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.r4{--k:#ff5fa8;border-color:#0000;background:linear-gradient(#1b1b1d,#1b1b1d) padding-box,conic-gradient(#ff5fa8,#f5c451,#5be3c0,#5f9bff,#b061ff,#ff5fa8) border-box;box-shadow:0 0 20px #ff5fa899}.sammel.bereit>b{background:var(--acc);color:#fff!important}.album.eins{grid-template-columns:min(60%,220px);justify-content:center}.balken{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px}.punkte{margin:6px 0 0;font-size:13px;color:var(--dim)}
-.pop{position:fixed;z-index:20;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:99px;background:#f5c451;color:#1b1b1d;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
-@media(prefers-reduced-motion:reduce){.sammel.dreht,#sw .deckel::after{animation:none!important}}
+.pop{position:fixed;z-index:20;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:99px;background:#f5c451;color:#1b1b1d;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.spiel.s6>i{width:46px;height:74px;margin:0 15px;border-radius:0;background:radial-gradient(circle at 50% 38%,#f5c451 5px,#0000 6px),radial-gradient(circle at 50% 100%,#1b1b1d 10px,#0000 11px),linear-gradient(#6b3fa0,#3b2260);clip-path:polygon(0 0,20% 0,20% 12%,40% 12%,40% 0,60% 0,60% 12%,80% 12%,80% 0,100% 0,100% 100%,0 100%)}
+.stufen{display:flex;gap:5px;margin:4px 0 10px}.stufen i{flex:1;height:7px;border-radius:9px;background:var(--line)}.stufen .da{background:#f5c451}.stufen .hier{background:var(--acc)}.regel{margin:10px 0;padding:10px 14px;border-left:4px solid #b061ff;border-radius:8px;background:var(--panel)}.regel p{margin:2px 0;color:var(--text)}.kraft{font-size:16px}.kraft .dreht{animation:dreht .6s}.kraft b{display:inline-block;font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}.aufgabe{margin:14px 0;padding:20px;border-radius:14px;background:#fff3d6;color:#2a1d08;font-size:21px;font-weight:700;line-height:1.35}
+.hand .sammel{aspect-ratio:4/5}.hand .sammel>small{font-size:17px;font-weight:700}.hand .stark>small{color:#7dffb0}.hand .sammel[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}.hand .sammel[aria-pressed=false]{opacity:.72}.sammel>em{position:absolute;left:0;top:0;padding:3px 6px;border-radius:0 0 8px 0;background:#000b;font-size:12px;font-style:normal}
+.sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
+@media(prefers-reduced-motion:reduce){.sammel.dreht,.kraft .dreht,#sw .deckel::after{animation:none!important}}
 .stapel input{display:block;width:100%;margin:10px 0}.stapel input[hidden]{display:none}
 .tabs{display:flex;gap:22px;margin:0 0 10px}.tabs button{border:0;background:none;padding:8px 0;font-size:16px;color:var(--dim);border-radius:0;border-bottom:2px solid #0000}.tabs button[aria-current=page]{color:var(--text);font-weight:700;border-bottom-color:var(--hi)}
 .hilfe{margin:10px 0;color:var(--dim)}.hilfe summary{cursor:pointer;padding:10px 0;color:var(--dim)}.hilfe[open]>summary{color:var(--text)}
@@ -186,7 +189,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.id==='later'?'Watch later':l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Watch later',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','Mistress','Strap','Small','Shame','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),dice:arr(d?.dice).filter(x=>Array.isArray(x)&&+x[0]>0).map(x=>[+x[0],x[1]?1:0,str(x[2]).slice(0,120)]).slice(0,500),peek:Math.max(0,Math.floor(+d?.peek)||0),seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','Mistress','Strap','Small','Shame','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),dice:arr(d?.dice).filter(x=>Array.isArray(x)&&+x[0]>0).map(x=>[+x[0],x[1]?1:0,str(x[2]).slice(0,120)]).slice(0,500),peek:Math.max(0,Math.floor(+d?.peek)||0),tower:{p:Math.max(0,Math.floor(+d?.tower?.p)||0),d:/^\d{4}-\d\d-\d\d$/.test(str(d?.tower?.d))?d.tower.d:'',t:arr(d?.tower?.t).filter(x=>Array.isArray(x)&&web(x[0])&&+x[1]>0).map(x=>[web(x[0]),Math.min(3,Math.floor(+x[1])||1)])},seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 // lastRaw: was dieser Tab zuletzt gelesen oder geschrieben hat. Weicht der Speicher ab, war ein anderer Tab dran.
 let lastRaw=null;
@@ -211,8 +214,8 @@ function records(){
   for(const t of db.cards)R.set('k:'+t,1);for(const[u,a,n,m]of db.album.c)R.set('a:'+u,[a,n,m]);for(const[t,w,x]of db.dice)R.set('g:'+t,[w,x]);
   for(const[u,t]of db.seen)R.set('w:'+u,t);for(const u of db.hidden)R.set('x:'+u,1);for(const w of db.block)R.set('b:'+w,1);
   for(const i of db.favIds)R.set('f:'+i,1);for(const x of db.pics)R.set('p:'+x.url,[x.thumb,x.full,x.tags]);
-  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);R.set('s:points',[db.album.p,db.album.b]);R.set('s:peek',db.peek);return R}
-const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:k==='s:points'?!v[0]:k==='s:peek'?!v:false;
+  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);R.set('s:points',[db.album.p,db.album.b]);R.set('s:peek',db.peek);R.set('s:tower',db.tower.p);R.set('s:tired',[db.tower.d,db.tower.t]);return R}
+const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:k==='s:points'?!v[0]:k==='s:peek'||k==='s:tower'?!v:k==='s:tired'?!v[0]:false;
 // Was hat sich hier seit dem letzten Abgleich geändert? meta: Eintrag -> [Zeit, Prüfsumme], Prüfsumme 0 = gelöscht.
 // Ohne Stand (neues Gerät) gelten Einträge als alt: Dann werden beide Sammlungen vereint, und bei Widerspruch gewinnt die Online-Kopie.
 function localState(R){
@@ -223,7 +226,7 @@ function localState(R){
   return L}
 // Zähler werden nie zurückgedreht, egal welches Gerät zuletzt dran war
 function combine(k,a,b){if(k[1]!==':'||a===undefined||b===undefined)return;
-  const top=i=>Math.max(+a[i]||0,+b[i]||0);if(k[0]==='a')return[top(0),top(1),top(2)];if(k==='s:points')return[top(0),top(1)];if(k==='s:peek')return Math.max(a,b);
+  const top=i=>Math.max(+a[i]||0,+b[i]||0);if(k[0]==='a')return[top(0),top(1),top(2)];if(k==='s:points')return[top(0),top(1)];if(k==='s:peek'||k==='s:tower')return Math.max(a,b);
   if(k==='s:packs')return a[0]===b[0]?[a[0],Math.max(a[1],b[1])]:a[0]>b[0]?a:b}
 function mergeStates(L,R){
   const M=new Map();let pull=false,push=false;const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -243,7 +246,7 @@ function applyState(M){
   const s=k=>live.get('s:'+k)?.[1],keep=(p,have)=>order(have,new Set(by(p).map(x=>x[0]))),pics=new Map(by('p:').map(x=>[x[0],x[1]])),packs=s('packs'),cfg=s('cfg');
   const d=clean({...db,videos,lists,clips,cfg:cfg||db.cfg,ownCards:s('own')??db.ownCards,setsOff:s('off')||db.setsOff,cards:keep('k:',db.cards),hidden:keep('x:',db.hidden),block:keep('b:',db.block),favIds:keep('f:',db.favIds.map(String)),
     history:by('h:').filter(x=>id.has(x[0])).map(x=>({id:id.get(x[0]),at:x[1]})).sort((a,b)=>b.at-a.at).slice(0,200),
-    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,p:s('points')?.[0]??db.album.p,b:s('points')?.[1]??db.album.b,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,dice:by('g:').map(x=>[+x[0],...arr(x[1])]).sort((a,b)=>b[0]-a[0]).slice(0,500),peek:s('peek')??db.peek,
+    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,p:s('points')?.[0]??db.album.p,b:s('points')?.[1]??db.album.b,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,dice:by('g:').map(x=>[+x[0],...arr(x[1])]).sort((a,b)=>b[0]-a[0]).slice(0,500),peek:s('peek')??db.peek,tower:{p:s('tower')??db.tower.p,d:s('tired')?.[0]??db.tower.d,t:s('tired')?.[1]??db.tower.t},
     pics:[...[...pics.keys()].filter(u=>!db.pics.some(p=>p.url===u)),...db.pics.map(p=>p.url).filter(u=>pics.has(u))].map(u=>({url:u,thumb:pics.get(u)?.[0],full:pics.get(u)?.[1],tags:pics.get(u)?.[2]}))});
   // Offene Fenster halten Verweise auf Videos und Playlists, deshalb dieselben Objekte weiterbenutzen
   const vo=new Map(db.videos.map(v=>[v.id,v])),lo=new Map(db.lists.map(l=>[l.id,l]));
@@ -398,7 +401,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=45;
+const VERSION=46;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -532,7 +535,7 @@ const freePacks=()=>db.album.d===day()?Math.max(0,PACKS-db.album.n):PACKS;
 const points=()=>Math.max(0,db.album.p-PRICE*db.album.b),packsLeft=()=>freePacks()+Math.floor(points()/PRICE);
 const copies=x=>x[2]-x[3],canMerge=x=>x[1]<4&&copies(x)>=MERGE,cardOf=u=>db.album.c.find(x=>x[0]===u);
 // Punkte fürs Anschauen: Der Player verrät nicht, ob er läuft, deshalb zählt, wie lange ein gemerkter Short offen und sichtbar ist.
-const grind={url:'',sec:0,at:performance.now(),paid:new Map(),melt:new Map()};
+const grind={url:'',sec:0,at:performance.now(),paid:new Map(),melt:new Map(),nap:new Map()};
 function watching(){
   if(db.ui.title||document.hidden)return'';
   if(dlg.open)return dlg.querySelector('iframe.hoch')?grind.open:'';
@@ -540,9 +543,10 @@ function watching(){
 function grindTick(){
   const now=performance.now(),dt=Math.min(2,(now-grind.at)/1000);grind.at=now;const u=watching();if(!u||!db.videos.some(v=>v.url===u))return;
   if(u!==grind.url){grind.url=u;grind.sec=0}grind.sec+=dt;const x=cardOf(u);if(x&&canMerge(x))grind.melt.set(u,(grind.melt.get(u)||0)+dt);
+  let woke='';if(tiredNow().some(y=>y[0]===u)){const n=(grind.nap.get(u)||0)+dt;grind.nap.set(u,n);if(n>=LOOK){grind.nap.delete(u);db.tower.t=db.tower.t.filter(y=>y[0]!==u);woke='Rested';save();pop('This card is rested again')}}
   if(grind.sec<LOOK||now/1000-(grind.paid.get(u)??-REST)<REST)return;
   grind.paid.set(u,now/1000);grind.sec=0;const n=1+(x?x[1]:0),old=Math.floor(points()/PRICE);db.album.p+=n;save();
-  pop(Math.floor(points()/PRICE)>old?`+${n} · New pack earned!`:`+${n} · ${points()%PRICE}/${PRICE} to the next pack`)}
+  pop((woke&&woke+' · ')+(Math.floor(points()/PRICE)>old?`+${n} · New pack earned!`:`+${n} · ${points()%PRICE}/${PRICE} to the next pack`))}
 setInterval(grindTick,1000);
 function pop(t){document.querySelectorAll('.pop').forEach(n=>n.remove());const n=el('p',{className:'pop',role:'status'},t);(dlg.open?dlg:document.body).append(n);setTimeout(()=>n.remove(),2800)}
 function cardFace(v,r,note,ready){const b=el('button',{type:'button',className:'sammel r'+r+(ready?' bereit':'')},picture(v),el('b',{},ready?'Merge':RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`+(ready?', ready to merge':''));
@@ -574,6 +578,51 @@ function openPack(){
   let open=0;const msg=el('p',{role:'status'},'Tap the cards to turn them over.'),bar=el('div',{className:'bar'}),end=()=>bar.replaceChildren(...[packsLeft()>0&&btn(`Next pack (${packsLeft()} left)`,openPack,'main'),btn('Back to album',album),btn('Close',()=>dlg.close())].filter(Boolean));
   const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'sammel zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);const x=cardOf(v.url);msg.textContent=`${RARE[r]}! `+(TEXT[note]||(x&&canMerge(x)?'You can merge this one now.':'One more copy for merging.'));if(++open===5)end()};return b});
   bar.append(btn('Turn all',()=>row.forEach(b=>b.isConnected&&b.click()),'main'));show(el('h1',{},'Your pack'),msg,el('div',{className:'album'},row),bar)}
+// Der Turm: Sammelkarten gegen zehn Gegnerinnen, danach beginnt der nächste, stärkere Turm.
+// Gespielte Karten werden müde. Kopien geben mehr Ausdauer, Anschauen oder ein neuer Tag macht wieder fit.
+const MIGHT=[2,4,7,11,16],HAND=6,ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const FOES=[['Mistress Ivy','“Aww, a new one. Show me what you brought.”'],['Mistress Ruby','“Up here already? Cute.”'],['Mistress Nova','“I like them nervous.”'],['Mistress Jade','“Kneel first. Then we play.”'],['Mistress Scarlett','“Halfway up. I will enjoy sending you back.”'],['Mistress Raven','“You look better on your knees.”'],['Mistress Onyx','“Is that really all you have?”'],['Mistress Violet','“Beg nicely and I might go easy on you.”'],['Mistress Sable','“So close to the top. So close to breaking.”'],['The Queen','“Nobody finishes up here without my permission.”']];
+const RULES={low:'Common cards count three times, rare cards twice.',twins:'Cards you own twice or more count double.',pair:'Two cards of the same rarity: +50% power.',mix:'Three different rarities: +50% power.',solo:'You may play only one card, but it counts three times.'};
+const tw={hand:[],picked:new Set(),swapped:false,task:''};
+const tiredNow=()=>db.tower.d===day()?db.tower.t:[];
+const energy=x=>Math.min(3,copies(x))-(tiredNow().find(y=>y[0]===x[0])?.[1]||0);
+function spend(u){if(db.tower.d!==day()){db.tower.d=day();db.tower.t=[]}const y=db.tower.t.find(y=>y[0]===u);y?y[1]=Math.min(3,y[1]+1):db.tower.t.push([u,1])}
+const owned=()=>{const got=new Map(db.album.c.map(x=>[x[0],x]));return newest().filter(v=>isClip(v)&&got.has(v.url)).map(v=>({v,x:got.get(v.url)}))};
+// Regel und Stärke hängen nur vom Stockwerk ab, neu öffnen ändert nichts
+function floorOf(p,cards){
+  const n=p%10+1,level=Math.floor(p/10)+1,by=(a,k)=>a[parseInt(hash53(k+p),36)%a.length],G=db.cfg.live?.groups||[],have=new Set(cards.flatMap(c=>c.v.tags)),tags=db.cfg.tags.filter(t=>have.has(t)&&!G.includes(t)&&!blocked(t)),like=tags.filter(t=>db.cfg.likes.includes(t));
+  const tag=tags.length?by(like.length&&p%4!==3?like:tags,'tag'):'',kind=by(n===10?['low','twins','pair','mix']:Object.keys(RULES),'art'),rules=n===10?[tag&&'#'+tag,kind]:[tag&&n%2===0?'#'+tag:kind],k=1+.35*(level-1),lo=Math.round((3+2.4*(n-1))*k);
+  return{n,level,rules:rules.filter(Boolean),lo,hi:Math.round(lo+(3+.5*n)*k),max:rules.includes('solo')?1:3}}
+const might=(c,f)=>f.rules.reduce((m,k)=>k[0]==='#'?c.v.tags.includes(k.slice(1))?m*2:m:k==='low'?m*(c.x[1]===0?3:c.x[1]===1?2:1):k==='twins'?copies(c.x)>1?m*2:m:k==='solo'?m*3:m,MIGHT[c.x[1]]);
+function force(cs,f){const kinds=new Set(cs.map(c=>c.x[1])).size,bonus=f.rules.includes('pair')&&kinds<cs.length||f.rules.includes('mix')&&kinds===3;return Math.round(cs.reduce((n,c)=>n+might(c,f),0)*(bonus?1.5:1))}
+const prize=n=>n===10?PRICE:n===5?3:1;
+function tower(){
+  const all=owned(),ready=all.filter(c=>energy(c.x)>0),f=floorOf(db.tower.p,all),foe=FOES[f.n-1],head=[el('h1',{},`Tower ${ROMAN[f.level]||f.level} · Floor ${f.n}`),el('div',{className:'stufen',role:'img','aria-label':`Floor ${f.n} of 10`},Array.from({length:10},(_,i)=>el('i',{className:i<f.n-1?'da':i===f.n-1?'hier':''})))];
+  const rest=all.length-ready.length,nap=rest>0&&btn(`Tired cards (${rest})`,napRoom,ready.length?'':'main'),close=btn('Close',()=>dlg.close());
+  const how=help('How it works',el('p',{},'Pick up to three cards from your hand. Your power must reach hers, but you only see roughly how strong she is. If you lose, you draw a task card and may try again.'),el('p',{},`Common ${MIGHT[0]}, Rare ${MIGHT[1]}, Epic ${MIGHT[2]}, Legendary ${MIGHT[3]}, Mythic ${MIGHT[4]}. Every floor has its own rule.`),el('p',{},`A played card gets tired. With 2 or 3 copies it lasts 2 or 3 rounds. Watch its short for ${LOOK} seconds and it is rested again. Tomorrow all of them are.`),el('p',{},'Every floor gives 1 point, floor 5 gives 3 and floor 10 a whole pack. Then the next, stronger tower begins.'));
+  if(tw.task){show(...head,el('p',{role:'status'},'You lost. Do this before you try again:'),el('div',{className:'aufgabe'},tw.task),el('div',{className:'bar'},btn('Done, try again',()=>{tw.task='';tower()},'main'),close));return}
+  if(!all.length){show(...head,el('p',{},'You need cards to climb. Open your first pack.'),el('div',{className:'bar'},btn('Open the album',album,'main'),close),how);return}
+  if(!ready.length){show(...head,el('p',{},'All your cards are tired. Watch their shorts to wake them up, or come back tomorrow.'),el('div',{className:'bar'},nap,close),how);return}
+  // Die Hand bleibt liegen und wird nur aufgefüllt, so kommen auch schwache Karten dran
+  const by=new Map(ready.map(c=>[c.v.url,c]));tw.hand=tw.hand.filter(u=>by.has(u));const pool=[...by.keys()].filter(u=>!tw.hand.includes(u)).sort(()=>Math.random()-.5);while(tw.hand.length<HAND&&pool.length)tw.hand.push(pool.pop());
+  for(const u of tw.picked)if(!tw.hand.includes(u))tw.picked.delete(u);
+  const sum=el('p',{role:'status',className:'kraft'}),go=btn('Play cards',()=>fight(tw.hand.filter(u=>tw.picked.has(u)).map(u=>by.get(u)),f),'main'),chosen=()=>tw.hand.filter(u=>tw.picked.has(u)).map(u=>by.get(u));
+  const faces=tw.hand.map(u=>{const c=by.get(u),m=might(c,f),b=cardFace(c.v,c.x[1],String(m));if(m>MIGHT[c.x[1]])b.classList.add('stark');if(energy(c.x)>1)b.append(el('em',{},'⚡'+energy(c.x)));b.setAttribute('aria-label',`${RARE[c.x[1]]} card, power ${m}`);
+    b.onclick=()=>{if(!tw.picked.delete(u)){if(tw.picked.size>=f.max)tw.picked.delete([...tw.picked][0]);tw.picked.add(u)}paint()};return[u,b]});
+  const paint=()=>{for(const[u,b]of faces)b.setAttribute('aria-pressed',String(tw.picked.has(u)));const cs=chosen();go.disabled=!cs.length;sum.replaceChildren('You ',el('b',{},String(force(cs,f))),' · Her ',el('b',{},`${f.lo} to ${f.hi}`))};
+  show(...head,el('p',{},el('b',{},foe[0]),' ',foe[1]),el('div',{className:'regel'},f.rules.map(k=>el('p',{},k[0]==='#'?`${label(k.slice(1))} cards count double.`:RULES[k]))),sum,el('div',{className:'album hand'},faces.map(x=>x[1])),
+    el('div',{className:'bar'},go,!tw.swapped&&pool.length>0&&btn('New hand',()=>{tw.swapped=true;tw.hand=[];tw.picked.clear();tower()}),nap,close),how);paint();loadThumbs(tw.hand.map(u=>by.get(u).v))}
+function fight(cs,f){
+  if(!cs.length||cs.length>f.max)return;const me=force(cs,f),her=f.lo+Math.floor(Math.random()*(f.hi-f.lo+1)),won=me>=her,n=prize(f.n),foe=FOES[f.n-1][0];
+  for(const c of cs)spend(c.v.url);tw.picked.clear();tw.swapped=false;
+  if(won){db.tower.p++;db.album.p+=n}else tw.task=any(deck());save();
+  const line=el('p',{role:'status',className:'kraft'},'You ',el('b',{},String(me)),` · ${foe} `,el('b',{className:'dreht'},String(her)));
+  if(won)show(el('h1',{},f.n===10?'You beat the Queen!':'You win!'),line,el('p',{},f.n===10?'A whole pack is waiting in your album. And now the next tower opens, with stronger women.':n===1?'+1 point for your next pack.':`+${n} points for your next pack.`),el('div',{className:'bar'},btn(f.n===10?'Next tower':'Next floor',tower,'main'),packsLeft()>0&&btn(`Open a pack (${packsLeft()} left)`,openPack),btn('Close',()=>dlg.close())));
+  else show(el('h1',{},'She wins.'),line,el('p',{},'You know what that means:'),el('div',{className:'aufgabe'},tw.task),el('div',{className:'bar'},btn('Done, try again',()=>{tw.task='';tower()},'main'),btn('Close',()=>dlg.close())))}
+function napRoom(){
+  const cs=owned().filter(c=>energy(c.x)<=0);if(!cs.length)return tower();
+  show(el('h1',{},'Tired cards'),el('p',{},`Tap a card and watch its short for ${LOOK} seconds to wake it up.`),el('div',{className:'bar'},btn('Back to the tower',tower,'main'),btn('Close',()=>dlg.close())),
+    el('div',{className:'album'},cs.map(c=>{const b=cardFace(c.v,c.x[1],'💤');b.onclick=()=>{bonus={url:c.v.url,f(){const t=el('span',{}),box=el('div',{className:'auftrag'},t),tick=()=>{const n=tiredNow().some(y=>y[0]===c.v.url)?Math.max(1,Math.ceil(LOOK-(grind.nap.get(c.v.url)||0))):0;t.textContent=n?`Watch ${n} more seconds to wake this card.`:'Rested! This card is ready to play.';if(n)setTimeout(()=>box.isConnected&&tick(),300)},bar=dlg.querySelector('.bar');bar?.before(box);bar?.prepend(btn('Back to tired cards',napRoom));tick()}};play(c.v.id)};return b})));loadThumbs(cs.map(c=>c.v))}
 // Drei Würfel: was, wie lange, welches Tempo. Antippen hält einen Würfel fest.
 // Danach drei Videos zur Wahl. Geschafft oder aufgegeben wird gemerkt; eine angefangene Aufgabe bleibt offen, bis sie beantwortet ist.
 let chal=null;
@@ -648,7 +697,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need&&el('small',{},need)));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),tile('s4','Dice',dice),
-   tile('s9','Cards',album,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
+   tile('s9','Cards',album,saved(1)),tile('s6','Tower',tower,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>multi(2),saved(2)))]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[seeTabs(),el('p',{},'Nothing here yet.')];
