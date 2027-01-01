@@ -119,10 +119,9 @@ a{color:var(--hi)}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.sammel{position:relative;aspect-ratio:5/7;min-width:0;min-height:0;padding:0;border-radius:12px;overflow:hidden;border:3px solid var(--k,#77777c);background:#1b1b1d;color:#fff}.sammel.r1{--k:#3b8cff}.sammel.r2{--k:#b061ff}.sammel.r3{--k:#f5c451;box-shadow:0 0 16px #f5c45199}.sammel .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:0;padding:0;font-size:0}.sammel .pic small{display:none}
 .sammel>b,.sammel>small{position:absolute;left:0;right:0;font-size:12px;padding:3px 6px;background:#000b}.sammel>b{bottom:0;color:var(--k,#ccc)}.sammel.r0>b{color:#ddd}.sammel>small{top:0;left:auto;border-radius:0 0 0 8px}.sammel.leer{display:grid;place-items:center;border-style:dashed;border-color:var(--line);color:var(--dim);font-size:26px;box-sizing:border-box}.sammel.zu{--k:#f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 9px,#5d3892 9px 18px);font-size:32px;color:#f5c451}.sammel.r4{--k:#ff5fa8;border-color:#0000;background:linear-gradient(#1b1b1d,#1b1b1d) padding-box,conic-gradient(#ff5fa8,#f5c451,#5be3c0,#5f9bff,#b061ff,#ff5fa8) border-box;box-shadow:0 0 20px #ff5fa899}.sammel.bereit>b{background:var(--acc);color:#fff!important}.album.eins{grid-template-columns:min(60%,220px);justify-content:center}.balken{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px}.punkte{margin:6px 0 0;font-size:13px;color:var(--dim)}
 .pop{position:fixed;z-index:20;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:99px;background:#f5c451;color:#1b1b1d;font-weight:700;font-size:14px;white-space:nowrap;pointer-events:none}.spiel.s6>i{width:46px;height:74px;margin:0 15px;border-radius:0;background:radial-gradient(circle at 50% 38%,#f5c451 5px,#0000 6px),radial-gradient(circle at 50% 100%,#1b1b1d 10px,#0000 11px),linear-gradient(#6b3fa0,#3b2260);clip-path:polygon(0 0,20% 0,20% 12%,40% 12%,40% 0,60% 0,60% 12%,80% 12%,80% 0,100% 0,100% 100%,0 100%)}
-.stufen{display:flex;gap:5px;margin:4px 0 10px}.stufen i{flex:1;height:7px;border-radius:9px;background:var(--line)}.stufen .da{background:#f5c451}.stufen .hier{background:var(--acc)}.regel{margin:10px 0;padding:10px 14px;border-left:4px solid #b061ff;border-radius:8px;background:var(--panel)}.regel p{margin:2px 0;color:var(--text)}.kraft{font-size:16px}.kraft .dreht{animation:dreht .6s}.kraft b{display:inline-block;font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}.aufgabe{margin:14px 0;padding:20px;border-radius:14px;background:#fff3d6;color:#2a1d08;font-size:21px;font-weight:700;line-height:1.35}
-.hand .sammel{aspect-ratio:4/5}.hand .sammel>small{font-size:17px;font-weight:700}.hand .stark>small{color:#7dffb0}.hand .sammel[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}.hand .sammel[aria-pressed=false]{opacity:.72}.sammel>em{position:absolute;left:0;top:0;padding:3px 6px;border-radius:0 0 8px 0;background:#000b;font-size:12px;font-style:normal}
+.aufgabe{margin:14px 0;padding:20px;border-radius:14px;background:#fff3d6;color:#2a1d08;font-size:21px;font-weight:700;line-height:1.35}
 .sammel.dreht{animation:dreht .4s}@keyframes dreht{from{transform:perspective(500px) rotateY(90deg)}}
-@media(prefers-reduced-motion:reduce){.sammel.dreht,.kraft .dreht,#sw .deckel::after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.sammel.dreht,#sw .deckel::after{animation:none!important}}
 .stapel input{display:block;width:100%;margin:10px 0}.stapel input[hidden]{display:none}
 .tabs{display:flex;gap:22px;margin:0 0 10px}.tabs button{border:0;background:none;padding:8px 0;font-size:16px;color:var(--dim);border-radius:0;border-bottom:2px solid #0000}.tabs button[aria-current=page]{color:var(--text);font-weight:700;border-bottom-color:var(--hi)}
 .hilfe{margin:10px 0;color:var(--dim)}.hilfe summary{cursor:pointer;padding:10px 0;color:var(--dim)}.hilfe[open]>summary{color:var(--text)}
@@ -154,6 +153,27 @@ form textarea[aria-label=Link]{display:block;box-sizing:border-box;width:100%;pa
 #sw .msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:32px}
 @media(prefers-reduced-motion:reduce){#sw .clip,#sw .next.up{transition:none!important;animation:none!important}#sw .burst{animation-duration:.65s;animation-name:blass}@keyframes blass{50%{opacity:1}to{opacity:0}}}
 [data-weg] body{visibility:hidden!important}
+.wappen{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:23px;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--w),#fff 35%),var(--w) 55%,color-mix(in srgb,var(--w),#000 55%));border:2px solid #ffffff40;box-sizing:border-box;flex:none}
+.wappen.gross{width:116px;height:116px;font-size:62px;border-width:4px;box-shadow:0 0 44px var(--w);animation:atmen 2.6s ease-in-out infinite}.wappen.besiegt{filter:grayscale(.8);transform:rotate(-14deg);animation:none}@keyframes atmen{50%{transform:scale(1.05)}}
+.weg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px;justify-items:center;margin:8px 0 20px}.weg .da{opacity:.45;filter:grayscale(.6)}.weg .hier{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 18px var(--w)}.weg .zu{filter:brightness(.45)}
+.tor{text-align:center}.tor h2{margin:12px 0 4px}.tor p{text-align:center}.mitte{justify-content:center}.faecher{display:flex;justify-content:center;margin:18px 0 20px}.faecher .sammel{width:74px;margin:0 -8px;flex:none}
+.strafkarte{display:grid;place-items:center;width:min(260px,80vw);min-height:190px;margin:16px auto;padding:18px;border-radius:16px;border:3px solid #f5c451;background:repeating-linear-gradient(45deg,#4b2a78 0 11px,#5d3892 11px 22px);color:#f5c451;font-size:56px}.strafkarte.offen{background:#fff3d6;color:#2a1d08;font-size:19px;font-weight:700;line-height:1.35;animation:dreht .45s}
+.arena{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;max-width:560px;margin:0 auto;overflow:hidden;background:#0d0710;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}
+.kopf{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(color-mix(in srgb,var(--w),#000 45%),#0d0710)}.kopf .zu{min-width:0;width:38px;min-height:38px;padding:0;border-radius:50%}.uhr{font-variant-numeric:tabular-nums;font-weight:700;min-width:42px;text-align:right}.uhr.eng{color:#ff6b72}
+.leben{position:relative;flex:1;height:24px;border-radius:99px;overflow:hidden;background:#ffffff1f}.leben i{position:absolute;inset:0 auto 0 0;border-radius:99px;transition:width .25s;background:linear-gradient(90deg,#ff3b6b,#ff8fae)}.leben.du i{background:linear-gradient(90deg,#24a06b,#7dffb0)}.leben b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;text-shadow:0 1px 3px #000}
+.feld3{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 4px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--w),transparent 45%),transparent 55%),radial-gradient(circle at 50% 100%,#1c7a5266,transparent 50%),#160b1c}
+.bahn{position:relative;min-width:0;min-height:0;padding:0;border:0;border-radius:10px;background:repeating-linear-gradient(#ffffff0d 0 22px,#ffffff05 22px 44px);box-shadow:inset 0 0 26px #0008}.bahn.ziel,.waehlt .bahn{background-color:#7dffb01f;box-shadow:inset 0 0 0 2px #7dffb0aa}
+.figur{position:absolute;left:50%;width:min(62px,76%);aspect-ratio:4/5;margin-left:calc(min(62px,76%)/-2);transform:translateY(-50%);border-radius:10px;border:3px solid var(--k,#8a8a90);background:#1b1b1d;box-shadow:0 5px 14px #000a;box-sizing:border-box;pointer-events:none;animation:rein .25s}.figur.r1{--k:#3b8cff}.figur.r2{--k:#b061ff}.figur.r3{--k:#f5c451}.figur.r4{--k:#ff5fa8;box-shadow:0 0 18px #ff5fa8}.figur.sie{background:radial-gradient(circle at 40% 25%,color-mix(in srgb,var(--w),#fff 20%),color-mix(in srgb,var(--w),#000 50%))}.figur .pic{position:absolute;inset:0;aspect-ratio:auto;border-radius:7px;padding:0;font-size:0}.figur .pic small{display:none}.motiv{position:absolute;inset:0;display:grid;place-items:center;font-size:32px}.figur>small{position:absolute;right:-9px;top:-9px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#000d;font-size:13px}.figur>i{position:absolute;left:4px;right:4px;bottom:4px;height:6px;border-radius:9px;background:#000b;overflow:hidden}.figur>i b{display:block;height:100%;background:#7dffb0}.figur.sie>i b{background:#ff6b8b}
+@keyframes rein{from{transform:translateY(-50%) scale(.2)}}.figur.stoss.du{animation:hoch .28s}.figur.stoss.sie{animation:runter .28s}@keyframes hoch{40%{transform:translateY(-78%) scale(1.08)}}@keyframes runter{40%{transform:translateY(-22%) scale(1.08)}}.getroffen{filter:brightness(1.7)}.figur.getroffen{animation:ruckeln .25s}.figur.getroffen{filter:none}.wappen.getroffen,.leben.getroffen{animation:ruckeln2 .35s;filter:none}@keyframes ruckeln{25%{transform:translateY(-50%) rotate(-8deg);filter:brightness(2)}75%{transform:translateY(-50%) rotate(8deg)}}@keyframes ruckeln2{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}.figur.fort{transition:.3s;opacity:0;transform:translateY(-50%) scale(1.7) rotate(20deg)}
+.zahlfx{position:absolute;left:50%;z-index:2;pointer-events:none;font-weight:800;font-size:17px;color:#fff;text-shadow:0 1px 4px #000;white-space:nowrap;animation:steigt .7s forwards}.zahlfx.gross{font-size:25px}.zahlfx.gut{color:#7dffb0}@keyframes steigt{from{transform:translate(-50%,-40%) scale(.6)}30%{transform:translate(-50%,-90%) scale(1.2)}to{transform:translate(-50%,-190%);opacity:0}}
+#dlg .herzchen,.arena .herzchen{position:absolute;z-index:3;width:54px;height:54px;min-width:0;min-height:0;padding:0;margin:-27px 0 0 -27px;border:0;border-radius:50%;background:radial-gradient(#ff5fa855,transparent 70%);font-size:31px;animation:atmen .8s infinite}
+.ruf{position:absolute;inset:0;display:grid;place-items:center;margin:0;pointer-events:none;font-size:46px;font-weight:900;color:#fff;text-shadow:0 0 24px var(--w),0 3px 8px #000;animation:ruf 1.3s forwards}@keyframes ruf{from{transform:scale(2.4);opacity:0}25%,70%{transform:none;opacity:1}to{opacity:0}}.wink{position:absolute;left:12%;bottom:0;margin:0;pointer-events:none;font-size:44px;animation:wink 1.6s 3 forwards}@keyframes wink{from{transform:translateY(60px)}60%{transform:translateY(-90px);opacity:1}to{transform:translateY(-90px);opacity:0}}
+.fuss{padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:#0d0710}.fuss .leben{height:20px}.kraftband{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:7px 0}.kraftband i{height:11px;border-radius:4px;background:linear-gradient(90deg,#c44dff calc(var(--v)*100%),#ffffff1f 0)}.kraftband.leer{animation:ruckeln2 .35s}
+.handblatt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;min-height:104px}.handblatt .sammel{aspect-ratio:auto;height:104px;touch-action:none}.handblatt .sammel>small{font-size:16px;background:#000b}.handblatt .matt{filter:brightness(.5)}.handblatt .zieht{z-index:9;overflow:visible;box-shadow:0 12px 30px #000}.handblatt [aria-pressed=true]{outline:3px solid #7dffb0;outline-offset:1px}.sammel>em{position:absolute;left:4px;top:4px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#a52fe0;font-weight:800;font-size:15px;font-style:normal}
+.ende{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:#0b0510e8;animation:dunkel .4s}@keyframes dunkel{from{opacity:0}}.ende h1{margin:18px 0 0;font-size:34px}.preis{font-size:40px;font-weight:800;color:#f5c451;margin:8px 0}.funken{position:absolute;inset:0;overflow:hidden;pointer-events:none}.funken i{position:absolute;top:-40px;font-size:26px;font-style:normal;animation:fallen 2.4s linear infinite}@keyframes fallen{to{transform:translateY(110vh) rotate(260deg)}}
+@media(max-height:600px){.handblatt{min-height:84px}.handblatt .sammel{height:84px}.figur{width:min(50px,70%);margin-left:calc(min(50px,70%)/-2)}}
+@media(prefers-reduced-motion:reduce){.arena *,.wappen,.strafkarte{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.stift{position:absolute;z-index:3;left:58px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;min-width:0;min-height:0;padding:0;border-radius:99px;background:#000a;border-color:#ffffff40;color:#fff;font-size:17px}
 </style>
 </head>
 <body>
@@ -197,7 +217,7 @@ function clean(d){
   const ok=new Set(videos.map(v=>v.id));
   const lists=(Array.isArray(d?.lists)?d.lists:[]).filter(l=>l&&str(l.name)).map(l=>({id:str(l.id)||uid(),name:l.id==='later'?'Watch later':l.name,ids:(Array.isArray(l.ids)?l.ids:[]).filter(i=>ok.has(i))}));
   if(!lists.some(l=>l.id==='later'))lists.unshift({id:'later',name:'Watch later',ids:[]});
-  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','Mistress','Strap','Small','Shame','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),dice:arr(d?.dice).filter(x=>Array.isArray(x)&&+x[0]>0).map(x=>[+x[0],x[1]?1:0,str(x[2]).slice(0,120)]).slice(0,500),peek:Math.max(0,Math.floor(+d?.peek)||0),sounds:arr(d?.sounds).filter(x=>Array.isArray(x)&&web(x[0])&&/^https:/.test(web(x[2]))).map(x=>[web(x[0]),str(x[1]).slice(0,60)||'Sound',web(x[2])]).slice(0,60),tower:{p:Math.max(0,Math.floor(+d?.tower?.p)||0),d:/^\d{4}-\d\d-\d\d$/.test(str(d?.tower?.d))?d.tower.d:'',t:arr(d?.tower?.t).filter(x=>Array.isArray(x)&&web(x[0])&&+x[1]>0).map(x=>[web(x[0]),Math.min(3,Math.floor(+x[1])||1)])},seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
+  return{cfg:cleanCfg(d?.cfg),ui:{small:[0,1,2].includes(d?.ui?.small)?d.ui.small:0,big:[0,1,2].includes(d?.ui?.big)?d.ui.big:0,title:d?.ui?.title===true,auto:d?.ui?.auto!==false},scope:Object.fromEntries([['v','beide'],['p','beide'],['f','alles']].map(([k,std])=>[k,['beide','alles'].includes(d?.scope?.[k])?d.scope[k]:std])),videos,lists,clips:cleanClips(d?.clips),cards:[...new Set(arr(d?.cards).map(t=>str(t).trim().slice(0,160)).filter(Boolean))].slice(0,200),ownCards:d?.ownCards===true,setsOff:['Plug','Toy','Plug and toy','Mistress','Strap','Small','Shame','+Outfit'].filter(n=>arr(d?.setsOff).includes(n)),album:cleanAlbum(d?.album),dice:arr(d?.dice).filter(x=>Array.isArray(x)&&+x[0]>0).map(x=>[+x[0],x[1]?1:0,str(x[2]).slice(0,120)]).slice(0,500),peek:Math.max(0,Math.floor(+d?.peek)||0),sounds:arr(d?.sounds).filter(x=>Array.isArray(x)&&web(x[0])&&/^https:/.test(web(x[2]))).map(x=>[web(x[0]),str(x[1]).slice(0,60)||'Sound',web(x[2])]).slice(0,60),tower:{p:Math.max(0,Math.floor(+d?.tower?.p)||0)},fix:arr(d?.fix).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),arr(x[1]).map(str).filter(Boolean)]).slice(0,3000),seen:arr(d?.seen??oldSeen(d,videos)).filter(x=>Array.isArray(x)&&web(x[0])).map(x=>[web(x[0]),+x[1]||0]).slice(0,2000),hideSeen:d?.hideSeen===true,hidden:arr(d?.hidden).filter(u=>web(u)),block:arr(d?.block).filter(w=>str(w)),favIds:[...new Set(arr(d?.favIds).map(Number))].filter(n=>Number.isSafeInteger(n)&&n>0),pics:arr(d?.pics).filter(x=>x&&web(x.full)&&web(x.url)).map(x=>({url:web(x.url),thumb:web(x.thumb),full:web(x.full),tags:str(x.tags)})),history:(Array.isArray(d?.history)?d.history:[]).filter(h=>h&&ok.has(h.id)).map(h=>({id:h.id,at:+h.at||0}))}}
 let db,view='start',q='',tags=new Set(),len='';
 // lastRaw: was dieser Tab zuletzt gelesen oder geschrieben hat. Weicht der Speicher ab, war ein anderer Tab dran.
 let lastRaw=null;
@@ -222,8 +242,8 @@ function records(){
   for(const t of db.cards)R.set('k:'+t,1);for(const[u,a,n,m]of db.album.c)R.set('a:'+u,[a,n,m]);for(const[t,w,x]of db.dice)R.set('g:'+t,[w,x]);
   for(const[u,t]of db.seen)R.set('w:'+u,t);for(const u of db.hidden)R.set('x:'+u,1);for(const w of db.block)R.set('b:'+w,1);
   for(const i of db.favIds)R.set('f:'+i,1);for(const x of db.pics)R.set('p:'+x.url,[x.thumb,x.full,x.tags]);
-  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);R.set('s:points',[db.album.p,db.album.b]);R.set('s:peek',db.peek);R.set('s:tower',db.tower.p);for(const[u,n,e]of db.sounds)R.set('n:'+u,[n,e]);R.set('s:tired',[db.tower.d,db.tower.t]);return R}
-const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:k==='s:points'?!v[0]:k==='s:peek'||k==='s:tower'?!v:k==='s:tired'?!v[0]:false;
+  R.set('s:cfg',db.cfg);R.set('s:own',db.ownCards);R.set('s:off',db.setsOff);R.set('s:hide',db.hideSeen);R.set('s:packs',[db.album.d,db.album.n]);R.set('s:points',[db.album.p,db.album.b]);R.set('s:peek',db.peek);R.set('s:tower',db.tower.p);for(const[u,n,e]of db.sounds)R.set('n:'+u,[n,e]);for(const[u,t]of db.fix)R.set('j:'+u,t);return R}
+const blank=(k,v)=>k==='s:cfg'?!v.live&&!v.tags.length:k==='s:own'||k==='s:hide'?!v:k==='s:off'?!v.length:k==='s:packs'?!v[0]:k==='s:points'?!v[0]:k==='s:peek'||k==='s:tower'?!v:false;
 // Was hat sich hier seit dem letzten Abgleich geändert? meta: Eintrag -> [Zeit, Prüfsumme], Prüfsumme 0 = gelöscht.
 // Ohne Stand (neues Gerät) gelten Einträge als alt: Dann werden beide Sammlungen vereint, und bei Widerspruch gewinnt die Online-Kopie.
 function localState(R){
@@ -254,7 +274,7 @@ function applyState(M){
   const s=k=>live.get('s:'+k)?.[1],keep=(p,have)=>order(have,new Set(by(p).map(x=>x[0]))),pics=new Map(by('p:').map(x=>[x[0],x[1]])),packs=s('packs'),cfg=s('cfg');
   const d=clean({...db,videos,lists,clips,cfg:cfg||db.cfg,ownCards:s('own')??db.ownCards,setsOff:s('off')||db.setsOff,cards:keep('k:',db.cards),hidden:keep('x:',db.hidden),block:keep('b:',db.block),favIds:keep('f:',db.favIds.map(String)),
     history:by('h:').filter(x=>id.has(x[0])).map(x=>({id:id.get(x[0]),at:x[1]})).sort((a,b)=>b.at-a.at).slice(0,200),
-    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,p:s('points')?.[0]??db.album.p,b:s('points')?.[1]??db.album.b,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,dice:by('g:').map(x=>[+x[0],...arr(x[1])]).sort((a,b)=>b[0]-a[0]).slice(0,500),peek:s('peek')??db.peek,sounds:(m=>order(db.sounds.map(x=>x[0]),new Set(m.keys())).map(u=>[u,...arr(m.get(u))]))(new Map(by('n:').map(x=>[x[0],x[1]]))),tower:{p:s('tower')??db.tower.p,d:s('tired')?.[0]??db.tower.d,t:s('tired')?.[1]??db.tower.t},
+    album:{d:packs?.[0]||db.album.d,n:packs?packs[1]:db.album.n,p:s('points')?.[0]??db.album.p,b:s('points')?.[1]??db.album.b,c:by('a:').map(x=>[x[0],...arr(x[1])])},seen:by('w:').map(x=>[x[0],x[1]]).sort((a,b)=>b[1]-a[1]).slice(0,2000),hideSeen:s('hide')??db.hideSeen,dice:by('g:').map(x=>[+x[0],...arr(x[1])]).sort((a,b)=>b[0]-a[0]).slice(0,500),peek:s('peek')??db.peek,sounds:(m=>order(db.sounds.map(x=>x[0]),new Set(m.keys())).map(u=>[u,...arr(m.get(u))]))(new Map(by('n:').map(x=>[x[0],x[1]]))),tower:{p:s('tower')??db.tower.p},fix:by('j:').map(x=>[x[0],x[1]]),
     pics:[...[...pics.keys()].filter(u=>!db.pics.some(p=>p.url===u)),...db.pics.map(p=>p.url).filter(u=>pics.has(u))].map(u=>({url:u,thumb:pics.get(u)?.[0],full:pics.get(u)?.[1],tags:pics.get(u)?.[2]}))});
   // Offene Fenster halten Verweise auf Videos und Playlists, deshalb dieselben Objekte weiterbenutzen
   const vo=new Map(db.videos.map(v=>[v.id,v])),lo=new Map(db.lists.map(l=>[l.id,l]));
@@ -317,6 +337,16 @@ const newest=()=>[...db.videos].sort((a,b)=>b.added-a.added);
 // Gemerkte Shorts erkennt man an der Adresse. Sie stehen nur im Shorts-Bereich, nicht zwischen den langen Videos
 const isClip=v=>!!db.cfg.swipe&&!!v&&v.url.startsWith(db.cfg.swipe.page.split('{id}')[0]);
 const long=vs=>vs.filter(v=>!isClip(v));
+// Von Hand berichtigte Tags gelten überall und gehen den Angaben der Seite vor
+let fixMap,fixFrom;const fixOf=u=>{if(fixFrom!==db.fix){fixFrom=db.fix;fixMap=new Map(db.fix)}return fixMap.get(u)};
+function setFix(v,ts){const u=web(v.url);db.fix=[[u,[...ts]],...db.fix.filter(x=>x[0]!==u)].slice(0,3000);v.tags=[...ts];const own=db.videos.find(x=>x.url===v.url);if(own)own.tags=[...ts];return own}
+function fixTags(v,back){
+  const who=whoTags(),clip=isClip(v)&&multiPool().find(x=>x.v.url===v.url),on=new Set(fixOf(web(v.url))||(clip?clip.t:v.tags)),row=ts=>el('div',{className:'chips'},ts.map(t=>el('button',{type:'button','aria-pressed':String(on.has(t)),onclick(){on.has(t)?on.delete(t):on.add(t);this.setAttribute('aria-pressed',String(on.has(t)))}},label(t))));
+  const rest=[...new Set([...db.cfg.tags,...v.tags,...on])].filter(t=>!who.includes(t)&&!blocked(t));
+  show(el('h1',{},'Fix tags'),el('p',{},'Tap what is really in this video. Red means yes. Your choice replaces what the site says.'),el('h2',{},'Who'),row(who),
+    el('div',{className:'bar'},btn('Save',()=>{const own=setFix(v,on);
+      // Weder noch und nicht gemerkt: dann wird es nicht mehr vorgeschlagen
+      if(!own&&who.length>2&&!on.has(who[1])&&!on.has(who[2])){hide(v);pop('Thanks. This one will not be suggested again.')}else{save();pop('Tags saved')}back(own||on.has(who[1])||on.has(who[2]))},'main'),btn('Cancel',()=>back(true))),el('h2',{},'Tags'),row(rest))}
 const allTags=()=>[...new Set([...db.cfg.tags,...db.videos.flatMap(v=>v.tags)])];
 
 // Normaler Link oder eingefügter <iframe>-Code -> Link und Player-Adresse
@@ -409,7 +439,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=51;
+const VERSION=52;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -543,7 +573,7 @@ const freePacks=()=>db.album.d===day()?Math.max(0,PACKS-db.album.n):PACKS;
 const points=()=>Math.max(0,db.album.p-PRICE*db.album.b),packsLeft=()=>freePacks()+Math.floor(points()/PRICE);
 const copies=x=>x[2]-x[3],canMerge=x=>x[1]<4&&copies(x)>=MERGE,cardOf=u=>db.album.c.find(x=>x[0]===u);
 // Punkte fürs Anschauen: Der Player verrät nicht, ob er läuft, deshalb zählt, wie lange ein gemerkter Short offen und sichtbar ist.
-const grind={url:'',sec:0,at:performance.now(),paid:new Map(),melt:new Map(),nap:new Map()};
+const grind={url:'',sec:0,at:performance.now(),paid:new Map(),melt:new Map()};
 function watching(){
   if(db.ui.title||document.hidden)return'';
   if(dlg.open)return dlg.querySelector('iframe.hoch')?grind.open:'';
@@ -551,10 +581,9 @@ function watching(){
 function grindTick(){
   const now=performance.now(),dt=Math.min(2,(now-grind.at)/1000);grind.at=now;const u=watching();if(!u||!db.videos.some(v=>v.url===u))return;
   if(u!==grind.url){grind.url=u;grind.sec=0}grind.sec+=dt;const x=cardOf(u);if(x&&canMerge(x))grind.melt.set(u,(grind.melt.get(u)||0)+dt);
-  let woke='';if(tiredNow().some(y=>y[0]===u)){const n=(grind.nap.get(u)||0)+dt;grind.nap.set(u,n);if(n>=LOOK){grind.nap.delete(u);db.tower.t=db.tower.t.filter(y=>y[0]!==u);woke='Rested';save();pop('This card is rested again')}}
   if(grind.sec<LOOK||now/1000-(grind.paid.get(u)??-REST)<REST)return;
   grind.paid.set(u,now/1000);grind.sec=0;const n=1+(x?x[1]:0),old=Math.floor(points()/PRICE);db.album.p+=n;save();
-  pop((woke&&woke+' · ')+(Math.floor(points()/PRICE)>old?`+${n} · New pack earned!`:`+${n} · ${points()%PRICE}/${PRICE} to the next pack`))}
+  pop(Math.floor(points()/PRICE)>old?`+${n} · New pack earned!`:`+${n} · ${points()%PRICE}/${PRICE} to the next pack`)}
 setInterval(grindTick,1000);
 function pop(t){document.querySelectorAll('.pop').forEach(n=>n.remove());const n=el('p',{className:'pop',role:'status'},t);(dlg.open?dlg:document.body).append(n);setTimeout(()=>n.remove(),2800)}
 function cardFace(v,r,note,ready){const b=el('button',{type:'button',className:'sammel r'+r+(ready?' bereit':'')},picture(v),el('b',{},ready?'Merge':RARE[r]),el('small',{},note));b.dataset.url=v.url;b.setAttribute('aria-label',`${RARE[r]} card, ${note}`+(ready?', ready to merge':''));
@@ -586,51 +615,95 @@ function openPack(){
   let open=0;const msg=el('p',{role:'status'},'Tap the cards to turn them over.'),bar=el('div',{className:'bar'}),end=()=>bar.replaceChildren(...[packsLeft()>0&&btn(`Next pack (${packsLeft()} left)`,openPack,'main'),btn('Back to album',album),btn('Close',()=>dlg.close())].filter(Boolean));
   const row=cards.map(([v,r,note])=>{const b=el('button',{type:'button',className:'sammel zu','aria-label':'Hidden card'},'★');b.onclick=()=>{const f=cardFace(v,r,note);f.classList.add('dreht');b.replaceWith(f);f.focus({preventScroll:true});loadThumbs([v]);const x=cardOf(v.url);msg.textContent=`${RARE[r]}! `+(TEXT[note]||(x&&canMerge(x)?'You can merge this one now.':'One more copy for merging.'));if(++open===5)end()};return b});
   bar.append(btn('Turn all',()=>row.forEach(b=>b.isConnected&&b.click()),'main'));show(el('h1',{},'Your pack'),msg,el('div',{className:'album'},row),bar)}
-// Der Turm: Sammelkarten gegen zehn Gegnerinnen, danach beginnt der nächste, stärkere Turm.
-// Gespielte Karten werden müde. Kopien geben mehr Ausdauer, Anschauen oder ein neuer Tag macht wieder fit.
-const MIGHT=[2,4,7,11,16],HAND=6,ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
-const FOES=[['Mistress Ivy','“Aww, a new one. Show me what you brought.”'],['Mistress Ruby','“Up here already? Cute.”'],['Mistress Nova','“I like them nervous.”'],['Mistress Jade','“Kneel first. Then we play.”'],['Mistress Scarlett','“Halfway up. I will enjoy sending you back.”'],['Mistress Raven','“You look better on your knees.”'],['Mistress Onyx','“Is that really all you have?”'],['Mistress Violet','“Beg nicely and I might go easy on you.”'],['Mistress Sable','“So close to the top. So close to breaking.”'],['The Queen','“Nobody finishes up here without my permission.”']];
-const RULES={low:'Common cards count three times, rare cards twice.',twins:'Cards you own twice or more count double.',pair:'Two cards of the same rarity: +50% power.',mix:'Three different rarities: +50% power.',solo:'You may play only one card, but it counts three times.'};
-const tw={hand:[],picked:new Set(),swapped:false,task:''};
-const tiredNow=()=>db.tower.d===day()?db.tower.t:[];
-const energy=x=>Math.min(3,copies(x))-(tiredNow().find(y=>y[0]===x[0])?.[1]||0);
-function spend(u){if(db.tower.d!==day()){db.tower.d=day();db.tower.t=[]}const y=db.tower.t.find(y=>y[0]===u);y?y[1]=Math.min(3,y[1]+1):db.tower.t.push([u,1])}
+// Die Arena: Sammelkarten laufen auf drei Bahnen gegen die Karten von zehn Gegnerinnen. Die Rechnung ist von der Anzeige getrennt.
+const COST=[2,3,4,5,6],FORCE=[2,3.1,4.4,6,8.2],REACH=.15,MATCH=120,ROMAN=['','I','II','III','IV','V','VI','VII','VIII','IX','X'];
+// Jede Karte hat eine feste Art: Brecher, Wand oder Läufer
+const KIND=[{i:'💥',n:'Breaker',hp:.9,d:1.45,s:1},{i:'🛡️',n:'Wall',hp:1.8,d:.7,s:.75},{i:'⚡',n:'Runner',hp:.75,d:.9,s:1.8}];
+const FOES=[['Mistress Ivy','🌿','#2f9e5b'],['Mistress Ruby','💎','#d6304f'],['Mistress Nova','✨','#5f7bff'],['Mistress Jade','🐍','#1fa59a'],['Mistress Scarlett','🌹','#e0383e'],['Mistress Raven','🦇','#6c6f8f'],['Mistress Onyx','🖤','#4a4a58'],['Mistress Violet','🔮','#9a4dff'],['Mistress Sable','🕸️','#8a6a55'],['The Queen','👑','#f0b429']];
+const HERS=['👠','🔒','💋'],kindOf=u=>parseInt(hash53('art'+u),36)%3;
+function newMatch(p,rnd=Math.random){const n=p%10+1,level=Math.floor(p/10)+1,up=Math.min(5,level-1),k=(.84+.015*(n-1))*(1+.07*up),hp=Math.round((20+.8*n)*(1+.08*up));
+  return{p,n,level,k,rnd,t:MATCH,me:{hp:24,max:24,en:5},her:{hp,max:hp,en:3,wait:2,next:null},u:[],ev:[],orb:null,orbIn:4,id:0,over:''}}
+function spawn(g,side,lane,r,kind,k=1,more={}){const K=KIND[kind],f=FORCE[r]*k,u={id:++g.id,side,lane,r,kind,y:side?0:1,hp:f*3*K.hp,max:f*3*K.hp,d:f*K.d,s:.115*K.s,cd:.25,...more};g.u.push(u);g.ev.push({k:'neu',u});return u}
+// y: 0 = bei ihr oben, 1 = bei dir unten. side 0 = du, 1 = sie
+function step(g,dt){
+  if(g.over)return;g.t-=dt;g.me.en=Math.min(10,g.me.en+dt/1.5);g.her.en=Math.min(10,g.her.en+dt/1.5*(.7+.012*g.n+.03*Math.min(5,g.level-1)));think(g,dt);
+  for(const u of g.u){
+    const to=u.side?1:-1,ahead=x=>(x.y-u.y)*to,lane=g.u.filter(x=>x!==u&&x.hp>0&&x.lane===u.lane);if(u.hp<=0)continue;
+    const foe=lane.filter(x=>x.side!==u.side&&ahead(x)>-.05&&ahead(x)<=REACH).sort((a,b)=>ahead(a)-ahead(b))[0];
+    if(foe){u.cd-=dt;if(u.cd<=0){u.cd=.7;foe.hp-=u.d;g.ev.push({k:'hit',u:foe,by:u,n:Math.max(1,Math.round(u.d))});if(foe.hp<=0)g.ev.push({k:'weg',u:foe})}continue}
+    if(!lane.some(x=>x.side===u.side&&ahead(x)>0&&ahead(x)<REACH*.8))u.y+=to*u.s*dt;
+    if(u.side?u.y>=1:u.y<=0){const h=u.side?g.me:g.her,n=Math.max(1,Math.round(FORCE[u.r]*(u.side?g.k:1)));h.hp=Math.max(0,h.hp-n);u.hp=0;g.ev.push({k:'herz',u,n,side:u.side?0:1})}}
+  g.u=g.u.filter(u=>u.hp>0);
+  if(g.orb){g.orb.y-=dt*.12;if(g.orb.y<.1)g.orb=null}else if((g.orbIn-=dt)<=0){g.orbIn=5+g.rnd()*3;g.orb={lane:Math.floor(g.rnd()*3),y:.85}}
+  if(g.her.hp<=0)g.over='won';else if(g.me.hp<=0)g.over='lost';else if(g.t<=0)g.over=g.me.hp/g.me.max>=g.her.hp/g.her.max?'won':'lost'}
+// Sie spart auf ihre nächste Karte, verteidigt bedrohte Bahnen und greift sonst eine freie an. Weiter oben passt sie besser auf.
+function think(g,dt){
+  const h=g.her,x=g.rnd();h.next??=Math.min(4,Math.floor(Math.pow(x,1.6-.04*g.n)*(1.6+.15*g.n+.25*g.level)));h.wait-=dt;if(h.wait>0||h.en<COST[h.next])return;
+  const own=l=>g.u.filter(u=>u.side&&u.lane===l).length,danger=[0,1,2].map(l=>[l,Math.max(0,...g.u.filter(u=>!u.side&&u.lane===l).map(u=>1-u.y))-own(l)*.5]).sort((a,b)=>b[1]-a[1])[0];
+  const open=[0,1,2].filter(l=>!g.u.some(u=>!u.side&&u.lane===l)),lane=danger[1]>.25&&g.rnd()<.4+.05*g.n?danger[0]:open.length&&g.rnd()<.5?open[Math.floor(g.rnd()*open.length)]:Math.floor(g.rnd()*3);
+  h.en-=COST[h.next];spawn(g,1,lane,h.next,Math.floor(g.rnd()*3),g.k);h.next=null;h.wait=.5+g.rnd()*1.8}
+const extra=n=>1+.06*Math.min(5,n-1);
+function catchOrb(g){if(!g.orb)return false;g.orb=null;g.me.en=Math.min(10,g.me.en+2);return true}
 const owned=()=>{const got=new Map(db.album.c.map(x=>[x[0],x]));return newest().filter(v=>isClip(v)&&got.has(v.url)).map(v=>({v,x:got.get(v.url)}))};
-// Regel und Stärke hängen nur vom Stockwerk ab, neu öffnen ändert nichts
-function floorOf(p,cards){
-  const n=p%10+1,level=Math.floor(p/10)+1,by=(a,k)=>a[parseInt(hash53(k+p),36)%a.length],G=db.cfg.live?.groups||[],have=new Set(cards.flatMap(c=>c.v.tags)),tags=db.cfg.tags.filter(t=>have.has(t)&&!G.includes(t)&&!blocked(t)),like=tags.filter(t=>db.cfg.likes.includes(t));
-  const tag=tags.length?by(like.length&&p%4!==3?like:tags,'tag'):'',kind=by(n===10?['low','twins','pair','mix']:Object.keys(RULES),'art'),rules=n===10?[tag&&'#'+tag,kind]:[tag&&n%2===0?'#'+tag:kind],k=1+.35*(level-1),lo=Math.round((3+2.4*(n-1))*k);
-  return{n,level,rules:rules.filter(Boolean),lo,hi:Math.round(lo+(3+.5*n)*k),max:rules.includes('solo')?1:3}}
-const might=(c,f)=>f.rules.reduce((m,k)=>k[0]==='#'?c.v.tags.includes(k.slice(1))?m*2:m:k==='low'?m*(c.x[1]===0?3:c.x[1]===1?2:1):k==='twins'?copies(c.x)>1?m*2:m:k==='solo'?m*3:m,MIGHT[c.x[1]]);
-function force(cs,f){const kinds=new Set(cs.map(c=>c.x[1])).size,bonus=f.rules.includes('pair')&&kinds<cs.length||f.rules.includes('mix')&&kinds===3;return Math.round(cs.reduce((n,c)=>n+might(c,f),0)*(bonus?1.5:1))}
 const prize=n=>n===10?PRICE:n===5?3:1;
-function tower(){
-  const all=owned(),ready=all.filter(c=>energy(c.x)>0),f=floorOf(db.tower.p,all),foe=FOES[f.n-1],head=[el('h1',{},`Tower ${ROMAN[f.level]||f.level} · Floor ${f.n}`),el('div',{className:'stufen',role:'img','aria-label':`Floor ${f.n} of 10`},Array.from({length:10},(_,i)=>el('i',{className:i<f.n-1?'da':i===f.n-1?'hier':''})))];
-  const rest=all.length-ready.length,nap=rest>0&&btn(`Tired cards (${rest})`,napRoom,ready.length?'':'main'),close=btn('Close',()=>dlg.close());
-  const how=help('How it works',el('p',{},'Pick up to three cards from your hand. Your power must reach hers, but you only see roughly how strong she is. If you lose, you draw a task card and may try again.'),el('p',{},`Common ${MIGHT[0]}, Rare ${MIGHT[1]}, Epic ${MIGHT[2]}, Legendary ${MIGHT[3]}, Mythic ${MIGHT[4]}. Every floor has its own rule.`),el('p',{},`A played card gets tired. With 2 or 3 copies it lasts 2 or 3 rounds. Watch its short for ${LOOK} seconds and it is rested again. Tomorrow all of them are.`),el('p',{},'Every floor gives 1 point, floor 5 gives 3 and floor 10 a whole pack. Then the next, stronger tower begins.'));
-  if(tw.task){show(...head,el('p',{role:'status'},'You lost. Do this before you try again:'),el('div',{className:'aufgabe'},tw.task),el('div',{className:'bar'},btn('Done, try again',()=>{tw.task='';tower()},'main'),close));return}
-  if(!all.length){show(...head,el('p',{},'You need cards to climb. Open your first pack.'),el('div',{className:'bar'},btn('Open the album',album,'main'),close),how);return}
-  if(!ready.length){show(...head,el('p',{},'All your cards are tired. Watch their shorts to wake them up, or come back tomorrow.'),el('div',{className:'bar'},nap,close),how);return}
-  // Die Hand bleibt liegen und wird nur aufgefüllt, so kommen auch schwache Karten dran
-  const by=new Map(ready.map(c=>[c.v.url,c]));tw.hand=tw.hand.filter(u=>by.has(u));const pool=[...by.keys()].filter(u=>!tw.hand.includes(u)).sort(()=>Math.random()-.5);while(tw.hand.length<HAND&&pool.length)tw.hand.push(pool.pop());
-  for(const u of tw.picked)if(!tw.hand.includes(u))tw.picked.delete(u);
-  const sum=el('p',{role:'status',className:'kraft'}),go=btn('Play cards',()=>fight(tw.hand.filter(u=>tw.picked.has(u)).map(u=>by.get(u)),f),'main'),chosen=()=>tw.hand.filter(u=>tw.picked.has(u)).map(u=>by.get(u));
-  const faces=tw.hand.map(u=>{const c=by.get(u),m=might(c,f),b=cardFace(c.v,c.x[1],String(m));if(m>MIGHT[c.x[1]])b.classList.add('stark');if(energy(c.x)>1)b.append(el('em',{},'⚡'+energy(c.x)));b.setAttribute('aria-label',`${RARE[c.x[1]]} card, power ${m}`);
-    b.onclick=()=>{if(!tw.picked.delete(u)){if(tw.picked.size>=f.max)tw.picked.delete([...tw.picked][0]);tw.picked.add(u)}paint()};return[u,b]});
-  const paint=()=>{for(const[u,b]of faces)b.setAttribute('aria-pressed',String(tw.picked.has(u)));const cs=chosen();go.disabled=!cs.length;sum.replaceChildren('You ',el('b',{},String(force(cs,f))),' · Her ',el('b',{},`${f.lo} to ${f.hi}`))};
-  show(...head,el('p',{},el('b',{},foe[0]),' ',foe[1]),el('div',{className:'regel'},f.rules.map(k=>el('p',{},k[0]==='#'?`${label(k.slice(1))} cards count double.`:RULES[k]))),sum,el('div',{className:'album hand'},faces.map(x=>x[1])),
-    el('div',{className:'bar'},go,!tw.swapped&&pool.length>0&&btn('New hand',()=>{tw.swapped=true;tw.hand=[];tw.picked.clear();tower()}),nap,close),how);paint();loadThumbs(tw.hand.map(u=>by.get(u).v))}
-function fight(cs,f){
-  if(!cs.length||cs.length>f.max)return;const me=force(cs,f),her=f.lo+Math.floor(Math.random()*(f.hi-f.lo+1)),won=me>=her,n=prize(f.n),foe=FOES[f.n-1][0];
-  for(const c of cs)spend(c.v.url);tw.picked.clear();tw.swapped=false;
-  if(won){db.tower.p++;db.album.p+=n}else tw.task=any(deck());save();
-  const line=el('p',{role:'status',className:'kraft'},'You ',el('b',{},String(me)),` · ${foe} `,el('b',{className:'dreht'},String(her)));
-  if(won)show(el('h1',{},f.n===10?'You beat the Queen!':'You win!'),line,el('p',{},f.n===10?'A whole pack is waiting in your album. And now the next tower opens, with stronger women.':n===1?'+1 point for your next pack.':`+${n} points for your next pack.`),el('div',{className:'bar'},btn(f.n===10?'Next tower':'Next floor',tower,'main'),packsLeft()>0&&btn(`Open a pack (${packsLeft()} left)`,openPack),btn('Close',()=>dlg.close())));
-  else show(el('h1',{},'She wins.'),line,el('p',{},'You know what that means:'),el('div',{className:'aufgabe'},tw.task),el('div',{className:'bar'},btn('Done, try again',()=>{tw.task='';tower()},'main'),btn('Close',()=>dlg.close())))}
-function napRoom(){
-  const cs=owned().filter(c=>energy(c.x)<=0);if(!cs.length)return tower();
-  show(el('h1',{},'Tired cards'),el('p',{},`Tap a card and watch its short for ${LOOK} seconds to wake it up.`),el('div',{className:'bar'},btn('Back to the tower',tower,'main'),btn('Close',()=>dlg.close())),
-    el('div',{className:'album'},cs.map(c=>{const b=cardFace(c.v,c.x[1],'💤');b.onclick=()=>{bonus={url:c.v.url,f(){const t=el('span',{}),box=el('div',{className:'auftrag'},t),tick=()=>{const n=tiredNow().some(y=>y[0]===c.v.url)?Math.max(1,Math.ceil(LOOK-(grind.nap.get(c.v.url)||0))):0;t.textContent=n?`Watch ${n} more seconds to wake this card.`:'Rested! This card is ready to play.';if(n)setTimeout(()=>box.isConnected&&tick(),300)},bar=dlg.querySelector('.bar');bar?.before(box);bar?.prepend(btn('Back to tired cards',napRoom));tick()}};play(c.v.id)};return b})));loadThumbs(cs.map(c=>c.v))}
+const ar={g:null,task:'',hint:true};
+const badge=(f,c='')=>{const b=el('span',{className:'wappen '+c,'aria-hidden':'true'},f[1]);b.style.setProperty('--w',f[2]);return b};
+function taskBox(){const open=ar.seen,b=el('button',{type:'button',className:'strafkarte'+(open?' offen':''),'aria-label':open?ar.task:'Turn your task card over'},open?ar.task:'★'),bar=el('div',{className:'bar mitte'}),
+  paint=()=>bar.replaceChildren(...(ar.seen?[btn('Done',()=>{ar.task='';ar.seen=false;arena()},'main')]:[]),btn('Close',()=>dlg.close()));
+  b.onclick=()=>{if(ar.seen)return;ar.seen=true;b.classList.add('offen');b.textContent=ar.task;b.setAttribute('aria-label',ar.task);paint()};paint();return[b,bar]}
+// Startbild: der Weg durch die zehn Gegnerinnen
+function arena(){
+  ar.g=null;const all=owned(),g=newMatch(db.tower.p),foe=FOES[g.n-1];
+  const how=help('How it works',el('p',{},'Drag a card onto one of the three lanes. It walks up by itself and fights whatever it meets. Cards that reach the top hit her heart. You win when her heart is empty, or when yours is fuller after two minutes.'),el('p',{},'The number on a card is its price in energy. Energy fills up by itself, and every pink heart you tap gives you 2 more.'),
+    el('p',{},KIND.map(k=>k.i+' '+k.n).join(' · ')+'. Breakers hit hard, walls take a lot, runners are fast. Better cards and more copies make them stronger.'),el('p',{},'A win gives 1 point, the fifth woman 3 and the Queen a whole pack. If you lose, you turn over a task card.'));
+  const way=el('div',{className:'weg',role:'img','aria-label':`Opponent ${g.n} of 10`},FOES.map((f,i)=>badge(f,i<g.n-1?'da':i===g.n-1?'hier':'zu')));
+  const fan=[...all].sort((a,b)=>b.x[1]-a.x[1]).slice(0,5),cards=el('div',{className:'faecher','aria-hidden':'true'},fan.map((c,i)=>{const d=el('div',{className:'sammel r'+c.x[1]},picture(c.v));d.dataset.url=c.v.url;d.style.transform=`rotate(${(i-(fan.length-1)/2)*9}deg) translateY(${Math.abs(i-(fan.length-1)/2)*7}px)`;return d}));
+  show(el('div',{className:'tor'},el('h1',{},'Arena'+(g.level>1?' '+(ROMAN[g.level]||g.level):'')),way,badge(foe,'gross'),el('h2',{},foe[0]),
+    ...(ar.task?[el('p',{role:'status'},'She is waiting for your task.'),...taskBox()]:all.length?[cards,el('div',{className:'bar mitte'},btn('Fight',battle,'main'),btn('Close',()=>dlg.close()))]:[el('p',{},'You need cards to fight. Open your first pack.'),el('div',{className:'bar mitte'},btn('Open the album',album,'main'),btn('Close',()=>dlg.close()))])),how);
+  loadThumbs(fan.map(c=>c.v))}
+function battle(){
+  const all=owned();if(!all.length||ar.task)return arena();
+  const g=ar.g=newMatch(db.tower.p),foe=FOES[g.n-1],pile=all.sort(()=>Math.random()-.5),hand=[];let pick=null,drag=null,raf=0,last=performance.now();
+  const bar=(c,label)=>{const i=el('i',{}),t=el('b',{}),b=el('div',{className:'leben '+c,role:'img'},i,t);b.set=h=>{i.style.width=h.hp/h.max*100+'%';t.textContent='♥ '+Math.ceil(h.hp);b.setAttribute('aria-label',`${label}: ${Math.ceil(h.hp)} of ${h.max}`)};return b};
+  const hers=bar('sie','Her heart'),mine=bar('du','Your heart'),clock=el('span',{className:'uhr'}),en=el('div',{className:'kraftband','aria-hidden':'true'},Array.from({length:10},()=>el('i',{}))),face=badge(foe,'klein');
+  const lanes=['Left','Middle','Right'].map((n,i)=>{const b=el('button',{type:'button',className:'bahn','aria-label':n+' lane'});b.onclick=()=>{if(pick)drop(pick,i)};return b}),field=el('div',{className:'feld3'},lanes),row=el('div',{className:'handblatt'});
+  const say=t=>{const n=el('p',{className:'ruf'},t);field.append(n);setTimeout(()=>n.remove(),1300)};
+  const box=el('div',{className:'arena'},el('div',{className:'kopf'},face,hers,clock,btn('✕',()=>{arena()},'zu')),field,el('div',{className:'fuss'},mine,en,row));box.style.setProperty('--w',foe[2]);box.querySelector('.zu').setAttribute('aria-label','Give up');
+  const afford=c=>g.me.en>=COST[c.x[1]];
+  // Gespielte Karten kommen unter den Stapel, so sind nach und nach alle dran
+  const fill=()=>{while(hand.length<Math.min(4,all.length)&&pile.length)hand.push(tile(pile.shift()))};
+  function tile(c){const r=c.x[1],k=KIND[kindOf(c.v.url)],b=el('button',{type:'button',className:'sammel r'+r,'aria-label':`${RARE[r]} ${k.n}, costs ${COST[r]}`},picture(c.v),el('em',{},String(COST[r])),el('small',{},k.i));b.dataset.url=c.v.url;c.b=b;
+    b.onclick=e=>{if(e.detail)return;choose(pick===c?null:c)};
+    b.onpointerdown=e=>{if(drag||g.over)return;b.setPointerCapture(e.pointerId);drag={c,x:e.clientX,y:e.clientY,on:false}};
+    b.onpointermove=e=>{if(drag?.c!==c)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on&&Math.hypot(dx,dy)<8)return;drag.on=true;b.classList.add('zieht');b.style.transform=`translate(${dx}px,${dy}px) scale(.8)`;const l=laneAt(e);lanes.forEach((n,i)=>n.classList.toggle('ziel',i===l))};
+    b.onpointerup=e=>{if(drag?.c!==c)return;const on=drag.on;lift();if(!on)choose(pick===c?null:c);else{const l=laneAt(e);if(l>=0)drop(c,l)}};b.onpointercancel=()=>{if(drag?.c===c)lift()};return c}
+  const lift=()=>{const b=drag.c.b;drag=null;b.classList.remove('zieht');b.style.transform='';lanes.forEach(n=>n.classList.remove('ziel'))};
+  const laneAt=e=>{const r=field.getBoundingClientRect();return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>r.bottom?-1:Math.min(2,Math.floor((e.clientX-r.left)/r.width*3))};
+  const choose=c=>{pick=c;for(const h of hand)h.b.setAttribute('aria-pressed',String(h===c));field.classList.toggle('waehlt',!!c)};
+  function drop(c,l){if(g.over||!hand.includes(c))return;if(!afford(c)){en.classList.remove('leer');void en.offsetWidth;en.classList.add('leer');return}
+    g.me.en-=COST[c.x[1]];spawn(g,0,l,c.x[1],kindOf(c.v.url),extra(copies(c.x)),{v:c.v});hand.splice(hand.indexOf(c),1);pile.push(c);ar.hint=false;choose(null);fill();paintHand()}
+  const paintHand=()=>{row.replaceChildren(...hand.map(c=>c.b));loadThumbs(hand.map(c=>c.v))};
+  const nodes=new Map(),spot=(n,u)=>{n.style.top=(8+u.y*84)+'%'};
+  function add(u){const n=el('div',{className:`figur r${u.r} `+(u.side?'sie':'du')},u.v?picture(u.v):el('span',{className:'motiv'},HERS[u.kind]),el('small',{},KIND[u.kind].i),el('i',{},el('b',{})));if(u.v)n.dataset.url=u.v.url;spot(n,u);lanes[u.lane].append(n);nodes.set(u.id,n);if(u.v)loadThumbs([u.v])}
+  const float=(u,t,c)=>{const n=el('span',{className:'zahlfx '+(c||'')},t);n.style.top=(8+Math.max(0,Math.min(1,u.y))*84)+'%';lanes[u.lane].append(n);setTimeout(()=>n.remove(),700)};
+  const shake=(n,c)=>{n.classList.remove(c);void n.offsetWidth;n.classList.add(c)};
+  let orb=null;
+  function paint(){
+    for(const e of g.ev.splice(0)){const n=nodes.get(e.u.id);
+      if(e.k==='neu')add(e.u);
+      if(e.k==='hit'&&n){shake(n,'getroffen');const m=nodes.get(e.by.id);if(m)shake(m,'stoss');float(e.u,'−'+e.n)}
+      if(e.k==='weg'||e.k==='herz'){float(e.u,e.k==='herz'?'💔 −'+e.n:'💥','gross');if(n){nodes.delete(e.u.id);n.classList.add('fort');setTimeout(()=>n.remove(),350)}if(e.k==='herz')shake(e.side?face:mine,'getroffen')}}
+    for(const u of g.u){const n=nodes.get(u.id);if(n){spot(n,u);n.lastChild.firstChild.style.width=Math.max(0,u.hp/u.max*100)+'%'}}
+    if(g.orb){if(!orb){orb=btn('💗',e=>{e.stopPropagation();if(catchOrb(g)){float({lane:l,y},'+2 ⚡','gut')}},'herzchen');const l=g.orb.lane;let y=g.orb.y;orb.at=v=>y=v;orb.setAttribute('aria-label','Catch the heart');orb.style.left=(l*33.33+16.67)+'%';orb.onpointerdown=e=>{e.stopPropagation();orb?.click()};field.append(orb)}orb.at(g.orb.y);orb.style.top=(8+g.orb.y*84)+'%'}else if(orb){orb.remove();orb=null}
+    hers.set(g.her);mine.set(g.me);const s=Math.max(0,Math.ceil(g.t));clock.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');clock.classList.toggle('eng',s<=15);
+    [...en.children].forEach((n,i)=>n.style.setProperty('--v',Math.max(0,Math.min(1,g.me.en-i))));for(const c of hand)c.b.classList.toggle('matt',!afford(c))}
+  function end(){
+    cancelAnimationFrame(raf);const won=g.over==='won',n=prize(g.n);if(drag)lift();ar.g=null;if(won){db.tower.p++;db.album.p+=n}else{ar.task=any(deck());ar.seen=false}save();
+    const next=FOES[g.n%10];box.append(el('div',{className:'ende '+(won?'sieg':'aus'),role:'status'},won?el('div',{className:'funken','aria-hidden':'true'},Array.from({length:14},(_,i)=>{const s=el('i',{},['💖','✨','💋'][i%3]);s.style.cssText=`left:${(i*37)%100}%;animation-delay:${(i%7)*.18}s`;return s})):false,badge(foe,'gross'+(won?' besiegt':'')),el('h1',{},won?(g.n===10?'You beat the Queen!':'You win!'):'She wins.'),
+      ...(won?[el('p',{className:'preis'},g.n===10?'🎁':'★ +'+n),el('div',{className:'bar mitte'},btn('Next',arena,'main'),packsLeft()>0&&btn(`Open a pack (${packsLeft()} left)`,openPack),btn('Close',()=>dlg.close()))]:taskBox())))}
+  function tick(now){if(ar.g!==g||!box.isConnected||!dlg.open||db.ui.title){if(ar.g===g)ar.g=null;return}
+    let dt=document.hidden?0:Math.min(.1,(now-last)/1000);last=now;while(dt>0&&!g.over){step(g,Math.min(.034,dt));dt-=.034}paint();if(g.over)end();else raf=requestAnimationFrame(tick)}
+  show(box);fill();paintHand();paint();say('Fight!');if(ar.hint)field.append(el('p',{className:'wink','aria-hidden':'true'},'👆'));raf=requestAnimationFrame(tick)}
 // Drei Würfel: was, wie lange, welches Tempo. Antippen hält einen Würfel fest.
 // Danach drei Videos zur Wahl. Geschafft oder aufgegeben wird gemerkt; eine angefangene Aufgabe bleibt offen, bis sie beantwortet ist.
 let chal=null;
@@ -705,7 +778,7 @@ const views={
   const tile=(c,name,f,need='')=>el('button',{type:'button',className:'spiel '+c+(need?' fehlt':''),onclick:need?toShorts:f},el('i',{'aria-hidden':'true'}),el('span',{},el('strong',{},name),need&&el('small',{},need)));
   const saved=k=>n<k?`Save ${k===1?'a short':k+' shorts'} first`:'',some=have?'':'Get shorts first';
   return[el('div',{className:'spiele'},tile('s2','Task cards',deck(()=>{sw.cards=true;sw.card=null;queueMicrotask(draw)}),some),tile('s4','Dice',dice),
-   tile('s9','Cards',album,saved(1)),tile('s6','Tower',tower,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>{sw.pick=new Map();multi(2)},saved(2)))]},
+   tile('s9','Cards',album,saved(1)),tile('s6','Arena',arena,saved(1)),tile('s5','Keyhole',()=>{if(sw.watch)watchEnd();sw.key=newKey();render()},saved(1)),tile('s3','Several at once',()=>{sw.pick=new Map();multi(2)},saved(2)))]},
  bilder(){
   const src=source();
   if(!key()&&db.ui.title)return[seeTabs(),el('p',{},'Nothing here yet.')];
@@ -794,7 +867,7 @@ dlg.addEventListener('close',()=>{if(dlg.open)return;dlg.replaceChildren();rende
 
 // Aus der Sammlung nehmen, auch aus Playlists und Verlauf. Die übrigen Videos bleiben dieselben Objekte.
 function drop(v){db.videos=db.videos.filter(x=>x!==v);for(const l of db.lists)l.ids=l.ids.filter(i=>i!==v.id);db.history=db.history.filter(h=>h.id!==v.id);save()}
-function play(id){let v=typeof id==='string'?find(id):id;v=db.videos.find(x=>x.url===v.url)||v;const own=db.videos.includes(v);id=v.id;
+function play(id){let v=typeof id==='string'?find(id):id;v=db.videos.find(x=>x.url===v.url)||v;const own=db.videos.includes(v);id=v.id;{const f=!own&&fixOf(web(v.url));if(f)v.tags=[...f]}
   if(own)db.history=[{id,at:Date.now()},...db.history.filter(h=>h.id!==id)].slice(0,200);if(own)save();
   const more=el('div');
   if(db.ui.title){decoy(v,[own?null:btn('Save',()=>{delete v.hit;db.videos.push(v);save();play(v.id)}),!own&&btn('Don’t show again',()=>hide(v))]);dlg.append(more);similar(v,more);return}
@@ -802,7 +875,7 @@ function play(id){let v=typeof id==='string'?find(id):id;v=db.videos.find(x=>x.u
   const frame=v.embed&&el('iframe',{className:'player'+(isClip(v)?' hoch':''),src:v.embed,title:'Video',referrerPolicy:isClip(v)?'no-referrer':'',allow:'autoplay; fullscreen; encrypted-media; picture-in-picture',sandbox:'allow-scripts allow-same-origin allow-presentation'});
   show(frame,el('h1',{},...duo(v.title,fake(v).t)),el('p',{},...duo([v.people,...v.tags.map(label),v.mins?v.mins+' min':''].filter(Boolean).join(', '),fake(v).g)),
    !frame&&el('p',{},'There is no embedded player for this link.'),
-   el('div',{className:'bar'},btn('Open on site',()=>leave(v.url,'_blank','noopener'),frame?'':'main'),reveal(),own&&btn('Remove from collection',()=>{const n=db.lists.filter(l=>l.ids.includes(id)).length;if(n&&!confirm('Remove this video? It also leaves your playlists.'))return;drop(v);play(v)}),own?btn('Edit',()=>edit(v)):btn('Save to collection',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),!own&&btn('Don’t show again',()=>hide(v)),btn('Close',()=>dlg.close())),
+   el('div',{className:'bar'},btn('Open on site',()=>leave(v.url,'_blank','noopener'),frame?'':'main'),reveal(),own&&btn('Remove from collection',()=>{const n=db.lists.filter(l=>l.ids.includes(id)).length;if(n&&!confirm('Remove this video? It also leaves your playlists.'))return;drop(v);play(v)}),btn('Fix tags',()=>fixTags(v,keep=>keep?play(own?v.id:v):dlg.open&&dlg.close())),own?btn('Edit',()=>edit(v)):btn('Save to collection',()=>{delete v.hit;db.videos.push(v);save();play(v.id)},'main'),!own&&btn('Don’t show again',()=>hide(v)),btn('Close',()=>dlg.close())),
    own&&el('h2',{},'Playlists'),own&&db.lists.map(l=>el('label',{className:'check'},el('input',{type:'checkbox',checked:l.ids.includes(id),onchange(){l.ids=l.ids.filter(x=>x!==id);if(this.checked)l.ids.unshift(id);save()}}),l.name)),more);
   grind.open=v.url;if(bonus?.url===v.url)bonus.f();if(!isClip(v))similar(v,more)}
 
@@ -817,7 +890,7 @@ function edit(v){
     if(db.videos.some(x=>x!==v&&x.url===p.url)){err.textContent='This video is already in your collection.';return}
     if(g('thumb')&&!web(g('thumb'))){err.textContent='The picture link is not valid.';return}
     const data={...p,title:g('title'),people:g('people'),mins:Math.max(0,+g('mins')||0),thumb:web(g('thumb')),tags:[...new Set([...chosen,...g('more').split(',').map(s=>unlabel(s.trim())).filter(Boolean)])]};
-    v?Object.assign(v,data):db.videos.push({id:uid(),added:Date.now(),...data});save();dlg.close()}},
+    if(v&&JSON.stringify([...v.tags].sort())!==JSON.stringify([...data.tags].sort()))setFix(v,data.tags);v?Object.assign(v,data):db.videos.push({id:uid(),added:Date.now(),...data});save();dlg.close()}},
    lab('Link or embed code',inp('link',v?.url||'','https://…',{required:true})),lab('Title',inp('title',v?.title||'','',{required:true})),
    el('label',{},'Tags'),chips,lab('More tags, separated by commas',inp('more','','')),lab('Performers',inp('people',v?.people||'','')),
    lab('Length in minutes',inp('mins',v?.mins||'','',{type:'number',min:'0'})),lab('Link to thumbnail (optional)',inp('thumb',v?.thumb||'','https://…')),err,
@@ -852,7 +925,7 @@ const whoTags=()=>[WOMEN,...db.cfg.tags.slice(0,2)];
 function clipItem([id,ix]){
   const c=db.cfg.swipe,tags=ix.map(n=>db.clips.t[n]).filter(Boolean),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
   if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(plain)||/\bteen/i.test(plain)||blocked(plain)||must&&!new RegExp(must,'i').test(plain))return null;
-  return{clip:id,id:uid(),url:c.page.replace('{id}',id),embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
+  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
 const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
 // Ungesehene zuerst, sonst zufällig
 function feed(){
@@ -1024,7 +1097,7 @@ function soundUI(){
 function multi(n,show=true){const all=multiPool().filter(x=>picks(x.t,sw.pick)).map(x=>x.v).sort(()=>Math.random()-.5),k=all.length>3?n:Math.min(2,all.length);sw.multi={n,all,at:all.slice(0,k).map((_,i)=>i),next:all.length?k%all.length:0};if(show)render()}
 // Vor neuen Tags gemerkte Shorts kennen diese noch nicht, deshalb zählen auch die Stichwörter aus dem gesammelten Stapel
 function multiPool(){const old=new Map(db.clips.c.map(c=>[c[0],c])),[a,z]=db.cfg.swipe.page.split('{id}');
-  return newest().filter(isClip).map(v=>{const c=old.get(v.url.slice(a.length,v.url.length-z.length));return{v,t:new Set([...v.tags,...(c&&clipItem(c)?.tags||[])])}})}
+  return newest().filter(isClip).map(v=>{const c=old.get(v.url.slice(a.length,v.url.length-z.length));const f=fixOf(web(v.url));return{v,t:new Set(f||[...v.tags,...(c&&clipItem(c)?.tags||[])])}})}
 // Wer und Tags sind zwei Gruppen: In jeder genügt ein Treffer, es müssen aber beide passen.
 const picks=(t,m)=>{const who=whoTags(),only=[...m].filter(x=>x[1]).map(x=>x[0]);return[only.filter(x=>who.includes(x)),only.filter(x=>!who.includes(x))].every(g=>!g.length||g.some(x=>t.has(x)))&&![...m].some(([x,yes])=>!yes&&t.has(x))};
 const multiTags=()=>tagPicker(sw.pick,m=>{sw.pick=m;multi(sw.multi?.n||2,false)});
@@ -1079,6 +1152,7 @@ function paintSw(from=''){
   if(db.ui.title)o.append(el('p',{className:'info'},fake(x).t+' · '+fake(x).g));
   if(sw.watch)o.append(el('p',{className:'zahl'},`${sw.i+1} / ${sw.items.length}`),el('div',{className:'acts'},btn('Overview',backToSaved,'klein'),round('links','Previous',()=>swGo('down'),'mini'),like,round('rechts','Next',()=>swGo('up'),'mini'),btn('Details',()=>{const v=db.videos.find(v=>v.url===x.url);o.replaceChildren();play(v?v.id:x)},'klein')));
   else o.append(el('div',{className:'acts'},sw.cards?btn('Exit',()=>{sw.cards=false;sw.card=null;render()},'klein'):btn(n?`Saved ${n}`:'Saved',()=>{sw.saved=true;render()},'klein'),round('weg','Don’t show again',()=>swGo('left'),'nein'),round('zurueck','Back',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
+  if(!db.ui.title&&!sw.cards){const b=btn('✎',()=>{const at=sw.items[sw.i];o.replaceChildren();fixTags(at,keep=>{if(!keep){sw.items=sw.items.filter(y=>y!==at)}dlg.close()})},'stift');b.setAttribute('aria-label','Fix tags');o.append(b)}
   paintCard();drag(cur)}
 function toggle(x,b){
   const on=db.videos.some(v=>v.url===x.url);if(on)db.videos=db.videos.filter(v=>v.url!==x.url);else db.videos.push(x);
