@@ -457,7 +457,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=54;
+const VERSION=55;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -644,7 +644,7 @@ const skillOf=u=>parseInt(hash53('kraft'+u),36)%SKILL.length,extra=n=>1+.05*Math
 const law=(g,k)=>g.law===k||g.law==='queen'&&(k==='twice'||k==='blind');
 const lvl=c=>c.ch>=LVL[2]?3:c.ch>=LVL[1]?2:c.ch>=LVL[0]?1:0;
 // Stufen: Tempo, Pausen, Schaden, ihre Gesundheit, Zeitfenster zum Blocken
-const MODES=[{n:'Normal',spd:.79,gap:.56,dmg:1.45,her:1.3,win:.34},{n:'Hard',spd:.72,gap:.46,dmg:1.6,her:1.4,win:.31},{n:'Extreme',spd:.6,gap:.3,dmg:1.85,her:1.55,win:.25}];
+const MODES=[{n:'Normal',spd:.89,gap:.73,dmg:1.18,her:1.13,win:.4},{n:'Hard',spd:.79,gap:.56,dmg:1.45,her:1.3,win:.34},{n:'Extreme',spd:.6,gap:.3,dmg:1.85,her:1.55,win:.25}];
 // style: '' klassisch, 'takt' Schläge im Takt, 'luege' falsche Befehle, 'hart' mehrere Angriffe am Stück, 'rand' du hältst den Finger und bleibst in der Zone
 function newDuel({n,mode=0,style='',law='',wins=0},deck,tools,rnd=Math.random){
   const M=MODES[mode],has=x=>wins>=x,hp=45+(has(2)?10:0)+(has(10)?15:0),her=Math.round((52+7.5*(n-1))*M.her),q=deck.map(c=>({...c,ch:0,ready:false}));
@@ -721,7 +721,9 @@ async function keep(entries){const d=await shelf();await new Promise((ok,no)=>{c
 // Eine einzige Tonspur: Auf dem iPhone darf sie später nur sprechen, wenn sie einmal bei einem Tipp gestartet wurde
 const voice=new Audio();let voiceUrl='';const voiceCount=()=>[...media.keys()].filter(k=>k.startsWith('v:')).length;
 function unlockVoice(){if(!db.duel.voice||!voiceCount())return;voice.src='data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEARKwAAESsAAABAAgAZGF0YQEAAACA';voice.play().catch(()=>{})}
-function speak(key,force){const b=media.get('v:'+key);if(!b||!db.duel.voice&&!force||db.ui.title)return;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(b);voice.src=voiceUrl;voice.play().catch(()=>{})}
+// Zuerst die eigene Stimme dieser Gegnerin, sonst die gemeinsame ihres Bereichs
+const lineOf=(key,who)=>media.get(`v:${key}-${who}`)||media.get('v:'+key);
+function speak(key,force,who=0){const b=lineOf(key,who);if(!b||!db.duel.voice&&!force||db.ui.title)return;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(b);voice.src=voiceUrl;voice.play().catch(()=>{})}
 async function loadVoices(list){const es=[];for(const[k,t]of Object.entries(list).slice(0,2000)){if(!/^[\w-]{1,60}$/.test(k)||typeof t!=='string')continue;try{es.push(['v:'+k,new Blob([Uint8Array.from(atob(t),c=>c.charCodeAt(0))],{type:'audio/mpeg'})])}catch{}}await keep(es);return es.length}
 // Passende Shorts: einer der gesuchten Tags muss stimmen, weitere passende Tags bringen sie nach vorn
 function fitting(A){const need=A.id==='classic'?[WOMEN]:A.need;return multiPool().filter(x=>need.some(t=>x.t.has(t))).map(x=>({v:x.v,n:need.filter(t=>x.t.has(t)).length+A.like.filter(t=>x.t.has(t)).length,h:hash53(A.id+x.v.url)})).sort((a,b)=>b.n-a.n||(a.h<b.h?-1:1)).map(x=>x.v)}
@@ -766,11 +768,11 @@ function pictureUI(A,i){
   show(el('div',{className:'tor'},el('h1',{},A.foes[i]),portrait(A,i,'gross riesen'),el('p',{},own?'Your own picture. It stays on this device.':vs.length?'This cover comes from your saved shorts.':'Save shorts that fit this area, and one of them becomes the picture.'),err,
     el('div',{className:'bar mitte'},!own&&vs.length>1&&btn('Next cover',()=>{db.duel.pics[k]=((db.duel.pics[k]||0)+1)%vs.length;save();again()},'main'),btn('Own picture',pick,own||vs.length<2?'main':''),own&&btn('Remove picture',async()=>{await keep([['p:'+k,null]]);again()}),btn('Back',duel))))}
 // Stimmen: Paket laden, anhören, einzelne Sprüche durch eigene Aufnahmen ersetzen
-function voicesUI(A){
-  const n=voiceCount(),msg=el('p',{role:'status'},n?`${n} voice lines on this device.`:'No voices on this device yet. Load the voice file once.'),lines=Object.entries(A.say).flatMap(([k,l])=>l.map((t,i)=>[`${A.id}-${k}-${i}`,t])),keys=new Set(areas().flatMap(a=>Object.entries(a.say).flatMap(([k,l])=>l.map((_,i)=>`${a.id}-${k}-${i}`))));
-  const files=(f,many)=>el('input',{type:'file',accept:'audio/*,.mp3,.m4a,.wav',multiple:many,async onchange(){const es=[...this.files].map(x=>[f||x.name.replace(/\.[^.]+$/,''),x]).filter(x=>keys.has(x[0])&&x[1].size<3e6).map(([k,x])=>['v:'+k,new Blob([x],{type:x.type||'audio/mpeg'})]);if(!es.length){msg.textContent='No fitting file. Name the files like the lines below, for example '+lines[0][0]+'.mp3.';return}await keep(es);voicesUI(A);pop(es.length===1?'Voice saved':es.length+' voices saved')}}).click();
-  show(el('h1',{},'Voices'),msg,el('label',{className:'check'},el('input',{type:'checkbox',checked:db.duel.voice,onchange(){db.duel.voice=this.checked;voice.pause();save()}}),'Play voices during a duel'),el('div',{className:'bar'},btn('Load voice file',restore,n?'':'main'),btn('Add own files',()=>files('',true)),btn('Back',duel)),el('h2',{},A.name),
-    el('div',{},lines.map(([k,t])=>{const p=btn('▶',()=>speak(k,true));p.disabled=!media.has('v:'+k);p.setAttribute('aria-label','Play '+k);const q=btn('Replace',()=>files(k,false));return el('div',{className:'spruch'},p,el('div',{},el('span',{},t),el('small',{},k)),q)})))}
+function voicesUI(A,who=Math.min(du.sel??0,A.foes.length-1)){
+  const n=voiceCount(),msg=el('p',{role:'status'},n?`${n} voice lines on this device.`:'No voices on this device yet. Load the voice file once.'),lines=Object.entries(A.say).flatMap(([k,l])=>l.map((t,i)=>[`${A.id}-${k}-${i}`,t,k!=='start'||i===who]).filter(x=>x[2])),keys=new Set(areas().flatMap(a=>Object.entries(a.say).flatMap(([k,l])=>l.flatMap((_,i)=>[`${a.id}-${k}-${i}`,...a.foes.map((_,w)=>`${a.id}-${k}-${i}-${w}`)]))));
+  const files=(f,many)=>el('input',{type:'file',accept:'audio/*,.mp3,.m4a,.wav',multiple:many,async onchange(){const es=[...this.files].map(x=>[f||x.name.replace(/\.[^.]+$/,''),x]).filter(x=>keys.has(x[0])&&x[1].size<3e6).map(([k,x])=>['v:'+k,new Blob([x],{type:x.type||'audio/mpeg'})]);if(!es.length){msg.textContent='No fitting file. Name the files like the lines below, for example '+lines[0][0]+'-'+who+'.mp3.';return}await keep(es);voicesUI(A,who);pop(es.length===1?'Voice saved':es.length+' voices saved')}}).click();
+  show(el('h1',{},'Voices'),msg,el('label',{className:'check'},el('input',{type:'checkbox',checked:db.duel.voice,onchange(){db.duel.voice=this.checked;voice.pause();save()}}),'Play voices during a duel'),el('div',{className:'bar'},btn('Load voice file',restore,n?'':'main'),btn('Add own files',()=>files('',true)),btn('Back',duel)),el('h2',{},A.name),el('div',{className:'chips line bereiche'},A.foes.map((f,w)=>el('button',{type:'button','aria-pressed':String(w===who),onclick(){voicesUI(A,w)}},f))),
+    el('div',{},lines.map(([k,t])=>{const p=btn('▶',()=>speak(k,true,who));p.disabled=!lineOf(k,who);p.setAttribute('aria-label','Play '+k);const q=btn('Replace',()=>files(k+'-'+who,false));return el('div',{className:'spruch'},p,el('div',{},el('span',{},t),el('small',{},k+'-'+who)),q)})))}
 function deckUI(){
   const all=owned().sort((a,b)=>b.x[1]-a.x[1]),deck=new Set(myDeck().map(c=>c.v.url)),msg=el('p',{role:'status'}),skills=el('p',{className:'preis2'}),paint=()=>{msg.textContent=`${deck.size} of ${Math.min(DECK,all.length)} cards. Tap to swap.`;skills.textContent=[...deck].map(u=>SKILL[skillOf(u)].i).join(' ');for(const[u,b]of faces)b.setAttribute('aria-pressed',String(deck.has(u)))};
   const faces=all.map(c=>{const u=c.v.url,b=duelCard(c,deck.has(u));b.onclick=()=>{if(!deck.delete(u)){if(deck.size>=DECK)deck.delete([...deck][0]);deck.add(u)}paint()};return[u,b]});
@@ -782,7 +784,7 @@ function fightDuel(A,idx,mode,own){
   const hers=life('sie','Her health'),mine=life('du','Your health'),face=portrait(A,idx,'klein'),talk=el('p',{className:'spricht','aria-live':'polite'}),marks=el('div',{className:'zeichen','aria-hidden':'true'}),charge=el('div',{className:'ladung','aria-hidden':'true'},el('i',{}),el('b',{}),LVL.map(l=>{const s=el('span',{});s.style.left=l/g.burst*100+'%';return s})),sign=el('div',{className:'angriff'}),dark=el('div',{className:'binde','aria-hidden':'true'},'🙈'),rail=g.edge&&el('div',{className:'regler','aria-hidden':'true'},el('i',{}),el('b',{})),
     pad=el('div',{className:'griffel'}),stage=el('div',{className:'buehne'}),front=el('div',{className:'vorne'},...[dark,pad,sign,rail,talk,marks,charge].filter(Boolean)),go=el('button',{type:'button',className:'los'}),slots=[0,1].map(()=>el('span',{className:'platz'})),tools=g.tools.map((x,i)=>{const b=el('button',{type:'button',className:'geraet','aria-label':TOOLS[x.k].n},TOOLS[x.k].i);b.onclick=()=>useTool(g,i);return b});
   const dock=el('div',{className:'pult'},...slots,el('div',{className:'kiste'},tools),go),menu=el('div',{className:'pause',hidden:true}),halt=btn('❚❚',()=>pause(true),'zu'),box=el('div',{className:'duell'},el('div',{className:'kopf'},face,hers,halt),el('div',{className:'mitte2'},stage,front,menu),mine,dock);box.style.setProperty('--w',foe[2]);halt.setAttribute('aria-label','Pause');
-  const say=(k,i)=>{const l=A.say[k],now=performance.now();if(!l?.length||now-talked<2600&&!['beg','burst','start','over','won','lost'].includes(k))return;talked=now;i=(i??Math.floor(Math.random()*l.length))%l.length;talk.textContent=l[i];talk.classList.remove('an');void talk.offsetWidth;talk.classList.add('an');speak(`${A.id}-${k}-${i}`)};
+  const say=(k,i)=>{const l=A.say[k],now=performance.now();if(!l?.length||now-talked<2600&&!['beg','burst','start','over','won','lost'].includes(k))return;talked=now;i=(i??Math.floor(Math.random()*l.length))%l.length;talk.textContent=l[i];talk.classList.remove('an');void talk.offsetWidth;talk.classList.add('an');speak(`${A.id}-${k}-${i}`,false,idx)};
   const float=(t,c='')=>{const n=el('span',{className:'zahlfx '+c},t);n.style.left=35+Math.random()*30+'%';marks.append(n);setTimeout(()=>n.remove(),900)},shake=(n,c)=>{n.classList.remove(c);void n.offsetWidth;n.classList.add(c)};
   // Jeder Short behält seinen Rahmen und wird nur verschoben, sonst würde der Player bei jedem Wechsel neu laden
   const scenes=[];
