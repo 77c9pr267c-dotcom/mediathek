@@ -365,7 +365,7 @@ function fixTags(v,back){
   show(el('h1',{},'Fix tags'),el('p',{},'Tap what is really in this video. Red means yes. Your choice replaces what the site says.'),el('h2',{},'Who'),row(who),
     el('div',{className:'bar'},btn('Save',()=>{const own=setFix(v,on);
       // Weder noch und nicht gemerkt: dann wird es nicht mehr vorgeschlagen
-      if(!own&&who.length>2&&!on.has(who[1])&&!on.has(who[2])){hide(v);pop('Thanks. This one will not be suggested again.')}else{save();pop('Tags saved')}back(own||on.has(who[1])||on.has(who[2]))},'main'),btn('Cancel',()=>back(true))),by&&el('div',{className:'bar'},btn(`Hide creator ${by}`,()=>{const k=hideBy(by);pop(`${by} is hidden. ${k} shorts are gone.`);back(sw.watch||db.videos.some(y=>y.url===v.url))})),el('h2',{},'Tags'),row(rest))}
+      if(!own&&!v.only&&who.length>2&&!on.has(who[1])&&!on.has(who[2])){hide(v);pop('Thanks. This one will not be suggested again.')}else{save();pop('Tags saved')}back(own||!!v.only||on.has(who[1])||on.has(who[2]))},'main'),btn('Cancel',()=>back(true))),by&&el('div',{className:'bar'},btn(`Hide creator ${by}`,()=>{const k=hideBy(by);pop(`${by} is hidden. ${k} shorts are gone.`);back(sw.watch||db.videos.some(y=>y.url===v.url))})),el('h2',{},'Tags'),row(rest))}
 const allTags=()=>[...new Set([...db.cfg.tags,...db.videos.flatMap(v=>v.tags)])];
 
 // Normaler Link oder eingefügter <iframe>-Code -> Link und Player-Adresse
@@ -458,7 +458,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=58;
+const VERSION=59;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -1069,14 +1069,14 @@ function creatorUI(){
       ...(l.length?[el('div',{className:'chips'},l.map(w=>el('button',{type:'button','aria-label':'Show again '+w,onclick(){db.block=db.block.filter(x=>x!==w);save();paint()}},w+' ×')))]:[]))};
   paint();return help('Hide creators',el('p',{},'You will not see shorts from these creators. This needs the newest bookmark code.'),box)}
 function clipItem([id,ix]){
-  const c=db.cfg.swipe,all=ix.map(n=>db.clips.t[n]).filter(Boolean),by=byOf(ix),tags=all.filter(t=>!isBy(t)),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
-  if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(all.join(' , '))||/teen/i.test(by)||/\bteen/i.test(plain)||blocked(plain)||by&&db.block.includes('@'+by.toLowerCase())||must&&!new RegExp(must,'i').test(plain))return null;
-  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,by,id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
+  const c=db.cfg.swipe,all=ix.map(n=>db.clips.t[n]).filter(Boolean),by=byOf(ix),only=str(all.find(t=>t.startsWith('#only:'))).slice(6),tags=all.filter(t=>!isBy(t)&&!t.startsWith('#only:')),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
+  if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(all.join(' , '))||/teen/i.test(by)||/\bteen/i.test(plain)||blocked(plain)||by&&db.block.includes('@'+by.toLowerCase())||must&&!only&&!new RegExp(must,'i').test(plain)||only&&!db.cfg.tags.includes(only))return null;
+  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,by,only:only&&must&&!new RegExp(must,'i').test(plain)?only:'',id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return t===only||(w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w))}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
 const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
 // Ungesehene zuerst, sonst zufällig
 function feed(){
   if(db.ui.title){for(let k=0;k<20;k++)sw.items.push({url:'t'+Math.random()});return}
-  sw.items=clipList().filter(([x])=>[...sw.tags].every(t=>x.tags.includes(t))).map(([x,seen])=>[x,seen+Math.random()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
+  sw.items=clipList().filter(([x])=>(!x.only||sw.tags.has(x.only))&&[...sw.tags].every(t=>x.tags.includes(t))).map(([x,seen])=>[x,seen+Math.random()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
 // Läuft als Lesezeichen auf der Videoseite. Nur geprüfte Konten und nur Hochkant.
 async function collectClips(o){
   if(location.host.replace(/^www\./,'')!==o.host){alert('Open '+o.host+' first, then tap the bookmark.');return}
@@ -1086,17 +1086,18 @@ async function collectClips(o){
     if(!tok)tok=(await(await fetch(o.token)).json()).token;
     const r=await fetch(o.search.replace('{q}',encodeURIComponent(q)).replace('{page}',p),{headers:{Authorization:'Bearer '+tok}});
     if(r.status===401){tok='';await wait(300);continue}if(!r.ok)throw Error('Response '+r.status);return r.json()}throw Error('Access denied')};
-  for(const q of o.qs)try{let max=1,d=0;const mix=q.includes(','),all=mix?5:12,first=mix?3:6;
+  for(const q of o.qs)try{let max=1,d=0;const mix=q.includes(','),all=o.only?9:mix?5:12,first=o.only?4:mix?3:6,want=o.only&&new RegExp('(^|\\W)'+o.term+'(\\W|$)','i');
     for(let k=1;k<=all;k++){if(k===2)d=Math.floor(Math.random()*Math.max(1,Math.min(60,max-all+1)));const p=k<=first?k:k+d;if(p>max&&k>1)continue;
       const x=await page(q,p);max=+x.pages||1;
-      for(const g of x.gifs||[]){if(!/^[\w-]+$/.test(g.id)||seen.has(g.id)||!g.verified||!(g.height>g.width)||!(g.tags||[]).length)continue;seen.add(g.id);
-        const by=String(g.userName||g.username||g.user?.username||'');C.push([g.id,[...g.tags,...(/^[\w.-]{1,40}$/.test(by)?['@'+by]:[])].map(t=>{let i=T.indexOf(t);if(i<0)i=T.push(t)-1;return i})])}
+      for(const g of x.gifs||[]){if(!/^[\w-]+$/.test(g.id)||seen.has(g.id)||!g.verified||!(g.height>g.width)||!(g.tags||[]).length||want&&!g.tags.some(t=>want.test(t)))continue;seen.add(g.id);
+        const by=String(g.userName||g.username||g.user?.username||'');C.push([g.id,[...g.tags,...(/^[\w.-]{1,40}$/.test(by)?['@'+by]:[]),...(o.only?['#only:'+o.only]:[])].map(t=>{let i=T.indexOf(t);if(i<0)i=T.push(t)-1;return i})])}
       b.textContent=C.length+' videos found …';await wait(250)}}catch(e){err=' (partly stopped: '+e.message+')'}
   b.textContent=C.length+' videos found'+err;b.id='clips-fertig';if(!C.length)return;
   const t=document.createElement('textarea');t.value='clips:'+JSON.stringify({t:T,c:C});t.readOnly=true;t.style.cssText='display:block;width:100%;height:90px;margin:20px 0;font-size:16px;color:#111;background:#fff';
   const c=document.createElement('button');c.textContent='Copy';c.style.cssText='font-size:20px;padding:14px 28px;background:#fff;color:#111;border:0;border-radius:8px';
   c.onclick=async()=>{try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}c.textContent='Copied. Now go back to the app.'};b.append(t,c)}
-function clipMark(){const c=db.cfg.swipe;return'javascript:'+encodeURIComponent('('+collectClips.toString()+')('+JSON.stringify({host:new URL(c.page).host.replace(/^www\./,''),token:c.token,search:c.search,qs:(g=>[...g,...db.cfg.likes.filter(t=>!blocked(t)).flatMap(l=>g.map(x=>x+','+(c.terms[l]||word(l))))])((db.cfg.live?.groups||[]).map(t=>c.terms[t]||word(t)))})+')')}
+// Mit Thema: nur Videos mit genau diesem Tag, dafür auch ohne die Gruppen, auf die die App sonst achtet
+function clipMark(only=''){const c=db.cfg.swipe,T=t=>c.terms[t]||word(t);return'javascript:'+encodeURIComponent('('+collectClips.toString()+')('+JSON.stringify({host:new URL(c.page).host.replace(/^www\./,''),token:c.token,search:c.search,only,term:only&&T(only).replace(/[^\w -]/g,''),qs:only?[T(only),...[...db.cfg.likes.filter(t=>t!==only&&!blocked(t)),...(db.cfg.live?.groups||[])].map(t=>T(t)+','+T(only))]:(g=>[...g,...db.cfg.likes.filter(t=>!blocked(t)).flatMap(l=>g.map(x=>x+','+(c.terms[l]||word(l))))])((db.cfg.live?.groups||[]).map(t=>c.terms[t]||word(t)))})+')')}
 // Liest auch Text, den das Handy verändert hat: typografische Zeichen, Umbrüche, Prozent-Schreibweise, abgeschnittenes Ende
 function readClips(text){
   let s=String(text);if(/%22/.test(s))try{s=decodeURIComponent(s)}catch{s=s.replace(/%22/g,'"').replace(/%20/g,' ')}
@@ -1114,10 +1115,11 @@ function addClips(text){
   db.clips.c=db.clips.c.slice(-6000);save();return n}
 function clipUI(){
   const c=db.cfg.swipe,err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:3,placeholder:'clips:…','aria-label':'Paste videos',autocapitalize:'none',autocomplete:'off',spellcheck:false,style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px'});
-  const take=t=>{const n=addClips(t);if(n<0){err.textContent=t.trim()?`There are no videos in this text. Received ${t.length} characters, starting with: ${t.trim().slice(0,30)}`:'The field is empty. Paste the copied text first.';return}if(!n){err.textContent='You already have these videos.';return}swReset();sw.tags.clear();if(dlg.open)dlg.close();else render()};
+  const take=t=>{const n=addClips(t);if(n<0){err.textContent=t.trim()?`There are no videos in this text. Received ${t.length} characters, starting with: ${t.trim().slice(0,30)}`:'The field is empty. Paste the copied text first.';return}if(!n){err.textContent='You already have these videos.';return}swReset();sw.tags.clear();const o=str(readClips(t)?.t.find(x=>x.startsWith('#only:'))).slice(6);if(db.cfg.tags.includes(o))sw.tags.add(o);if(dlg.open)dlg.close();else render();if(o)pop(label(o)+' only')};
   const copy=btn('Copy bookmark code',async()=>{try{await navigator.clipboard.writeText(clipMark());copy.textContent='Copied'}catch{prompt('Copy the code:',clipMark())}},db.clips.c.length?'':'main');
+  const extra=db.cfg.likes.filter(t=>!blocked(t)),marks=extra.length>0&&help('More bookmarks',el('p',{},'Each one gets only videos with this tag, with everyone in them. After the import you see only this tag. Later you find them under “Tags”, they do not mix with your normal shorts.'),el('div',{className:'bar'},extra.map(t=>{const b=btn('Copy '+label(t),async()=>{const m=clipMark(t);try{await navigator.clipboard.writeText(m);b.textContent='Copied '+label(t)}catch{prompt('Copy the code:',m)}});return b})),el('p',{},'In Safari, bookmark any page, name it after the tag, then replace its address with the code.'));
   const more=db.clips.c.length>0,who=creatorUI(),setup=[el('ol',{},...['Copy the code here.','In Safari, bookmark any page and name it “Get clips”, for example.','Open your bookmarks, tap “Edit”, open the entry and replace its address with the code.'].map(t=>el('li',{},t))),copy],get=[el('ol',{},...[`Open ${new URL(c.page).host} in Safari and tap the bookmark “Get clips”.`,'Wait about a minute, then tap “Copy”.','Paste it here and tap “Import”.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Import',()=>take(f.value),'main'),btn('Load from file',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))];
-  return more?[help('Get more shorts',...get.filter(Boolean),help('Set up the bookmark again',...setup)),who]:[el('h2',{},'One-time setup'),...setup,el('h2',{},'Get videos'),...get,who]}
+  return more?[help('Get more shorts',...get.filter(Boolean),help('Set up the bookmark again',...setup)),marks,who].filter(Boolean):[el('h2',{},'One-time setup'),...setup,el('h2',{},'Get videos'),...get,marks,who].filter(Boolean)}
 // Stapel erneuern: alle noch nicht gesehenen Shorts weg oder nur neu mischen. Gesehene, gemerkte und ausgeblendete bleiben.
 function freshUI(){
   const n=db.clips.c.filter(c=>!c[2]).length,seen=db.clips.c.length-n;
@@ -1316,7 +1318,7 @@ function swGo(d){
   const L=sw.items,x=sw.items[sw.i],o=$('#sw'),c=o?.querySelector('.cur');if(!x||!c||c.classList.contains('fly'))return;
   if(d==='down'){c.style.transform='';if(sw.i===0){c.classList.add('back');return}sw.i--;paintSw('in');return}
   if(!db.ui.title&&!sw.watch){
-    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,by,...keep}=x;db.videos.push(keep);x.liked=true;loadThumbs([keep])}}
+    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,by,only,...keep}=x;db.videos.push(keep);x.liked=true;loadThumbs([keep])}}
     if(d==='left'){if(x.liked){db.videos=db.videos.filter(y=>y.url!==x.url);x.liked=false}if(!db.hidden.includes(x.url))db.hidden.push(x.url)}
     const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save()}
   if(d!=='up'){const b=icon(d==='right'?'herz':'weg','burst '+(d==='right'?'yes':'no'));o.append(b);setTimeout(()=>b.remove(),650)}
