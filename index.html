@@ -220,7 +220,8 @@ function cleanCfg(c){return{cards:c?.cards?{base:cleanLines(c.cards.base),sets:O
   tests:arr(c?.tests).filter(x=>x&&str(x[0])&&web(x[1])).map(x=>[x[0],x[1]]),
   embeds:arr(c?.embeds).filter(x=>{try{new RegExp(x[0]);return str(x[0])&&/^https:\/\//.test(x[1])}catch{return false}}).map(x=>[x[0],x[1]])}}
 // Gesammelte Hochkant-Videos: t = Stichwörter, c = [Nummer, Stichwort-Plätze, wie oft gesehen]
-function cleanClips(d){const t=arr(d?.t).map(str);return{t,c:arr(d?.c).filter(x=>/^[\w-]{1,80}$/.test(str(x?.[0]))).map(x=>[x[0],arr(x[1]).filter(n=>Number.isInteger(n)&&t[n]),Math.max(0,+x[2]||0)])}}
+function cleanClips(d){const x=readAll(d),at=new Map(),t=[];for(const c of x.c)c[1]=c[1].map(i=>{if(!at.has(i))at.set(i,t.push(x.t[i])-1);return at.get(i)});return{t,c:x.c}}
+function readAll(d){const t=arr(d?.t).map(str);return{t,c:arr(d?.c).filter(x=>/^[\w-]{1,80}$/.test(str(x?.[0]))).map(x=>[x[0],arr(x[1]).filter(n=>Number.isInteger(n)&&t[n]),Math.max(0,+x[2]||0)])}}
 const vid=v=>({id:str(v.id)||uid(),title:str(v.title)||'Untitled',url:web(v.url),embed:web(v.embed),thumb:web(v.thumb),people:str(v.people),mins:Math.max(0,+v.mins||0),tags:arr(v.tags).filter(t=>str(t)),added:+v.added||Date.now()});
 // Sammelkarten: je Short die Stufe, wie oft gezogen und wie viele davon beim Zusammenlegen verbraucht. d/n zählen die freien Päckchen des Tages,
 // p die verdienten Punkte und b die damit geholten Päckchen. Alle Zähler wachsen nur, so bleibt der Abgleich eindeutig.
@@ -245,7 +246,8 @@ function load(){let raw=null;try{raw=lastRaw=localStorage.getItem(KEY);db=clean(
 load();
 if(!/^https?:$/.test(location.protocol)){$('#warn').textContent='Opened as a file, the browser does not save reliably. That is fine for a quick try, but use the app from a web address for your collection.';$('#warn').hidden=false}
 function store(){try{const t=JSON.stringify(db);localStorage.setItem(KEY,t);lastRaw=t;return true}catch{$('#warn').hidden=false;return false}}
-function save(){store();syncSoon()}
+let poolMemo=null;
+function save(){poolMemo=null;store();syncSoon()}
 // ---- Abgleich zwischen Geräten: verschlüsselt über einen geheimen Gist im eigenen Konto ----
 // Die Sammlung wird in einzelne Einträge zerlegt. Jeder hat einen Zeitstempel, der neuere gewinnt, Gelöschtes bleibt als Vermerk.
 // Tarnung, Zensur, PIN und Schlüssel bleiben auf dem Gerät.
@@ -458,7 +460,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=59;
+const VERSION=60;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -485,7 +487,8 @@ function queries(text,chosen){
   if(!heads.length)heads.push(db.scope.v==='alles'?(rest.length?'':'all'):db.cfg.live?.base||'');
   return heads.map(h=>[h,...rest].filter(Boolean).join(' '))}
 // Eigene Sperrwörter: ganze Wörter in Titel oder Stichwörtern, auch mit Plural-s
-const blocked=t=>db.block.some(w=>new RegExp('(^|[^\\p{L}\\p{N}])'+word(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'[\\s-]+')+'s?($|[^\\p{L}\\p{N}])','iu').test(t));
+let blockKey=null,blockRx=[];
+const blocked=t=>{const k=db.block.join('\n');if(k!==blockKey){blockKey=k;blockRx=db.block.map(w=>new RegExp('(^|[^\\p{L}\\p{N}])'+word(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'[\\s-]+')+'s?($|[^\\p{L}\\p{N}])','iu'))}return blockRx.some(x=>x.test(t))};
 const reload=()=>{pix.state='';if(view==='entdecken')fetchLive();else on.state=''};
 function blockUI(){
   const box=el('div'),paint=()=>{
@@ -1068,10 +1071,15 @@ function creatorUI(){
     box.replaceChildren(el('form',{style:'display:flex;gap:10px',onsubmit(e){e.preventDefault();const k=hideBy(f.value);paint(k<0?'This is not a valid name.':k?`Hidden. ${k} of your shorts are gone.`:'Hidden from now on.')}},f,el('button',{type:'submit'},'Hide')),...(t?[el('p',{role:'status'},t)]:[]),
       ...(l.length?[el('div',{className:'chips'},l.map(w=>el('button',{type:'button','aria-label':'Show again '+w,onclick(){db.block=db.block.filter(x=>x!==w);save();paint()}},w+' ×')))]:[]))};
   paint();return help('Hide creators',el('p',{},'You will not see shorts from these creators. This needs the newest bookmark code.'),box)}
+let readKey=[],readMemo=new Map();
 function clipItem([id,ix]){
+  const key=[db.cfg,db.clips.t,db.block.join('\n'),db.cfg.live?.must,db.cfg.tags.length];if(key.some((x,i)=>x!==readKey[i])){readKey=key;readMemo=new Map()}
+  const k=id+'|'+ix.join();let x=readMemo.get(k);if(x===undefined)readMemo.set(k,x=readClip(id,ix));if(!x)return null;
+  const fix=fixOf(web(x.url));return{...x,id:uid(),tags:fix?[...fix]:[...x.tags],added:Date.now()}}
+function readClip(id,ix){
   const c=db.cfg.swipe,all=ix.map(n=>db.clips.t[n]).filter(Boolean),by=byOf(ix),only=str(all.find(t=>t.startsWith('#only:'))).slice(6),tags=all.filter(t=>!isBy(t)&&!t.startsWith('#only:')),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
   if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(all.join(' , '))||/teen/i.test(by)||/\bteen/i.test(plain)||blocked(plain)||by&&db.block.includes('@'+by.toLowerCase())||must&&!only&&!new RegExp(must,'i').test(plain)||only&&!db.cfg.tags.includes(only))return null;
-  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,by,only:only&&must&&!new RegExp(must,'i').test(plain)?only:'',id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return t===only||(w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w))}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
+  const url=c.page.replace('{id}',id);return{clip:id,by,only:only&&must&&!new RegExp(must,'i').test(plain)?only:'',url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:db.cfg.tags.filter(t=>{const w=clipTerm(t);return t===only||(w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w))}).concat(tags.some(womanTag)?WOMEN:[])}}
 const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
 // Ungesehene zuerst, sonst zufällig
 function feed(){
@@ -1250,7 +1258,8 @@ function soundUI(){
 // Tag-Auswahl in sw.pick: true = nur diese Tags, false = ausgeblendet. Bei mehreren „nur“-Tags genügt einer davon.
 function multi(n,show=true){const all=multiPool().filter(x=>picks(x.t,sw.pick)).map(x=>x.v).sort(()=>Math.random()-.5),k=all.length>3?n:Math.min(2,all.length);sw.multi={n,all,at:all.slice(0,k).map((_,i)=>i),next:all.length?k%all.length:0};if(show)render()}
 // Vor neuen Tags gemerkte Shorts kennen diese noch nicht, deshalb zählen auch die Stichwörter aus dem gesammelten Stapel
-function multiPool(){const old=new Map(db.clips.c.map(c=>[c[0],c])),[a,z]=db.cfg.swipe.page.split('{id}');
+function multiPool(){if(!poolMemo){poolMemo=readPool();queueMicrotask(()=>{poolMemo=null})}return[...poolMemo]}
+function readPool(){const old=new Map(db.clips.c.map(c=>[c[0],c])),[a,z]=db.cfg.swipe.page.split('{id}');
   return newest().filter(isClip).map(v=>{const c=old.get(v.url.slice(a.length,v.url.length-z.length));const f=fixOf(web(v.url));return{v,t:new Set(f||[...v.tags,...(c&&clipItem(c)?.tags||[])])}})}
 // Wer und Tags sind zwei Gruppen: In jeder genügt ein Treffer, es müssen aber beide passen.
 const picks=(t,m)=>{const who=whoTags(),only=[...m].filter(x=>x[1]).map(x=>x[0]);return[only.filter(x=>who.includes(x)),only.filter(x=>!who.includes(x))].every(g=>!g.length||g.some(x=>t.has(x)))&&![...m].some(([x,yes])=>!yes&&t.has(x))};
@@ -1295,7 +1304,9 @@ function swClip(x){
   box.append(db.ui.title?el('img',{src:cover(x,360,640,false),alt:'',draggable:false}):el('iframe',{src:x.embed,allow:'autoplay; fullscreen',referrerPolicy:'no-referrer',title:x.title}),el('i',{className:'glow'}),icon('herz','mark yes'),icon('weg','mark no'),el('div',{className:'grab'}));
   return box}
 // Die nächste Karte liegt schon geladen unter der aktuellen. Sie wird nie verschoben, sonst lädt der Player neu.
-function paintSw(from=''){
+let warm='';
+function warmUp(){try{const o=new URL(db.cfg.swipe.embed).origin;if(o!==warm&&!db.ui.title){warm=o;document.head.append(el('link',{rel:'preconnect',href:o}))}}catch{}}
+function paintSw(from=''){warmUp();
   const o=$('#sw');if(!o)return;if(!sw.watch&&!sw.items[sw.i]&&(!sw.items.length||db.ui.title))feed();const x=sw.items[sw.i];
   if(!x&&sw.watch){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},'Those were all your saved shorts.'),btn('Start over',()=>{sw.i=0;paintSw()},'main'),btn('Overview',backToSaved)));return}
   if(!x){o.replaceChildren(el('div',{className:'msg'},el('p',{role:'alert'},sw.items.length?'That’s all.':'No videos with these tags.'),btn('Start over',()=>{swReset();sw.tags.clear();paintSw()},'main'),btn('Tags and new videos',swFilter)));return}
