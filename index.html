@@ -360,12 +360,12 @@ const long=vs=>vs.filter(v=>!isClip(v));
 let fixMap,fixFrom;const fixOf=u=>{if(fixFrom!==db.fix){fixFrom=db.fix;fixMap=new Map(db.fix)}return fixMap.get(u)};
 function setFix(v,ts){const u=web(v.url);db.fix=[[u,[...ts]],...db.fix.filter(x=>x[0]!==u)].slice(0,3000);v.tags=[...ts];const own=db.videos.find(x=>x.url===v.url);if(own)own.tags=[...ts];return own}
 function fixTags(v,back){
-  const who=whoTags(),clip=isClip(v)&&multiPool().find(x=>x.v.url===v.url),on=new Set(fixOf(web(v.url))||(clip?clip.t:v.tags)),row=ts=>el('div',{className:'chips'},ts.map(t=>el('button',{type:'button','aria-pressed':String(on.has(t)),onclick(){on.has(t)?on.delete(t):on.add(t);this.setAttribute('aria-pressed',String(on.has(t)))}},label(t))));
+  const by=creatorOf(v),who=whoTags(),clip=isClip(v)&&multiPool().find(x=>x.v.url===v.url),on=new Set(fixOf(web(v.url))||(clip?clip.t:v.tags)),row=ts=>el('div',{className:'chips'},ts.map(t=>el('button',{type:'button','aria-pressed':String(on.has(t)),onclick(){on.has(t)?on.delete(t):on.add(t);this.setAttribute('aria-pressed',String(on.has(t)))}},label(t))));
   const rest=[...new Set([...db.cfg.tags,...v.tags,...on])].filter(t=>!who.includes(t)&&!blocked(t));
   show(el('h1',{},'Fix tags'),el('p',{},'Tap what is really in this video. Red means yes. Your choice replaces what the site says.'),el('h2',{},'Who'),row(who),
     el('div',{className:'bar'},btn('Save',()=>{const own=setFix(v,on);
       // Weder noch und nicht gemerkt: dann wird es nicht mehr vorgeschlagen
-      if(!own&&who.length>2&&!on.has(who[1])&&!on.has(who[2])){hide(v);pop('Thanks. This one will not be suggested again.')}else{save();pop('Tags saved')}back(own||on.has(who[1])||on.has(who[2]))},'main'),btn('Cancel',()=>back(true))),el('h2',{},'Tags'),row(rest))}
+      if(!own&&who.length>2&&!on.has(who[1])&&!on.has(who[2])){hide(v);pop('Thanks. This one will not be suggested again.')}else{save();pop('Tags saved')}back(own||on.has(who[1])||on.has(who[2]))},'main'),btn('Cancel',()=>back(true))),by&&el('div',{className:'bar'},btn(`Hide creator ${by}`,()=>{const k=hideBy(by);pop(`${by} is hidden. ${k} shorts are gone.`);back(sw.watch||db.videos.some(y=>y.url===v.url))})),el('h2',{},'Tags'),row(rest))}
 const allTags=()=>[...new Set([...db.cfg.tags,...db.videos.flatMap(v=>v.tags)])];
 
 // Normaler Link oder eingefügter <iframe>-Code -> Link und Player-Adresse
@@ -458,7 +458,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=57;
+const VERSION=58;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -1057,10 +1057,21 @@ const clipTerm=t=>(db.cfg.swipe?.terms[t]||word(t)).toLowerCase();
 // „Women“ steht nicht in den eigenen Tags, die Seite verrät es aber über ihre Schlagwörter. Nur eindeutige Wörter, damit „girl“ nicht alles trifft.
 const WOMEN='Women',womanTag=t=>/^(cis )?(wom[ae]n|females?|wife|girlfriend|mistress|lad(y|ies)|goddess)$/i.test(t.trim());
 const whoTags=()=>[WOMEN,...db.cfg.tags.slice(0,2)];
+// Ersteller stehen als Stichwort mit @ davor bei den Shorts, gesperrte genauso in der Sperrliste
+const isBy=t=>/^@[\w.-]{1,40}$/.test(t),byOf=ix=>str(ix.map(n=>db.clips.t[n]).find(t=>t&&isBy(t))).slice(1);
+const creatorOf=v=>{const id=v.clip||db.clips.c.find(c=>db.cfg.swipe?.page.replace('{id}',c[0])===v.url)?.[0],c=id&&db.clips.c.find(c=>c[0]===id);return c?byOf(c[1]):''};
+function hideBy(n){
+  n='@'+n.trim().replace(/^.*\/users\//,'').replace(/^@/,'').replace(/[/?#].*$/,'').toLowerCase();if(!isBy(n))return-1;if(!db.block.includes(n))db.block.push(n);
+  const k=db.clips.c.filter(c=>'@'+byOf(c[1]).toLowerCase()===n).length;if(!sw.watch)sw.items=sw.items.filter((x,i)=>i<sw.i||'@'+str(x.by).toLowerCase()!==n);save();return k}
+function creatorUI(){
+  const box=el('div'),paint=(t='')=>{const f=el('input',{placeholder:'Name of the creator','aria-label':'Name of the creator',autocapitalize:'none',autocomplete:'off',spellcheck:false}),l=db.block.filter(isBy);
+    box.replaceChildren(el('form',{style:'display:flex;gap:10px',onsubmit(e){e.preventDefault();const k=hideBy(f.value);paint(k<0?'This is not a valid name.':k?`Hidden. ${k} of your shorts are gone.`:'Hidden from now on.')}},f,el('button',{type:'submit'},'Hide')),...(t?[el('p',{role:'status'},t)]:[]),
+      ...(l.length?[el('div',{className:'chips'},l.map(w=>el('button',{type:'button','aria-label':'Show again '+w,onclick(){db.block=db.block.filter(x=>x!==w);save();paint()}},w+' ×')))]:[]))};
+  paint();return help('Hide creators',el('p',{},'You will not see shorts from these creators. This needs the newest bookmark code.'),box)}
 function clipItem([id,ix]){
-  const c=db.cfg.swipe,tags=ix.map(n=>db.clips.t[n]).filter(Boolean),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
-  if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(plain)||/\bteen/i.test(plain)||blocked(plain)||must&&!new RegExp(must,'i').test(plain))return null;
-  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
+  const c=db.cfg.swipe,all=ix.map(n=>db.clips.t[n]).filter(Boolean),by=byOf(ix),tags=all.filter(t=>!isBy(t)),plain=tags.join(' , '),low=plain.toLowerCase(),must=db.cfg.live?.must;
+  if(!c||!tags.length||tags.some(t=>NOTAG.test(t.trim().toLowerCase().replace(/\s+/g,'_')))||NEVER.test(all.join(' , '))||/teen/i.test(by)||/\bteen/i.test(plain)||blocked(plain)||by&&db.block.includes('@'+by.toLowerCase())||must&&!new RegExp(must,'i').test(plain))return null;
+  const url=c.page.replace('{id}',id),fix=fixOf(web(url));return{clip:id,by,id:uid(),url,embed:c.embed.replace('{id}',id),thumb:'',title:tags.slice(0,4).join(', '),people:'',mins:0,tags:fix?[...fix]:db.cfg.tags.filter(t=>{const w=clipTerm(t);return w.length<4?tags.some(x=>x.trim().toLowerCase()===w):low.includes(w)}).concat(tags.some(womanTag)?WOMEN:[]),added:Date.now()}}
 const clipList=()=>{const gone=new Set([...db.hidden,...db.videos.map(v=>v.url)]);return db.clips.c.map(c=>[clipItem(c),c[2]]).filter(([x])=>x&&!gone.has(x.url))}
 // Ungesehene zuerst, sonst zufällig
 function feed(){
@@ -1079,7 +1090,7 @@ async function collectClips(o){
     for(let k=1;k<=all;k++){if(k===2)d=Math.floor(Math.random()*Math.max(1,Math.min(60,max-all+1)));const p=k<=first?k:k+d;if(p>max&&k>1)continue;
       const x=await page(q,p);max=+x.pages||1;
       for(const g of x.gifs||[]){if(!/^[\w-]+$/.test(g.id)||seen.has(g.id)||!g.verified||!(g.height>g.width)||!(g.tags||[]).length)continue;seen.add(g.id);
-        C.push([g.id,g.tags.map(t=>{let i=T.indexOf(t);if(i<0)i=T.push(t)-1;return i})])}
+        const by=String(g.userName||g.username||g.user?.username||'');C.push([g.id,[...g.tags,...(/^[\w.-]{1,40}$/.test(by)?['@'+by]:[])].map(t=>{let i=T.indexOf(t);if(i<0)i=T.push(t)-1;return i})])}
       b.textContent=C.length+' videos found …';await wait(250)}}catch(e){err=' (partly stopped: '+e.message+')'}
   b.textContent=C.length+' videos found'+err;b.id='clips-fertig';if(!C.length)return;
   const t=document.createElement('textarea');t.value='clips:'+JSON.stringify({t:T,c:C});t.readOnly=true;t.style.cssText='display:block;width:100%;height:90px;margin:20px 0;font-size:16px;color:#111;background:#fff';
@@ -1097,20 +1108,20 @@ function readClips(text){
 // Neue Nummern zu den vorhandenen dazu, höchstens 6000
 function addClips(text){
   const d=readClips(text);if(!d)return-1;
-  const at=new Map(db.clips.t.map((t,i)=>[t,i])),have=new Set(db.clips.c.map(c=>c[0]));let n=0;
-  for(const[id,ix]of d.c){if(have.has(id))continue;have.add(id);
+  const at=new Map(db.clips.t.map((t,i)=>[t,i])),have=new Set(db.clips.c.map(c=>c[0]));let n=0;const slot=t=>{if(!at.has(t))at.set(t,db.clips.t.push(t)-1);return at.get(t)},old=new Map(db.clips.c.map(c=>[c[0],c]));
+  for(const[id,ix]of d.c){if(have.has(id)){const c=old.get(id),by=ix.map(i=>d.t[i]).find(isBy);if(c&&by&&!byOf(c[1]))c[1].push(slot(by));continue}have.add(id);
     const c=[id,ix.map(i=>{const t=d.t[i];if(!at.has(t))at.set(t,db.clips.t.push(t)-1);return at.get(t)}),0];if(clipItem(c)){db.clips.c.push(c);n++}}
   db.clips.c=db.clips.c.slice(-6000);save();return n}
 function clipUI(){
   const c=db.cfg.swipe,err=el('p',{className:'err',role:'alert'}),f=el('textarea',{rows:3,placeholder:'clips:…','aria-label':'Paste videos',autocapitalize:'none',autocomplete:'off',spellcheck:false,style:'width:100%;font-size:16px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px'});
   const take=t=>{const n=addClips(t);if(n<0){err.textContent=t.trim()?`There are no videos in this text. Received ${t.length} characters, starting with: ${t.trim().slice(0,30)}`:'The field is empty. Paste the copied text first.';return}if(!n){err.textContent='You already have these videos.';return}swReset();sw.tags.clear();if(dlg.open)dlg.close();else render()};
   const copy=btn('Copy bookmark code',async()=>{try{await navigator.clipboard.writeText(clipMark());copy.textContent='Copied'}catch{prompt('Copy the code:',clipMark())}},db.clips.c.length?'':'main');
-  const more=db.clips.c.length>0,setup=[el('ol',{},...['Copy the code here.','In Safari, bookmark any page and name it “Get clips”, for example.','Open your bookmarks, tap “Edit”, open the entry and replace its address with the code.'].map(t=>el('li',{},t))),copy],get=[el('ol',{},...[`Open ${new URL(c.page).host} in Safari and tap the bookmark “Get clips”.`,'Wait about a minute, then tap “Copy”.','Paste it here and tap “Import”.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Import',()=>take(f.value),'main'),btn('Load from file',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))];
-  return more?[help('Get more shorts',...get.filter(Boolean),help('Set up the bookmark again',...setup))]:[el('h2',{},'One-time setup'),...setup,el('h2',{},'Get videos'),...get]}
+  const more=db.clips.c.length>0,who=creatorUI(),setup=[el('ol',{},...['Copy the code here.','In Safari, bookmark any page and name it “Get clips”, for example.','Open your bookmarks, tap “Edit”, open the entry and replace its address with the code.'].map(t=>el('li',{},t))),copy],get=[el('ol',{},...[`Open ${new URL(c.page).host} in Safari and tap the bookmark “Get clips”.`,'Wait about a minute, then tap “Copy”.','Paste it here and tap “Import”.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Import',()=>take(f.value),'main'),btn('Load from file',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))];
+  return more?[help('Get more shorts',...get.filter(Boolean),help('Set up the bookmark again',...setup)),who]:[el('h2',{},'One-time setup'),...setup,el('h2',{},'Get videos'),...get,who]}
 // Stapel erneuern: alle noch nicht gesehenen Shorts weg oder nur neu mischen. Gesehene, gemerkte und ausgeblendete bleiben.
 function freshUI(){
   const n=db.clips.c.filter(c=>!c[2]).length,seen=db.clips.c.length-n;
-  const after=old=>{const k=clipUI();k.forEach(x=>{if(x.tagName==='DETAILS')x.open=true});show(el('h1',{},'Get new shorts'),el('p',{role:'status'},`${n} unseen shorts removed.`),el('div',{className:'bar'},btn('Undo',()=>{const have=new Set(db.clips.c.map(c=>c[0]));db.clips.c.push(...old.filter(c=>!have.has(c[0])).map(([id,t,z])=>[id,t.map(w=>{let i=db.clips.t.indexOf(w);if(i<0)i=db.clips.t.push(w)-1;return i}),z]));save();swReset();dlg.close();render();pop('Shorts are back')}),btn('Close',()=>dlg.close())),...k)};
+  const after=old=>{const k=clipUI();k[0].open=true;show(el('h1',{},'Get new shorts'),el('p',{role:'status'},`${n} unseen shorts removed.`),el('div',{className:'bar'},btn('Undo',()=>{const have=new Set(db.clips.c.map(c=>c[0]));db.clips.c.push(...old.filter(c=>!have.has(c[0])).map(([id,t,z])=>[id,t.map(w=>{let i=db.clips.t.indexOf(w);if(i<0)i=db.clips.t.push(w)-1;return i}),z]));save();swReset();dlg.close();render();pop('Shorts are back')}),btn('Close',()=>dlg.close())),...k)};
   show(el('h1',{},'Fresh shorts'),el('p',{},n?`${n} shorts you have not seen yet, ${seen} already seen.`:'You have seen all your shorts.'),el('p',{},'Saved and hidden shorts stay as they are.'),
     el('div',{className:'bar'},n>0&&btn(`Remove ${n} unseen`,()=>{const old=db.clips.c.filter(c=>!c[2]).map(([id,t,z])=>[id,t.map(i=>db.clips.t[i]),z]);db.clips.c=db.clips.c.filter(c=>c[2]);sw.tags.clear();save();swReset();render();after(old)},'main'),btn('Only shuffle',()=>{swReset();dlg.close();render();pop('Shuffled')}),btn('Cancel',()=>dlg.close())))}
 const ICON={
@@ -1305,7 +1316,7 @@ function swGo(d){
   const L=sw.items,x=sw.items[sw.i],o=$('#sw'),c=o?.querySelector('.cur');if(!x||!c||c.classList.contains('fly'))return;
   if(d==='down'){c.style.transform='';if(sw.i===0){c.classList.add('back');return}sw.i--;paintSw('in');return}
   if(!db.ui.title&&!sw.watch){
-    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,...keep}=x;db.videos.push(keep);x.liked=true;loadThumbs([keep])}}
+    if(d==='right'){db.hidden=db.hidden.filter(u=>u!==x.url);if(!db.videos.some(y=>y.url===x.url)){const{clip,by,...keep}=x;db.videos.push(keep);x.liked=true;loadThumbs([keep])}}
     if(d==='left'){if(x.liked){db.videos=db.videos.filter(y=>y.url!==x.url);x.liked=false}if(!db.hidden.includes(x.url))db.hidden.push(x.url)}
     const e=db.clips.c.find(e=>e[0]===x.clip);if(e)e[2]++;save()}
   if(d!=='up'){const b=icon(d==='right'?'herz':'weg','burst '+(d==='right'?'yes':'no'));o.append(b);setTimeout(()=>b.remove(),650)}
