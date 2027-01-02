@@ -159,7 +159,7 @@ form textarea[aria-label=Link]{display:block;box-sizing:border-box;width:100%;pa
 .kopf{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(color-mix(in srgb,var(--w),#000 45%),#0d0710)}.kopf .zu{min-width:0;width:38px;min-height:38px;padding:0;border-radius:50%}.uhr{font-variant-numeric:tabular-nums;font-weight:700;min-width:42px;text-align:right}.uhr.eng{color:#ff6b72}
 .leben{position:relative;flex:1;height:24px;border-radius:99px;overflow:hidden;background:#ffffff1f}.leben i{position:absolute;inset:0 auto 0 0;border-radius:99px;transition:width .25s;background:linear-gradient(90deg,#ff3b6b,#ff8fae)}.leben.du i{background:linear-gradient(90deg,#24a06b,#7dffb0)}.leben b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;text-shadow:0 1px 3px #000}
 .ende{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:#0b0510e8;animation:dunkel .4s}@keyframes dunkel{from{opacity:0}}.ende h1{margin:18px 0 0;font-size:34px}.preis{font-size:40px;font-weight:800;color:#f5c451;margin:8px 0}.funken{position:absolute;inset:0;overflow:hidden;pointer-events:none}.funken i{position:absolute;top:-40px;font-size:26px;font-style:normal;animation:fallen 2.4s linear infinite}@keyframes fallen{to{transform:translateY(110vh) rotate(260deg)}}
-.stift{position:absolute;z-index:3;left:58px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;min-width:0;min-height:0;padding:0;border-radius:99px;background:#000a;border-color:#ffffff40;color:#fff;font-size:17px}
+.stift{position:absolute;z-index:3;left:58px;top:calc(10px + env(safe-area-inset-top));width:38px;height:38px;min-width:0;min-height:0;padding:0;border-radius:99px;background:#000a;border-color:#ffffff40;color:#fff;font-size:17px}.stift.besen{left:106px}
 .weg{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 6px;justify-items:center;margin:4px 0 14px}.weg>div{text-align:center}.weg button{min-width:0;min-height:0;padding:0;color:#fff}.weg small{display:block;height:16px;font-size:11px;color:#f5c451;letter-spacing:-1px}.weg .da{filter:saturate(.6)}.weg .hier{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 18px var(--w)}.weg .zu{filter:brightness(.4) grayscale(.5);opacity:1}
 .tor{text-align:center}.tor h1{margin-top:0}.tor h2{margin:10px 0 2px}.tor p{text-align:center;margin:4px 0}.tor .gesetz{color:#ffb3b8}.tor .beute,.ende .beute{color:#f5c451;font-weight:700}.tor .wappen.gross{width:92px;height:92px;font-size:48px}.mitte{justify-content:center}.klein2{font-size:13px;color:var(--dim)}
 .faecher{display:flex;justify-content:center;width:100%;box-sizing:border-box;margin:12px 0 14px;padding:6px 10px 10px;border:0;background:none}.faecher .sammel{width:min(62px,15vw);margin:0 -6px;flex:none}.sammel>small{font-size:14px}
@@ -458,7 +458,7 @@ const ORDERS=[['most-popular','Most popular'],['top-weekly','Top this week'],['t
 const LENS=[['','Any length'],['s','Under 10 min'],['m','10 to 30 min'],['l','Over 30 min']];
 const lenOk=(m,l)=>!l||(m>0&&(l==='s'?m<10:l==='m'?m>=10&&m<=30:m>30));
 const any=a=>a[Math.floor(Math.random()*a.length)];
-const VERSION=56;
+const VERSION=57;
 // Fester Schutz, nicht abschaltbar: nichts mit Minderjährigen oder kindlich wirkenden Figuren
 const NEVER=/(^|[^\p{L}])(loli(con)?s?|shota(con)?s?|under-?age(d)?|minors?|child(ren)?|kids?|kinder|kind|minderjährige?r?|toddlers?|preteens?|jailbait)($|[^\p{L}])/iu;
 const EXCLUDE='-loli -lolicon -shota -shotacon -young -underage -child -toddler -toddlercon -cub';
@@ -1107,6 +1107,12 @@ function clipUI(){
   const copy=btn('Copy bookmark code',async()=>{try{await navigator.clipboard.writeText(clipMark());copy.textContent='Copied'}catch{prompt('Copy the code:',clipMark())}},db.clips.c.length?'':'main');
   const more=db.clips.c.length>0,setup=[el('ol',{},...['Copy the code here.','In Safari, bookmark any page and name it “Get clips”, for example.','Open your bookmarks, tap “Edit”, open the entry and replace its address with the code.'].map(t=>el('li',{},t))),copy],get=[el('ol',{},...[`Open ${new URL(c.page).host} in Safari and tap the bookmark “Get clips”.`,'Wait about a minute, then tap “Copy”.','Paste it here and tap “Import”.'].map(t=>el('li',{},t))),f,err,el('div',{className:'bar'},btn('Import',()=>take(f.value),'main'),btn('Load from file',()=>el('input',{type:'file',accept:'.txt,.json,text/plain,application/json',async onchange(){if(this.files[0])take(await this.files[0].text())}}).click()))];
   return more?[help('Get more shorts',...get.filter(Boolean),help('Set up the bookmark again',...setup))]:[el('h2',{},'One-time setup'),...setup,el('h2',{},'Get videos'),...get]}
+// Stapel erneuern: alle noch nicht gesehenen Shorts weg oder nur neu mischen. Gesehene, gemerkte und ausgeblendete bleiben.
+function freshUI(){
+  const n=db.clips.c.filter(c=>!c[2]).length,seen=db.clips.c.length-n;
+  const after=old=>{const k=clipUI();k.forEach(x=>{if(x.tagName==='DETAILS')x.open=true});show(el('h1',{},'Get new shorts'),el('p',{role:'status'},`${n} unseen shorts removed.`),el('div',{className:'bar'},btn('Undo',()=>{const have=new Set(db.clips.c.map(c=>c[0]));db.clips.c.push(...old.filter(c=>!have.has(c[0])).map(([id,t,z])=>[id,t.map(w=>{let i=db.clips.t.indexOf(w);if(i<0)i=db.clips.t.push(w)-1;return i}),z]));save();swReset();dlg.close();render();pop('Shorts are back')}),btn('Close',()=>dlg.close())),...k)};
+  show(el('h1',{},'Fresh shorts'),el('p',{},n?`${n} shorts you have not seen yet, ${seen} already seen.`:'You have seen all your shorts.'),el('p',{},'Saved and hidden shorts stay as they are.'),
+    el('div',{className:'bar'},n>0&&btn(`Remove ${n} unseen`,()=>{const old=db.clips.c.filter(c=>!c[2]).map(([id,t,z])=>[id,t.map(i=>db.clips.t[i]),z]);db.clips.c=db.clips.c.filter(c=>c[2]);sw.tags.clear();save();swReset();render();after(old)},'main'),btn('Only shuffle',()=>{swReset();dlg.close();render();pop('Shuffled')}),btn('Cancel',()=>dlg.close())))}
 const ICON={
   herz:'<path d="M12 21C5 15.5 2 12 2 8a5.2 5.2 0 0 1 10-2.2A5.2 5.2 0 0 1 22 8c0 4-3 7.5-10 13z" fill="currentColor"/>',
   links:'<path d="M15 4l-8 8 8 8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
@@ -1289,7 +1295,7 @@ function paintSw(from=''){
   if(db.ui.title)o.append(el('p',{className:'info'},fake(x).t+' · '+fake(x).g));
   if(sw.watch)o.append(el('p',{className:'zahl'},`${sw.i+1} / ${sw.items.length}`),el('div',{className:'acts'},btn('Overview',backToSaved,'klein'),round('links','Previous',()=>swGo('down'),'mini'),like,round('rechts','Next',()=>swGo('up'),'mini'),btn('Details',()=>{const v=db.videos.find(v=>v.url===x.url);o.replaceChildren();play(v?v.id:x)},'klein')));
   else o.append(el('div',{className:'acts'},sw.cards?btn('Exit',()=>{sw.cards=false;sw.card=null;render()},'klein'):btn(n?`Saved ${n}`:'Saved',()=>{sw.saved=true;render()},'klein'),round('weg','Don’t show again',()=>swGo('left'),'nein'),round('zurueck','Back',()=>swGo('down'),'mini'),like,btn('Tags',swFilter,'klein')));
-  if(!db.ui.title&&!sw.cards){const b=btn('✎',()=>{const at=sw.items[sw.i];o.replaceChildren();fixTags(at,keep=>{if(!keep){sw.items=sw.items.filter(y=>y!==at)}dlg.close()})},'stift');b.setAttribute('aria-label','Fix tags');o.append(b)}
+  if(!db.ui.title&&!sw.cards){const b=btn('✎',()=>{const at=sw.items[sw.i];o.replaceChildren();fixTags(at,keep=>{if(!keep){sw.items=sw.items.filter(y=>y!==at)}dlg.close()})},'stift');b.setAttribute('aria-label','Fix tags');const w=btn('🧹',freshUI,'stift besen');w.setAttribute('aria-label','Clear unseen shorts');o.append(b);if(!sw.watch)o.append(w)}
   paintCard();drag(cur)}
 function toggle(x,b){
   const on=db.videos.some(v=>v.url===x.url);if(on)db.videos=db.videos.filter(v=>v.url!==x.url);else db.videos.push(x);
